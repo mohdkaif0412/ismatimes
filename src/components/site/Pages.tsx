@@ -27,18 +27,15 @@ export function Pages({
   if (pages < 2) return null
   const t = TEXT[language]
   const box =
-    'border-line bg-card rounded-card calm text-ui flex min-h-11 min-w-11 items-center justify-center border px-3'
+    'rounded-card calm text-ui flex min-h-11 min-w-11 items-center justify-center border px-3'
+  // One set of colours for each box. Two backgrounds on one box fight, and the wrong one can win.
+  const link = `${box} border-line bg-card hover:border-accent hover:text-accent`
   return (
     <nav aria-label={t.pages} className="mt-8 print:hidden">
       <ul className="flex flex-wrap justify-center gap-2">
         {page > 1 && (
           <li>
-            <Link
-              href={hrefOf(page - 1)}
-              prefetch={false}
-              rel="prev"
-              className={`${box} hover:border-accent hover:text-accent strong`}
-            >
+            <Link href={hrefOf(page - 1)} prefetch={false} rel="prev" className={`${link} strong`}>
               {t.newer}
             </Link>
           </li>
@@ -56,11 +53,7 @@ export function Pages({
                 {n}
               </span>
             ) : (
-              <Link
-                href={hrefOf(n)}
-                prefetch={false}
-                className={`${box} hover:border-accent hover:text-accent`}
-              >
+              <Link href={hrefOf(n)} prefetch={false} className={link}>
                 <span className="sr-only">{t.page} </span>
                 {n}
               </Link>
@@ -69,12 +62,7 @@ export function Pages({
         ))}
         {page < pages && (
           <li>
-            <Link
-              href={hrefOf(page + 1)}
-              prefetch={false}
-              rel="next"
-              className={`${box} hover:border-accent hover:text-accent strong`}
-            >
+            <Link href={hrefOf(page + 1)} prefetch={false} rel="next" className={`${link} strong`}>
               {t.older}
             </Link>
           </li>
