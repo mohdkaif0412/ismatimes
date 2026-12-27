@@ -87,6 +87,24 @@ All of these are in `/admin`, in the group Income, for admins only.
 - **Sponsored stories:** choose "Sponsored" as the kind of story. The page says at the top that it was
   paid for.
 
+## The policy pages
+
+- The texts are in `src/policy-texts.ts`; `corepack pnpm policy-pages` brings untouched drafts up to date.
+- Change a page in `/admin` under Website → Pages. It cannot be published while it holds `[NEEDS INPUT`.
+- `docs/policy-review.html` is for the meeting with the owner and the lawyer. `corepack pnpm policy-review`
+  writes it again from the texts.
+
+## Search engines and AI
+
+- `docs/seo-guide.md`: one page in Hindi for reporters. `docs/seo-audit.md`: what was checked, with links.
+- **Two switches** in Site settings: AI training, and Google's Gemini. Training is off, Gemini is on
+  (the owner's decision of 27 December 2026). Search is not affected.
+- A story and its translation are linked once, from either side.
+- A topic can have a main explainer. It stands at the top of the topic page.
+- Google gets each large main photo in 16:9, 4:3 and 1:1. `corepack pnpm photo-shapes` adds these to older photos.
+- `INDEXNOW_KEY` in the live settings tells Bing about new, moved and removed stories.
+- Districts need 3 stories and topics 5 before Google may list them: `src/site/limits.ts`.
+
 ## Copying stories from the old website
 
 It only reads the old site, one request at a time, and can be repeated safely.

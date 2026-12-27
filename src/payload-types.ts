@@ -186,7 +186,7 @@ export interface Article {
    */
   shortHeadline?: string | null;
   /**
-   * The whole point in one or two sentences. Needed before publishing.
+   * In one or two sentences: who, what, where, when. Full names and the exact date, not "today" or "he". Needed before publishing.
    */
   summary?: string | null;
   body?: {
@@ -378,6 +378,30 @@ export interface Media {
       filesize?: number | null;
       filename?: string | null;
     };
+    wide?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    classic?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    square?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
   };
 }
 /**
@@ -428,6 +452,10 @@ export interface Section {
    */
   description?: string | null;
   /**
+   * Shown at the top of the English page and in Google. You can leave it empty.
+   */
+  descriptionEnglish?: string | null;
+  /**
    * Part of the web address, such as bihar. If empty, it is made automatically.
    */
   slug: string;
@@ -451,6 +479,10 @@ export interface District {
    * Shown at the top of the page and in Google.
    */
   description?: string | null;
+  /**
+   * Shown at the top of the English page and in Google. You can leave it empty.
+   */
+  descriptionEnglish?: string | null;
   /**
    * Part of the web address, such as bihar. If empty, it is made automatically.
    */
@@ -509,6 +541,10 @@ export interface Topic {
    * Shown at the top of the page and in Google.
    */
   description?: string | null;
+  /**
+   * The story that explains this topic best. It stands at the top of the topic page.
+   */
+  mainExplainer?: (number | null) | Article;
   /**
    * Part of the web address, such as bihar. If empty, it is made automatically.
    */
@@ -1074,6 +1110,7 @@ export interface SectionsSelect<T extends boolean = true> {
   name?: T;
   nameEnglish?: T;
   description?: T;
+  descriptionEnglish?: T;
   slug?: T;
   order?: T;
   updatedAt?: T;
@@ -1088,6 +1125,7 @@ export interface DistrictsSelect<T extends boolean = true> {
   nameEnglish?: T;
   section?: T;
   description?: T;
+  descriptionEnglish?: T;
   slug?: T;
   order?: T;
   updatedAt?: T;
@@ -1101,6 +1139,7 @@ export interface TopicsSelect<T extends boolean = true> {
   name?: T;
   nameEnglish?: T;
   description?: T;
+  mainExplainer?: T;
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1191,6 +1230,36 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
         social?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        wide?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        classic?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        square?:
           | T
           | {
               url?: T;
@@ -1571,9 +1640,13 @@ export interface SiteSetting {
   x?: string | null;
   youtube?: string | null;
   /**
-   * This does not affect Google Search or other search engines.
+   * For OpenAI, Anthropic, Apple, Meta and Common Crawl. While this is off, we ask them not to train AI on our stories. Their search (for example in ChatGPT) can still show our stories.
    */
   allowAiTraining?: boolean | null;
+  /**
+   * When on, Gemini may use our stories in its answers, and Google may also train its AI on them. The two come together. Google Search is not affected.
+   */
+  allowGemini?: boolean | null;
   /**
    * Google Analytics works without it. If both send counts, readers are counted twice.
    */
@@ -1699,6 +1772,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   x?: T;
   youtube?: T;
   allowAiTraining?: T;
+  allowGemini?: T;
   loadTagManager?: T;
   showAds?: T;
   updatedAt?: T;

@@ -1,8 +1,11 @@
 import type { Payload } from 'payload'
 
 import { env } from '../env'
+import { isLargeEnough, PHOTO_SHAPES } from '../lib/photo-shapes'
 import type { Media } from '../payload-types'
 import { ADSENSE_CLIENT } from './ads'
+import { LEAST_FOR_GOOGLE } from './limits'
+import { openPages } from './pages'
 import type { Head } from '../components/site/ListPage'
 import type { Story } from './story'
 import { TEXT, type Language } from './text'
@@ -17,13 +20,23 @@ export const indianTime = (value: string) =>
 const LOGO = `${env.SITE_URL}/brand/ismatimes-logo.png`
 const PUBLISHER_ID = `${env.SITE_URL}/#publisher`
 
+/** Names from schema.org, and the page that answers each. The editorial policy also holds our ethics. */
+const POLICIES = {
+  publishingPrinciples: 'editorial-policy',
+  ethicsPolicy: 'editorial-policy',
+  correctionsPolicy: 'corrections',
+  verificationFactCheckingPolicy: 'fact-check-policy',
+  ownershipFundingInfo: 'ownership',
+} as const
+
 /** Who publishes the site. Only facts from the newsroom settings. */
 export async function publisherData(payload: Payload) {
-  const settings = await payload.findGlobal({
-    slug: 'site-settings',
-    depth: 0,
-    overrideAccess: false,
-  })
+  const [settings, open] = await Promise.all([
+    payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: false }),
+    // Published pages only, on every copy of the site: a draft proves nothing.
+    openPages(payload, true),
+  ])
+  const policies = Object.entries(POLICIES).filter(([, slug]) => open.has(slug))
   const profiles = [settings.facebook, settings.instagram, settings.x, settings.youtube].filter(
     Boolean,
   )
@@ -37,8 +50,19 @@ export async function publisherData(payload: Payload) {
     ...(settings.email && { email: settings.email }),
     ...(settings.phone && { telephone: settings.phone }),
     ...(profiles.length && { sameAs: profiles }),
+    ...Object.fromEntries(policies.map(([name, slug]) => [name, absolute(`/${slug}/`)])),
   }
 }
+
+/** Google takes the name of the site from here. It belongs on the main home page only. */
+export const siteData = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${env.SITE_URL}/#website`,
+  name: 'ISMA TIMES',
+  url: `${env.SITE_URL}/`,
+  publisher: { '@id': PUBLISHER_ID },
+})
 
 const TYPES: Record<string, string> = {
   opinion: 'OpinionNewsArticle',
@@ -50,7 +74,12 @@ export function storyData(story: Story, image: Media | null) {
   const { card, updates } = story
   const url = absolute(card.href)
   const changed = story.updatedAt ?? card.time
-  const pictures = [image?.sizes?.social, image?.sizes?.webp1200].flatMap((size) =>
+  // All three shapes when the photo is large enough, otherwise what there is.
+  const shapes = PHOTO_SHAPES.filter((shape) => image && isLargeEnough(image, shape))
+    .map(({ name }) => image?.sizes?.[name])
+    .filter((size) => size?.url)
+  const others = [image?.sizes?.social, image?.sizes?.webp1200]
+  const pictures = (shapes.length ? shapes : others).flatMap((size) =>
     size?.url ? [absolute(size.url)] : [],
   )
   return {
@@ -64,6 +93,16 @@ export function storyData(story: Story, image: Media | null) {
     ...(pictures.length && { image: pictures }),
     ...(card.time && { datePublished: indianTime(card.time), dateModified: indianTime(changed) }),
     ...(card.section && { articleSection: card.section.name }),
+    ...(story.district && {
+      contentLocation: { '@type': 'Place', name: story.district.name },
+    }),
+    ...(story.corrections.length && {
+      correction: story.corrections.map((note) => ({
+        '@type': 'CorrectionComment',
+        text: note.text,
+        ...(note.date && { datePublished: indianTime(note.date) }),
+      })),
+    }),
     ...(story.topics.length && { keywords: story.topics.map((topic) => topic.name) }),
     author: story.authors.map((author) => ({
       // The news desk is not a person.
@@ -104,11 +143,24 @@ export const crumbData = (crumbs: { name: string; href: string }[], here: string
   })),
 })
 
+/** "बिहार की राजनीति, शिक्षा" -> two subjects. */
+const subjects = (beat: string) =>
+  beat
+    .split(/[,;|]/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+
 export const profileData = (head: Head) => ({
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
   mainEntity: {
-    '@type': /desk/.test(head.base) ? 'Organization' : 'Person',
+    ...(/desk/.test(head.base)
+      ? { '@type': 'Organization' }
+      : {
+          '@type': 'Person',
+          worksFor: { '@type': 'NewsMediaOrganization', '@id': PUBLISHER_ID, name: 'ISMA TIMES' },
+          ...(head.person?.beat && { knowsAbout: subjects(head.person.beat) }),
+        }),
     name: head.title,
     url: absolute(head.base),
     ...(head.person?.jobTitle && { jobTitle: head.person.jobTitle }),
@@ -135,7 +187,15 @@ export async function sitemap(payload: Payload) {
   const { rows } = await payload.db.pool.query<Row>(
     `with live as (
        select id, slug, language, section_id, district_id, label::text as label,
-              first_published_at as first, coalesce(meaningfully_updated_at, first_published_at) as time
+              first_published_at as first,
+              greatest(coalesce(meaningfully_updated_at, first_published_at),
+                -- A new update in a live story is a change. An update dated in the future is not.
+                case when label::text = 'live' then (
+                  select max((node->'fields'->>'time')::timestamptz)
+                  from jsonb_array_elements(body->'root'->'children') node
+                  where node->'fields'->>'blockType' = 'liveUpdate'
+                    and node->'fields'->>'time' ~ '^\\d{4}-\\d\\d-\\d\\dT'
+                    and (node->'fields'->>'time')::timestamptz <= now()) end) as time
        from articles where _status = 'published' and slug is not null)
      select '/' as path, max(first) as time, 0 as rank from live where language = 'hi' having count(*) > 0
      union all select '/en/', max(first), 0 from live where language = 'en' having count(*) > 0
@@ -145,11 +205,11 @@ export async function sitemap(payload: Payload) {
      union all
      select case l.language when 'en' then '/en' else '' end || '/category/' || s.slug || '/' || d.slug || '/', max(l.first), 2
        from live l join sections s on s.id = l.section_id join districts d on d.id = l.district_id
-       group by l.language, s.slug, d.slug
+       group by l.language, s.slug, d.slug having count(*) >= ${LEAST_FOR_GOOGLE.district}
      union all
      select '/tag/' || t.slug || '/', max(l.first), 3
        from topics t join articles_rels r on r.topics_id = t.id and r.path = 'topics' join live l on l.id = r.parent_id
-       group by t.slug having count(*) >= 5
+       group by t.slug having count(*) >= ${LEAST_FOR_GOOGLE.tag}
      union all
      select '/author/' || a.slug || '/', max(l.first), 4
        from authors a join articles_rels r on r.authors_id = a.id and r.path = 'authors' join live l on l.id = r.parent_id
@@ -246,20 +306,43 @@ export async function feed(payload: Payload, language: Language) {
 
 /**
  * Robots that collect text to train AI models. Names checked on 27 December 2026 in the official
- * documents of OpenAI, Anthropic, Google, Common Crawl, Apple and Meta. Search robots, also those of
- * AI companies (OAI-SearchBot, Claude-SearchBot), are not on this list: they send readers here.
+ * documents of OpenAI, Anthropic, Common Crawl, Apple and Meta: see docs/seo-audit.md.
  */
 export const AI_TRAINING_ROBOTS = [
   'GPTBot',
   'ClaudeBot',
-  'Google-Extended',
   'CCBot',
   'Applebot-Extended',
   'meta-externalagent',
 ]
 
-export function robotsText(isLiveSite: boolean, allowAiTraining: boolean): string {
+/**
+ * These stay allowed, because they bring readers: search robots, and robots that open one page because
+ * a person asked. They need no line of their own. A test makes sure that none is ever blocked.
+ */
+export const WELCOME_ROBOTS = [
+  'Googlebot',
+  'Bingbot',
+  'OAI-SearchBot',
+  'Claude-SearchBot',
+  'PerplexityBot',
+  'ChatGPT-User',
+  'Claude-User',
+  'Perplexity-User',
+]
+
+/**
+ * Not a robot but a sign for Google: may Gemini train on our stories and use them in its answers?
+ * It changes nothing in Google Search.
+ */
+const GEMINI = 'Google-Extended'
+
+export function robotsText(
+  isLiveSite: boolean,
+  { training, gemini }: { training: boolean; gemini: boolean },
+): string {
   if (!isLiveSite) return 'User-agent: *\nDisallow: /\n'
+  const blocked = [...(training ? [] : AI_TRAINING_ROBOTS), ...(gemini ? [] : [GEMINI])]
   return [
     'User-agent: *',
     'Allow: /api/media/file/',
@@ -268,9 +351,7 @@ export function robotsText(isLiveSite: boolean, allowAiTraining: boolean): strin
     'Disallow: /preview/',
     'Disallow: /form/',
     '',
-    ...(allowAiTraining
-      ? []
-      : [...AI_TRAINING_ROBOTS.map((name) => `User-agent: ${name}`), 'Disallow: /', '']),
+    ...(blocked.length ? [...blocked.map((name) => `User-agent: ${name}`), 'Disallow: /', ''] : []),
     `Sitemap: ${env.SITE_URL}/sitemap.xml`,
     `Sitemap: ${env.SITE_URL}/news-sitemap.xml`,
     '',

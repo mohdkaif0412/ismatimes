@@ -8,7 +8,7 @@ import { publisherData } from '@/site/seo'
 import { readShell } from '@/site/shell'
 
 export const metadata = {
-  alternates: { canonical: '/en/', types: { 'application/rss+xml': '/en/feed/' } },
+  alternates: { canonical: '/en/' },
 }
 
 // Kept ready-made and renewed at most once a minute, or at once when something is published.

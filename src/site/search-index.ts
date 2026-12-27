@@ -10,10 +10,17 @@ function wordsOf(value: unknown): string {
   if (!value || typeof value !== 'object') return ''
   const node = value as Record<string, unknown>
   if (node.type === 'text') return typeof node.text === 'string' ? node.text : ''
-  if (node.type !== 'block') return wordsOf(node.children)
-  return Object.entries(node.fields as object)
-    .filter(([key]) => !['id', 'blockType', 'blockName', 'url', 'time'].includes(key))
-    .map(([, item]) => (typeof item === 'string' ? item : wordsOf(item)))
+  return node.type === 'block' ? wordsInFields(node.fields) : wordsOf(node.children)
+}
+
+/** The fields of a block, and the rows of its lists: facts, events, questions. */
+function wordsInFields(value: unknown): string {
+  if (Array.isArray(value)) return value.map(wordsInFields).join(' ')
+  // Linked photos, files and stories carry their own dates. Their words belong to them.
+  if (!value || typeof value !== 'object' || 'createdAt' in value) return ''
+  return Object.entries(value)
+    .filter(([key]) => !['id', 'blockType', 'blockName', 'url', 'time', 'asOf'].includes(key))
+    .map(([, item]) => (typeof item === 'string' ? item : wordsInFields(item)))
     .join(' ')
 }
 

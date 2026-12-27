@@ -1,9 +1,11 @@
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
+import Link from 'next/link'
+import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
 
+import { Face } from '@/components/site/cards'
 import { Crumbs } from '@/components/site/Crumbs'
 import { ContactForm } from '@/components/site/forms'
 import { MailIcon, MegaphoneIcon, PenIcon } from '@/components/site/icons'
@@ -11,7 +13,9 @@ import { SectionLink } from '@/components/site/SectionLink'
 import { StoryBody } from '@/components/site/StoryBody'
 import { env } from '@/env'
 import { AD_PLACES, AD_SIZES, type AdPlace } from '@/lib/ad-places'
+import { authorPath } from '@/lib/paths'
 import { robots } from '@/lib/robots'
+import { toPicture } from './cards'
 import { readPage, type FixedSlug } from './pages'
 import { readShell, type Shell } from './shell'
 import type { BodyNode } from './story'
@@ -73,6 +77,7 @@ export async function PageRoute({ slug }: { slug: FixedSlug }) {
               <StoryBody nodes={page.body.root.children as BodyNode[]} language="hi" />
             </article>
           )}
+          {slug === 'team' && <Writers />}
           {slug === 'contact-us' && <ContactCards shell={shell} />}
           {slug === 'advertise' && <AdList />}
           {hasForm && (
@@ -103,6 +108,57 @@ export async function PageRoute({ slug }: { slug: FixedSlug }) {
         </aside>
       </div>
     </>
+  )
+}
+
+/** People with a real profile: at least a job title or a few words about them. The desk is no person. */
+export async function readWriters(payload: Payload) {
+  const { docs } = await payload.find({
+    collection: 'authors',
+    where: {
+      and: [
+        { slug: { not_equals: 'isma-times-desk' } },
+        { or: [{ jobTitle: { exists: true } }, { bio: { exists: true } }] },
+      ],
+    },
+    sort: 'name',
+    depth: 1,
+    pagination: false,
+    overrideAccess: false,
+  })
+  return docs.filter(({ jobTitle, bio }) => jobTitle?.trim() || bio?.trim())
+}
+
+async function Writers() {
+  const writers = await readWriters(await getPayload({ config }))
+  if (!writers.length) return null
+  return (
+    <section className="mt-9">
+      <h2 className="text-h2 mb-4">{TEXT.hi.ourWriters}</h2>
+      <ul className="grid gap-4 md:grid-cols-2">
+        {writers.map((writer) => (
+          <li
+            key={writer.id}
+            className="group/card border-line bg-card rounded-card relative flex items-center gap-4 border p-4"
+          >
+            <Face photo={toPicture(writer.photo)} />
+            <div className="min-w-0">
+              <h3 className="text-h4">
+                <Link
+                  href={authorPath(writer.slug)}
+                  prefetch={false}
+                  className="card-link group-hover/card:text-accent"
+                >
+                  {writer.name}
+                </Link>
+              </h3>
+              {writer.jobTitle && <p className="text-small text-soft">{writer.jobTitle}</p>}
+              {writer.beat && <p className="text-small">{writer.beat}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

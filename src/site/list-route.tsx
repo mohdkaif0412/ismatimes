@@ -18,16 +18,21 @@ import {
 import { idOf } from '@/lib/relation'
 import { robots } from '@/lib/robots'
 import { toPicture } from './cards'
-import { readList, readListPath, readNewest, readPopular, sectionWhere } from './lists'
+import { LEAST_FOR_GOOGLE, SHARE_IMAGE } from './limits'
+import {
+  readExplainer,
+  readList,
+  readListPath,
+  readNewest,
+  readPopular,
+  sectionWhere,
+} from './lists'
 import { crumbData, profileData } from './seo'
 import { readShell } from './shell'
 import { findRedirect } from './story'
 import { TEXT, type Language } from './text'
 
 type Kind = 'category' | 'tag' | 'author'
-/** Topics with fewer stories stay out of Google, so it does not see hundreds of thin pages. */
-export const LEAST_FOR_GOOGLE = 5
-
 const one = async <T extends 'sections' | 'districts' | 'topics' | 'authors'>(
   payload: Payload,
   collection: T,
@@ -50,11 +55,14 @@ async function readHead(
   kind: Kind,
   names: string[],
   language: Language,
-): Promise<{ head: Head; where: Where } | null> {
+): Promise<{ head: Head; where: Where; explainer?: number | null } | null> {
   const [slug, second, ...more] = names
   if (more.length || (kind !== 'category' && second)) return null
   const named = (item: { name: string; nameEnglish?: string | null }) =>
     language === 'hi' ? item.name : item.nameEnglish || item.name
+  // An English page never shows a Hindi description. It then has the general line.
+  const described = (item: { description?: string | null; descriptionEnglish?: string | null }) =>
+    (language === 'hi' ? item.description : item.descriptionEnglish) || null
   const home = { name: TEXT[language].home, href: homePath(language) }
 
   if (kind === 'tag') {
@@ -62,6 +70,7 @@ async function readHead(
     if (!topic) return null
     return {
       where: { topics: { in: [topic.id] } },
+      explainer: idOf(topic.mainExplainer),
       head: {
         kind,
         title: named(topic),
@@ -113,7 +122,7 @@ async function readHead(
       head: {
         kind,
         title: named(section),
-        text: section.description ?? null,
+        text: described(section),
         base,
         crumbs: [home],
         districts: links,
@@ -127,7 +136,8 @@ async function readHead(
     head: {
       kind,
       title: named(district),
-      text: district.description ?? null,
+      text: described(district),
+      isDistrict: true,
       base: districtPath(section.slug, district.slug, language),
       crumbs: [home, { name: named(section), href: base }],
       districts: links,
@@ -145,7 +155,8 @@ const read = cache(async (kind: Kind, address: string, language: Language) => {
   const only = kind === 'category' ? language : undefined
   const list = await readList(payload, found.where, path.page, language, only)
   if (!list) return null
-  const [newest, popular, { topics }] = await Promise.all([
+  const [explainer, newest, popular, { topics }] = await Promise.all([
+    readExplainer(payload, list.page === 1 ? (found.explainer ?? null) : null, language),
     readNewest(
       payload,
       language,
@@ -154,7 +165,7 @@ const read = cache(async (kind: Kind, address: string, language: Language) => {
     readPopular(payload, language),
     readShell(payload, language),
   ])
-  return { ...found, list, side: { newest, popular, topics } }
+  return { ...found, list, explainer, side: { newest, popular, topics } }
 })
 
 type Input = { kind: Kind; path: string[]; language: Language }
@@ -167,7 +178,7 @@ export async function listMetadata({ kind, path, language }: Input): Promise<Met
   const title = `${t.listTitle[kind](head.title)}${list.page > 1 ? `, ${t.page} ${list.page}` : ''}`
   const description = head.text || t.listText[kind](head.title)
   const url = encodeURI(pagePath(head.base, list.page))
-  const isThin = list.total < (kind === 'tag' ? LEAST_FOR_GOOGLE : 1)
+  const isThin = list.total < LEAST_FOR_GOOGLE[head.isDistrict ? 'district' : kind]
   return {
     title,
     description,
@@ -179,7 +190,7 @@ export async function listMetadata({ kind, path, language }: Input): Promise<Met
       description,
       url,
       siteName: 'ISMA TIMES',
-      images: ['/brand/ismatimes-logo.png'],
+      images: [SHARE_IMAGE],
     },
   }
 }

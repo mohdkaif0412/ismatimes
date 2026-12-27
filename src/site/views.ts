@@ -5,13 +5,18 @@ import type { Language } from './text'
 /** One page view, already without anything about the person. */
 export type View = { path: string; source: Source; device: 'phone' | 'computer' }
 export type Source =
-  'google' | 'whatsapp' | 'facebook' | 'instagram' | 'x' | 'youtube' | 'other' | 'direct'
+  'ai' | 'google' | 'whatsapp' | 'facebook' | 'instagram' | 'x' | 'youtube' | 'other' | 'direct'
 
 const ROBOTS =
   /bot|crawl|spider|slurp|headless|preview|lighthouse|monitor|fetch|python|curl|wget|scan|facebookexternalhit|whatsapp\//i
 export const isRobot = (agent: string | null) => !agent || agent.length < 20 || ROBOTS.test(agent)
 
 const SOURCES: [RegExp, Source][] = [
+  // Before Google: Gemini has a Google address, and Copilot one of Microsoft.
+  [
+    /^gemini\.google\.com$|(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai)$|^copilot\.(microsoft|cloud\.microsoft)(\.com)?$/,
+    'ai',
+  ],
   [/(^|\.)google\.|googlequicksearchbox|(^|\.)news\.google/, 'google'],
   [/whatsapp|(^|\.)wa\.me$/, 'whatsapp'],
   [/facebook|(^|\.)fb\.|messenger/, 'facebook'],

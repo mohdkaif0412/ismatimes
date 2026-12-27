@@ -1,9 +1,17 @@
-import type { Access, CollectionConfig, ImageSize, Payload, Where } from 'payload'
+import type {
+  Access,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  ImageSize,
+  Payload,
+  Where,
+} from 'payload'
 
 import { allow, atLeast, roleOf } from '../access/roles'
 import { env } from '../env'
 import { auditDelete } from '../lib/audit-hooks'
 import { idOf } from '../lib/relation'
+import { isLargeEnough, PHOTO_SHAPES, SHAPE_QUALITY } from '../lib/photo-shapes'
 import { checkPdf, checkPhoto } from '../lib/upload-safety'
 import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 
@@ -28,7 +36,25 @@ export const IMAGE_SIZES: ImageSize[] = [
     withoutEnlargement: true,
     formatOptions: { format: 'jpeg', options: { quality: 78 } },
   },
+  ...PHOTO_SHAPES.map((shape): ImageSize => ({
+    ...shape,
+    formatOptions: { format: 'jpeg', options: { quality: SHAPE_QUALITY } },
+    admin: { disableGroupBy: true, disableListColumn: true, disableListFilter: true },
+  })),
 ]
+
+/** Payload also makes a shape when only one side is long enough. Those copies are not kept. */
+const dropEnlarged: CollectionBeforeChangeHook = ({ data, req }) => {
+  if (!req.file || !data.sizes) return data
+  for (const shape of PHOTO_SHAPES) {
+    if (isLargeEnough(data, shape)) continue
+    data.sizes[shape.name] = {
+      url: null, width: null, height: null, mimeType: null, filesize: null, filename: null,
+    } // prettier-ignore
+    delete req.payloadUploadSizes?.[shape.name]
+  }
+  return data
+}
 
 /**
  * Visitors may open only the resized copies, never the original.
@@ -130,6 +156,7 @@ export const Media: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [checkPhoto],
+    beforeChange: [dropEnlarged],
     afterChange: [refreshAfterChange],
     afterDelete: [auditDelete('media', 'alt'), refreshAfterDelete],
   },

@@ -4,11 +4,11 @@ import { getPayload } from 'payload'
 import { HomePage } from '@/components/site/Home'
 import { JsonLd } from '@/components/site/JsonLd'
 import { readHome } from '@/site/home'
-import { publisherData } from '@/site/seo'
+import { publisherData, siteData } from '@/site/seo'
 import { readShell } from '@/site/shell'
 
 export const metadata = {
-  alternates: { canonical: '/', types: { 'application/rss+xml': '/feed/' } },
+  alternates: { canonical: '/' },
 }
 
 // Kept ready-made and renewed at most once a minute, or at once when something is published.
@@ -19,6 +19,7 @@ export default async function HindiHome() {
   const [home, shell] = await Promise.all([readHome(payload, 'hi'), readShell(payload, 'hi')])
   return (
     <>
+      <JsonLd data={siteData()} />
       <JsonLd data={await publisherData(payload)} />
       <HomePage home={home} shell={shell} language="hi" />
     </>

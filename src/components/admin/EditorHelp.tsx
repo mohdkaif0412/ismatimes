@@ -4,6 +4,7 @@ import { useField, useFormFields, useTranslation } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 import { adminLanguage, say, sayOne } from '../../admin/words'
+import { hintsFor } from '../../admin/hints'
 import { idOf, idsOf } from '../../lib/relation'
 import { isSensitive } from '../../workflow/rules'
 
@@ -29,7 +30,7 @@ function goTo(field: string, tab: number | null) {
   }, 150)
 }
 
-type Photo = { alt?: string | null; credit?: string | null; caption?: string | null }
+type Photo = { alt?: string | null; credit?: string | null; width?: number | null }
 
 function useLeadPhoto(id: number | null) {
   const [photo, setPhoto] = useState<{ id: number; data: Photo } | null>(null)
@@ -64,6 +65,9 @@ export function Checklist() {
       accusedResponse: value('sensitiveChecklist.accusedResponse'),
       identityProtected: value('sensitiveChecklist.identityProtected'),
       approvedBy: value('approvedBy'),
+      seoTitle: value('seoTitle'),
+      relatedStories: value('relatedStories'),
+      sources: fields.sources?.rows?.length ?? 0,
     }
   })
   const photoId = idOf(story.leadImage)
@@ -101,6 +105,19 @@ export function Checklist() {
       : []),
   ]
   const missing = items.filter(({ ok }) => !ok).length
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+  // Advice only makes sense once there is something to look at.
+  const hints = has(story.headline)
+    ? hintsFor({
+        headline: text(story.headline),
+        summary: text(story.summary),
+        seoTitle: text(story.seoTitle),
+        body: story.body,
+        relatedStories: story.relatedStories,
+        sources: story.sources,
+        photoWidth: photo?.width ?? null,
+      })
+    : []
   return (
     <section className="it-check" aria-label={t('प्रकाशन से पहले')}>
       <h3>
@@ -123,6 +140,20 @@ export function Checklist() {
           </li>
         ))}
       </ul>
+      {hints.length > 0 && (
+        <>
+          <h4>{t('सुझाव (ज़रूरी नहीं)')}</h4>
+          <ul className="it-hints">
+            {hints.map(({ text: hint, field, tab }) => (
+              <li key={field}>
+                <button type="button" onClick={() => goTo(field, tab)}>
+                  {t(hint)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
 }

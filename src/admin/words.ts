@@ -7,6 +7,57 @@ export const adminLanguage = (value: unknown): AdminLanguage => (value === 'hi' 
 
 const ENGLISH: Record<string, string> = {
   // The redesigned panel
+  'AI टूल (ChatGPT, Gemini आदि)': 'AI tools (ChatGPT, Gemini and others)',
+  'कई AI टूल अपना पता नहीं बताते। इसलिए AI की असली संख्या इससे ज़्यादा हो सकती है।':
+    'Many AI tools hide where a visit comes from, so the real number for AI is at least this.',
+  'OpenAI, Anthropic, Apple, Meta और Common Crawl के लिए। बंद रहे तो हम उनसे कहते हैं कि हमारी खबरों से AI न सिखाएँ। उनकी खोज (जैसे ChatGPT में सर्च) फिर भी हमारी खबरें दिखा सकती है।':
+    'For OpenAI, Anthropic, Apple, Meta and Common Crawl. While this is off, we ask them not to train AI on our stories. Their search (for example in ChatGPT) can still show our stories.',
+  'Google के Gemini को हमारी खबरें इस्तेमाल करने दें': 'Let Google’s Gemini use our stories',
+  'चालू करने पर Gemini अपने जवाबों में हमारी खबरें दिखा सकता है, और Google उनसे अपना AI भी सिखा सकता है। दोनों साथ आते हैं। Google Search पर कोई असर नहीं पड़ता।':
+    'When on, Gemini may use our stories in its answers, and Google may also train its AI on them. The two come together. Google Search is not affected.',
+  'सवाल-जवाब': 'Questions and answers',
+  सवाल: 'Question',
+  जवाब: 'Answer',
+  'वही सवाल लिखें जो पाठक सच में पूछते हैं। 1 से 6 सवाल।':
+    'Only questions that readers really ask. 1 to 6 questions.',
+  'सीधा जवाब, 1 से 3 वाक्यों में। पहले वाक्य में ही मुख्य बात।':
+    'A direct answer in 1 to 3 sentences. The main point comes in the first.',
+  बात: 'Point',
+  बातें: 'Points',
+  'क्या पक्का है, क्या नहीं': 'What is confirmed, what is not',
+  'कब तक की जानकारी': 'As of',
+  'सूची बदलें तो यह समय भी बदलें।': 'When you change the lists, change this time too.',
+  'क्या पक्का है': 'What is confirmed',
+  'क्या अभी पक्का नहीं है': 'What is not confirmed yet',
+  'खबर की "मुख्य बातें" भी इसी से बनाएँ: 2 से 4 छोटी बातें।':
+    'Use this for the key points of a story too: 2 to 4 short ones.',
+  'सर्च इंजन हमारी PDF नहीं पढ़ते। इसलिए खबर में ही लिखें: दस्तावेज़ की मुख्य बातें, जारी करने वाला दफ़्तर और तारीख। असली सरकारी लिंक हो तो वह भी दें।':
+    'Search engines do not read our PDFs. So write in the story itself: the key facts of the document, the office that issued it, and its date. Link to the official original when there is one.',
+  'एक-दो वाक्यों में: कौन, क्या, कहाँ, कब। पूरा नाम और पूरी तारीख लिखें, "आज" या "उन्होंने" नहीं। छापने के लिए ज़रूरी।':
+    'In one or two sentences: who, what, where, when. Full names and the exact date, not "today" or "he". Needed before publishing.',
+  'मुख्य एक्सप्लेनर': 'Main explainer',
+  'इस विषय को सबसे अच्छे से समझाने वाली खबर। विषय के पेज पर सबसे ऊपर दिखेगी।':
+    'The story that explains this topic best. It stands at the top of the topic page.',
+  'एक्सप्लेनर का अच्छा क्रम': 'A good order for an explainer',
+  'सीधा जवाब: पहले पैराग्राफ़ में ही': 'Direct answer: in the first paragraph',
+  'मुख्य बातें: "तथ्य बॉक्स" से': 'Key points: with a "Fact box"',
+  'पृष्ठभूमि: यह बात कहाँ से शुरू हुई': 'Background: where it all began',
+  'घटनाक्रम: "घटनाक्रम" से, तारीखों के साथ': 'Timeline: with the "Timeline" block, with dates',
+  'क्या पक्का है, क्या नहीं: इसी नाम के हिस्से से':
+    'What is confirmed, what is not: with the block of that name',
+  'स्रोत: "स्रोत और जाँच" टैब में': 'Sources: in the tab "Sources and checks"',
+  'सुझाव (ज़रूरी नहीं)': 'Advice (not required)',
+  'मुख्य फ़ोटो 1200px से छोटी है। बड़ी फ़ोटो Google में बेहतर दिखती है।':
+    'The main photo is under 1200px. A larger one looks better in Google.',
+  'सारांश हेडलाइन को ही दोहराता है। कोई नई बात लिखें।':
+    'The summary repeats the headline. Add something new.',
+  'Google में शीर्षक कट सकता है। लगभग 60 अक्षर का छोटा शीर्षक लिखें।':
+    'Google may cut the title. Write one of about 60 characters.',
+  'कोई स्रोत नहीं लिखा है।': 'No source is given.',
+  'अपनी किसी दूसरी खबर का लिंक नहीं है।': 'There is no link to another of our stories.',
+  'विवरण (English)': 'Description (English)',
+  'अंग्रेज़ी पेज के ऊपर और Google में दिखेगा। खाली छोड़ सकते हैं।':
+    'Shown at the top of the English page and in Google. You can leave it empty.',
   'Google में ऐसा दिखेगा': 'How it looks in Google',
   'Google विज्ञापन': 'Google ads',
   'SEO और शेयर': 'SEO and sharing',
@@ -561,6 +612,10 @@ export const sayOne = (text: string) => ONE[say(text, 'en')] ?? say(text, 'en')
 
 /** Texts with a changing part. */
 const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
+  [
+    /^यह पेज अभी नहीं छप सकता। पहले यह जानकारी भरें: ([^]+)$/,
+    (missing) => `This page cannot be published yet. First fill in: ${missing}`,
+  ],
   [
     /^(.+), (\d+ × \d+)(?:, फ़ोन पर (\d+ × \d+))?$/,
     (place, size, phone) => `${say(place, 'en')}, ${size}${phone ? `, on phones ${phone}` : ''}`,
