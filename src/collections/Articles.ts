@@ -14,6 +14,7 @@ import { canEditStory, STAGE_LABELS, STAGES } from '../workflow/rules'
 
 export const STORY_LABELS = [
   { value: 'news', label: 'समाचार' },
+  { value: 'exclusive', label: 'एक्सक्लूसिव' },
   { value: 'ground_report', label: 'ग्राउंड रिपोर्ट' },
   { value: 'explainer', label: 'एक्सप्लेनर' },
   { value: 'opinion', label: 'विचार' },

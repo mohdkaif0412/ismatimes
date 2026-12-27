@@ -20,7 +20,7 @@ export type HomeBlock =
   | { kind: 'sign_up' }
 export type Home = { lead: Card | null; related: Card[]; secondary: Card[]; blocks: HomeBlock[] }
 
-const HOW_MANY = { latest: 10, section: 5, ground_reports: 3, opinion: 4, videos: 5, sponsored: 4 }
+const HOW_MANY = { latest: 7, section: 6, ground_reports: 3, opinion: 4, videos: 5, sponsored: 4 }
 /** A section with one or two stories looks abandoned, so it waits until there are three. */
 const LEAST = { latest: 1, section: 3, ground_reports: 1, opinion: 2, videos: 1, sponsored: 1 }
 /** A smaller photo looks blurred as the main one. */
@@ -116,7 +116,8 @@ export async function readHome(payload: Payload, language: Language): Promise<Ho
         picks(settings.leadRelated),
       )
     : []
-  const secondary = await take(4, isNews, picks(settings.secondary))
+  const beside = picks(settings.secondary)
+  const secondary = await take(Math.max(2, beside.length), isNews, beside)
 
   const ready: HomeBlock[] = []
   for (const { kind, section: sectionId, picks: chosen } of blocks) {
@@ -147,7 +148,7 @@ export async function readHome(payload: Payload, language: Language): Promise<Ho
           slug,
           name: isHindi ? name : nameEnglish,
         })),
-        cards: await take(here.length ? 7 : HOW_MANY.section, where, picks(chosen)),
+        cards: await take(here.length ? 5 : HOW_MANY.section, where, picks(chosen)),
       })
       continue
     }
@@ -182,13 +183,19 @@ export async function readHome(payload: Payload, language: Language): Promise<Ho
   }
 }
 
-export type Breaking = { text: string; href: string | null }
+export type Breaking = { text: string; href: string | null; time: string | null }
 
 /** The breaking bar disappears by itself when its time is over. */
 export async function readBreaking(payload: Payload, now = new Date()): Promise<Breaking | null> {
   const bar = await payload.findGlobal({ slug: 'breaking-news', depth: 1, overrideAccess: false })
+  // Sample text is for the newsroom only. Readers never see it.
+  if (bar.text?.startsWith('नमूना')) return null
   if (!bar.enabled || !bar.text || !bar.expiresAt || new Date(bar.expiresAt) <= now) return null
   const story = bar.article && typeof bar.article === 'object' ? bar.article : null
   const isLive = story?._status === 'published' && story.slug
-  return { text: bar.text, href: isLive ? toCard(story, story.language).href : null }
+  return {
+    text: bar.text,
+    href: isLive ? toCard(story, story.language).href : null,
+    time: bar.updatedAt ?? null,
+  }
 }

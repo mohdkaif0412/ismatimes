@@ -3,7 +3,7 @@ import { Noto_Sans_Devanagari, Noto_Serif_Devanagari } from 'next/font/google'
 // Next.js copies these files into our own site while building. Readers never contact Google for them.
 // Each family has its own matching Latin letters.
 const serif = Noto_Serif_Devanagari({
-  weight: '600',
+  weight: '700',
   subsets: ['devanagari'],
   variable: '--serif',
   display: 'swap',

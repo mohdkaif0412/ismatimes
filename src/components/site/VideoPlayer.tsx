@@ -24,7 +24,7 @@ export function VideoPlayer({
         title={title}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         referrerPolicy="strict-origin-when-cross-origin"
-        className="aspect-video w-full"
+        className="rounded-card aspect-video w-full"
         ref={(frame) => frame?.focus()}
       />
     )
@@ -34,10 +34,10 @@ export function VideoPlayer({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={`${label}: ${title}`}
-      className="bg-line relative block aspect-video w-full"
+      className="group/play rounded-card bg-brand relative block aspect-video w-full overflow-hidden"
     >
       {children}
-      <span className="bg-accent text-on-accent absolute bottom-0 left-0 grid size-14 place-items-center">
+      <span className="bg-highlight calm absolute top-1/2 left-1/2 grid size-16 -translate-1/2 place-items-center rounded-full text-[#14171c] group-hover/play:scale-110">
         <PlayIcon className="size-8" />
       </span>
     </button>

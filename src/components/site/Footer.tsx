@@ -2,89 +2,149 @@ import Link from 'next/link'
 
 import type { NavLink, Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
+import { Band } from './Band'
+import { TextCard } from './cards'
 import { Social } from './Header'
-import { Logo } from './Logo'
+import { DownIcon, MailIcon, PenIcon, PhoneIcon, UpIcon } from './icons'
+import { Brand } from './Logo'
+import { buttonStyle } from './Notice'
 
-export function Footer({ shell, language }: { shell: Shell; language: Language }) {
+type Props = { shell: Shell; language: Language }
+
+/** The paper itself, and the rules it works by, are two lists. */
+const ABOUT = ['/about-us/', '/team/', '/ownership/', '/advertise/', '/contact-us/']
+
+export function Footer({ shell, language }: Props) {
   const t = TEXT[language]
-  const sections = shell.nav.filter(({ href }) => href.startsWith('/category/'))
+  const about = shell.trust.filter(({ href }) => ABOUT.includes(href))
+  const rules = shell.trust.filter(({ href }) => !ABOUT.includes(href))
+  const mistake = shell.trust.find(({ href }) => href === '/corrections/') ?? {
+    href: '/contact-us/',
+  }
   return (
-    <footer className="border-line bg-paper mt-16 border-t">
-      <div className="wrap grid gap-x-8 gap-y-10 py-12 md:grid-cols-2 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <div className="flex items-center gap-4">
-            <Logo height={72} />
-            <div>
-              <p className="text-h2 font-serif font-semibold tracking-wide">ISMA TIMES</p>
-              {shell.tagline && (
-                <p lang="en" className="text-small text-soft">
-                  {shell.tagline}
-                </p>
-              )}
+    <footer className="brand-band mt-14 lg:mt-20 print:hidden">
+      <Band shell={shell} language={language} inFooter />
+      <div className="wrap pt-10 pb-6 lg:pt-14">
+        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <Brand size="large" tagline={shell.tagline} />
+            <p className="text-soft text-ui mt-5 max-w-[42ch]">{t.footerPromise}</p>
+            <div className="mt-5">
+              <Social shell={shell} language={language} />
             </div>
           </div>
-          <Social shell={shell} language={language} />
+          <div className="grid gap-x-8 md:grid-cols-2 md:gap-y-9 lg:col-span-8 xl:grid-cols-5">
+            <Links title={t.allNews} links={shell.sections} wide />
+            <Links title={t.inBihar} links={shell.districts} />
+            <Links title={t.topics} links={shell.topics} />
+            <Links title={t.paper} links={about} />
+            <Links title={t.trust} links={rules} />
+          </div>
         </div>
-        {sections.length > 0 && (
-          <Links title={t.allSections} links={sections} className="lg:col-span-3" />
+
+        {shell.latest.length > 0 && (
+          <section className="border-line mt-10 border-t pt-7">
+            <FootTitle>{t.latest}</FootTitle>
+            <ul className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
+              {shell.latest.map((card) => (
+                <li key={card.id}>
+                  <TextCard card={card} language={language} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        <Links title={t.about} links={shell.trust} className="lg:col-span-3" />
-        <div className="text-ui lg:col-span-2">
-          <h2 className="text-ui strong">{t.contact}</h2>
+
+        <div className="border-line text-ui mt-9 flex flex-wrap items-center gap-x-8 gap-y-3 border-t pt-6">
           {shell.email && (
-            <a
-              href={`mailto:${shell.email}`}
-              className="hover:text-accent flex min-h-11 items-center break-all"
-            >
-              {shell.email}
+            <a href={`mailto:${shell.email}`} className={contact}>
+              <MailIcon className="text-highlight size-5" /> {shell.email}
             </a>
           )}
           {shell.phone && (
-            <a
-              href={`tel:${shell.phone.replace(/[^\d+]/g, '')}`}
-              className="hover:text-accent flex min-h-11 items-center"
-            >
-              {shell.phone}
+            <a href={`tel:${shell.phone.replace(/[^\d+]/g, '')}`} className={contact}>
+              <PhoneIcon className="text-highlight size-5" /> {shell.phone}
             </a>
           )}
+          <Link href={mistake.href} prefetch={false} className={`${buttonStyle} md:ml-auto`}>
+            <PenIcon className="size-5" /> {t.reportMistake}
+          </Link>
         </div>
       </div>
+
       <div className="border-line border-t">
-        <div className="wrap text-small text-soft flex flex-wrap gap-x-6 gap-y-1 py-5">
+        <div className="wrap text-small text-soft flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
           <p>© {new Date().getFullYear()} ISMA TIMES</p>
           {shell.rni && <p>RNI: {shell.rni}</p>}
           {shell.footerText && <p>{shell.footerText}</p>}
+          <ul className="flex flex-wrap items-center gap-x-5 md:ml-auto">
+            <li>
+              <a href={language === 'en' ? '/en/feed/' : '/feed/'} className={contact}>
+                RSS
+              </a>
+            </li>
+            <li>
+              <a href="/sitemap.xml" className={contact}>
+                {t.sitemap}
+              </a>
+            </li>
+            <li>
+              <Link
+                href={language === 'hi' ? '/en/' : '/'}
+                prefetch={false}
+                lang={language === 'hi' ? 'en' : 'hi'}
+                hrefLang={language === 'hi' ? 'en' : 'hi'}
+                className={`${contact} font-system`}
+              >
+                {t.otherLanguage}
+              </Link>
+            </li>
+            <li>
+              <a href="#content" data-top="" className={contact}>
+                {t.toTop} <UpIcon className="size-4" />
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>
   )
 }
 
-function Links({
-  title,
-  links,
-  className,
-}: {
-  title: string
-  links: NavLink[]
-  className: string
-}) {
+const contact = 'hover:text-accent inline-flex min-h-11 items-center gap-2 break-all'
+
+const FootTitle = ({ children }: { children: React.ReactNode }) => (
+  <h2 className="text-h4 before:bg-highlight flex items-center gap-2.5 before:h-4 before:w-1 before:rounded-full">
+    {children}
+  </h2>
+)
+
+function Links({ title, links, wide }: { title: string; links: NavLink[]; wide?: boolean }) {
+  if (!links.length) return null
   return (
-    <nav aria-label={title} className={`text-ui ${className}`}>
-      <h2 className="text-ui strong">{title}</h2>
-      <ul className="grid grid-cols-2 gap-x-4">
-        {links.map(({ label, href }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              prefetch={false}
-              className="hover:text-accent flex min-h-11 items-center"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav
+      aria-label={title}
+      className={`border-line max-md:border-b ${wide ? 'md:col-span-2' : ''}`}
+    >
+      <details className="fold group/fold">
+        <summary className="flex min-h-13 items-center justify-between md:min-h-0 md:pb-2">
+          <FootTitle>{title}</FootTitle>
+          <DownIcon className="calm size-5 group-open/fold:rotate-180 md:hidden" />
+        </summary>
+        <ul className={`max-md:pb-3 ${wide ? 'columns-2 gap-x-6' : ''}`}>
+          {links.map(({ label, href }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                prefetch={false}
+                className="text-soft text-ui hover:text-ink flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
     </nav>
   )
 }

@@ -1,7 +1,9 @@
 import type { Payload } from 'payload'
+import { cache } from 'react'
 
 import { env } from '../env'
-import { sectionPath } from '../lib/paths'
+import { districtPath, sectionPath, topicPath } from '../lib/paths'
+import { cardFields, toCard } from './cards'
 import { openPages } from './pages'
 import type { Language } from './text'
 
@@ -35,30 +37,103 @@ const TRUST_LINKS: Record<Language, NavLink[]> = {
   ],
 }
 
-/** An English section with one or two stories looks abandoned, so its link waits. */
-async function englishSections(payload: Payload) {
+/** A section with one or two stories in this language looks abandoned, so its link waits. */
+async function filledSections(payload: Payload, language: Language) {
   const { rows } = await payload.db.pool.query<{ id: number }>(
     `select section_id as id from articles
-     where _status = 'published' and language = 'en' and section_id is not null
+     where _status = 'published' and language::text = $1 and section_id is not null
      group by section_id having count(*) >= 3`,
+    [language],
   )
   return new Set(rows.map((row) => row.id))
 }
 
+type Named = { slug: string; name: string; name_english: string | null }
+
+/** Topics that several stories share, the busiest of the last two weeks first. */
+export async function readTopics(payload: Payload, language: Language, limit = 8) {
+  const { rows } = await payload.db.pool.query<Named>(
+    `select t.slug, t.name, t.name_english
+     from articles_rels r join topics t on t.id = r.topics_id join articles a on a.id = r.parent_id
+     where r.path = 'topics' and a._status = 'published' and a.language::text = $1
+       and t.slug not like 'namuna-%'
+     group by t.id having count(*) >= 3
+     order by count(*) filter (where a.first_published_at > now() - interval '14 days') desc,
+              count(*) desc, t.id
+     limit $2`,
+    [language, limit],
+  )
+  return rows.map((row): NavLink => ({
+    label: language === 'hi' ? row.name : row.name_english || row.name,
+    href: topicPath(row.slug),
+  }))
+}
+
+/** Every section and district that has something to read, also those outside the main menu. */
+async function readPlaces(payload: Payload, language: Language) {
+  const { rows } = await payload.db.pool.query<Named & { section: string | null }>(
+    `select s.slug, s.name, s.name_english, null as section, s."order" as place, 0 as level
+     from sections s where (select count(*) from articles a
+       where a.section_id = s.id and a._status = 'published' and a.language::text = $1) >= 3
+     union all
+     select d.slug, d.name, d.name_english, s.slug, d."order", 1
+     from districts d join sections s on s.id = d.section_id
+     where exists (select 1 from articles a
+       where a.district_id = d.id and a._status = 'published' and a.language::text = $1)
+     order by level, place`,
+    [language],
+  )
+  const label = (row: Named) => (language === 'hi' ? row.name : row.name_english || row.name)
+  return {
+    sections: rows
+      .filter((row) => !row.section)
+      .map((row): NavLink => ({ label: label(row), href: sectionPath(row.slug, language) })),
+    districts: rows
+      .filter((row) => row.section)
+      .map((row): NavLink => ({
+        label: label(row),
+        href: districtPath(row.section!, row.slug, language),
+      })),
+  }
+}
+
+async function readHeadlines(payload: Payload, language: Language) {
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: {
+      and: [
+        { _status: { equals: 'published' } },
+        { language: { equals: language } },
+        { label: { not_in: ['sponsored', 'press_release'] } },
+      ],
+    },
+    sort: '-firstPublishedAt',
+    limit: 4,
+    depth: 1,
+    pagination: false,
+    select: cardFields,
+    overrideAccess: false,
+  })
+  return docs.map((story) => toCard(story, language))
+}
+
 /** What the header and footer need on every page. */
-export async function readShell(payload: Payload, language: Language) {
-  const [menu, footer, settings, open, filled] = await Promise.all([
+export const readShell = cache(async (payload: Payload, language: Language) => {
+  const [menu, footer, settings, open, filled, places, topics, latest] = await Promise.all([
     payload.findGlobal({ slug: 'menu', depth: 1, overrideAccess: false }),
     payload.findGlobal({ slug: 'footer', depth: 0, overrideAccess: false }),
     payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: false }),
     openPages(payload, env.APP_ENV === 'production'),
-    language === 'en' ? englishSections(payload) : null,
+    filledSections(payload, language),
+    readPlaces(payload, language),
+    readTopics(payload, language),
+    readHeadlines(payload, language),
   ])
   const nav = (menu.items ?? []).flatMap((item): NavLink[] => {
     if (!item.visible) return []
     const section = item.section && typeof item.section === 'object' ? item.section : null
     if (section) {
-      if (filled && !filled.has(section.id)) return []
+      if (!filled.has(section.id)) return []
       return [
         {
           label: language === 'hi' ? item.label : section.nameEnglish,
@@ -95,6 +170,9 @@ export async function readShell(payload: Payload, language: Language) {
     whatsapp: settings.whatsappChannel ?? null,
     rni: settings.rniNumber ?? null,
     social,
+    ...places,
+    topics,
+    latest,
   }
-}
+})
 export type Shell = Awaited<ReturnType<typeof readShell>>

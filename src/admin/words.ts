@@ -84,6 +84,7 @@ const ENGLISH: Record<string, string> = {
   // Stories
   समाचार: 'News',
   'ग्राउंड रिपोर्ट': 'Ground report',
+  एक्सक्लूसिव: 'Exclusive',
   एक्सप्लेनर: 'Explainer',
   विचार: 'Opinion',
   'प्रेस विज्ञप्ति': 'Press release',

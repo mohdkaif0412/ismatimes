@@ -1,67 +1,64 @@
-/*
- * The site is white only, also on phones set to dark.
- * Every colour, size and width of the public site. Change the look here, nowhere else.
- */
-:root {
-  color-scheme: light;
-  --ink: #141414;
-  --soft: #57534c;
-  --page: #ffffff;
-  --paper: #f6f4ef;
-  --line: #dedad2;
-  /* The only accent: section labels, live markers, key links. */
-  --accent: #9f2b2c;
-  --on-accent: #ffffff;
-}
+/* Sizes, widths and fonts of the public site. The colours are in colours.css. */
+@import './colours.css';
 
 @theme inline {
   --color-*: initial;
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-page: var(--page);
+  --color-card: var(--card);
   --color-paper: var(--paper);
   --color-line: var(--line);
+  --color-live: var(--live);
+  --color-live-text: var(--live-text);
+  --color-brand: var(--brand);
   --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
+  --color-highlight: var(--highlight);
+  --color-button: var(--button);
+  --color-on-button: var(--on-button);
+  --color-white: #ffffff;
 
   --font-serif: var(--serif), 'Noto Serif Devanagari', Georgia, serif;
   --font-sans: var(--sans), 'Noto Sans Devanagari', system-ui, sans-serif;
   /* The bold file is separate, so pages load it only when they use it. */
   --font-strong: var(--sans-bold), 'Noto Sans Devanagari', system-ui, sans-serif;
-
   /* One word in the other language is not worth a font download. */
   --font-system: system-ui, sans-serif;
 
-  /* Hindi headlines need 1.35 so that matras are never cut or crowded. */
+  /* Phone size first, computer size last. Hindi headlines need 1.35, so that no matra is cut. */
   --text-*: initial;
-  --text-lead: clamp(1.9375rem, 1.2rem + 2.6vw, 3.125rem);
+  --text-lead: clamp(1.75rem, 1.35rem + 1.75vw, 2.75rem);
   --text-lead--line-height: 1.35;
-  /* The headline of a story page. */
-  --text-title: clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem);
+  --text-title: clamp(1.75rem, 1.4rem + 1.5vw, 2.625rem);
   --text-title--line-height: 1.35;
-  --text-h1: 1.75rem;
+  --text-h1: clamp(1.5rem, 1.3rem + 0.85vw, 2rem);
   --text-h1--line-height: 1.35;
-  --text-h2: 1.5rem;
+  --text-h2: clamp(1.375rem, 1.29rem + 0.36vw, 1.625rem);
   --text-h2--line-height: 1.35;
-  --text-h3: 1.25rem;
-  --text-h3--line-height: 1.4;
-  --text-h4: 1.125rem;
+  --text-h3: clamp(1.25rem, 1.16rem + 0.36vw, 1.5rem);
+  --text-h3--line-height: 1.38;
+  --text-h4: clamp(1.0625rem, 1.04rem + 0.09vw, 1.125rem);
   --text-h4--line-height: 1.45;
   /* Story text. The reader can change it: see StoryTools. */
   --text-story: calc((1.125rem + var(--wide, 0) * 0.125rem) * var(--story-scale, 1));
-  --text-story--line-height: 1.8;
+  --text-story--line-height: 1.75;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.75;
+  --text-nav: 1rem;
+  --text-nav--line-height: 1.5;
   --text-ui: 0.9375rem;
   --text-ui--line-height: 1.6;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.6;
+  --text-small: clamp(0.8125rem, 0.79rem + 0.09vw, 0.875rem);
+  --text-small--line-height: 1.55;
 
   --container-*: initial;
-  --container-site: 80rem;
+  --container-site: 83rem;
   --container-story: 42.5rem;
   --container-text: 36rem;
 
   --radius-*: initial;
+  --radius-card: 8px;
+  --radius-full: 999px;
   --shadow-*: initial;
+  --shadow-card: var(--shadow);
 }

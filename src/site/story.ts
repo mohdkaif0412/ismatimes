@@ -189,7 +189,7 @@ export const readDraft = (payload: Payload, id: number, user: unknown) =>
     disableErrors: true,
   })
 
-const RELATED = 6
+const RELATED = 8
 const NEWEST = 5
 
 /** Related: editors' choice, then same topic, same district, same section. Then the newest of all. */

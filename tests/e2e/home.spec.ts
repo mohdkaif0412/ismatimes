@@ -35,7 +35,7 @@ for (const path of ['/', '/en/', '/does-not-exist/']) {
   })
 }
 
-for (const width of [320, 390, 768, 1440]) {
+for (const width of [320, 390, 768, 1024, 1440, 1920]) {
   test(`nothing sticks out sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     for (const path of ['/', '/en/', '/does-not-exist/']) {
@@ -69,6 +69,31 @@ test('the site stays white on a phone that is set to dark', async ({ browser }) 
     () => getComputedStyle(document.documentElement).backgroundColor,
   )
   expect(colour).toBe('rgb(255, 255, 255)')
+})
+
+test('dark colours come only by choice, are remembered, and stay readable', async ({ page }) => {
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'गहरा रंग' })
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  const colour = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  expect(await colour()).toBe('rgb(14, 20, 32)')
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze()
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
+  await button.click()
+  expect(await colour()).toBe('rgb(255, 255, 255)')
+})
+
+test('a reader can close the breaking bar, and it stays closed', async ({ page }) => {
+  await page.goto('/')
+  const bar = page.getByRole('complementary', { name: 'ब्रेकिंग' })
+  await expect(bar).toBeVisible()
+  await bar.getByRole('button', { name: 'पट्टी हटाएँ' }).click()
+  await expect(bar).toBeHidden()
+  await page.reload()
+  await expect(bar).toBeHidden()
 })
 
 test('the page asks nothing from other websites', async ({ page }) => {

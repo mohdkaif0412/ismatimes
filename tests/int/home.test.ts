@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { clock, fullDate, storyTime } from '@/lib/time'
+import { cardTime, clock, fullDate, storyTime } from '@/lib/time'
 import type { Homepage } from '@/payload-types'
-import { readBreaking, readHome, type Home } from '@/site/home'
+import { toRows } from '@/components/site/Home'
+import { readBreaking, readHome, type Home, type HomeBlock } from '@/site/home'
 import { readShell } from '@/site/shell'
 
 import { bodyWithBlock, openNewsroom, photoFile, type Newsroom } from './newsroom'
@@ -146,8 +147,13 @@ it('the breaking bar needs a switch and disappears at its time', async () => {
     expiresAt: soon.toISOString(),
   }
   await room.payload.updateGlobal({ slug: 'breaking-news', data })
-  expect(await readBreaking(room.payload)).toEqual({ text: 'बड़ी खबर', href: '/india-2/' })
+  expect(await readBreaking(room.payload)).toMatchObject({ text: 'बड़ी खबर', href: '/india-2/' })
   expect(await readBreaking(room.payload, new Date(soon.getTime() + 1))).toBeNull()
+  await room.payload.updateGlobal({
+    slug: 'breaking-news',
+    data: { ...data, text: 'नमूना: पट्टी' },
+  })
+  expect(await readBreaking(room.payload), 'sample text is never shown').toBeNull()
   await room.payload.updateGlobal({ slug: 'breaking-news', data: { enabled: false } })
   expect(await readBreaking(room.payload)).toBeNull()
 })
@@ -191,4 +197,24 @@ describe('dates', () => {
     expect(storyTime('2025-06-14T10:00:00Z', 'hi', now)).toBe('14 जून 2025')
     expect(fullDate(now, 'hi')).toBe('रविवार, 27 दिसंबर 2026')
   })
+
+  it('says how long ago on cards for one day, then the date', () => {
+    const now = new Date('2026-12-27T10:00:00Z')
+    expect(cardTime('2026-12-27T09:59:40Z', 'hi', now)).toBe('अभी-अभी')
+    expect(cardTime('2026-12-27T09:48:00Z', 'hi', now)).toBe('12 मिनट पहले')
+    expect(cardTime('2026-12-26T11:00:00Z', 'en', now)).toBe('23 hr ago')
+    expect(cardTime('2026-12-26T09:00:00Z', 'hi', now)).toBe('26 दिसंबर')
+    expect(cardTime('2025-06-14T10:00:00Z', 'hi', now)).toBe('14 जून 2025')
+  })
+})
+
+it('puts two neighbouring sections in one row, and never the one with districts', () => {
+  const section = (slug: string, hasDistricts = false): HomeBlock => ({
+    kind: 'section',
+    section: { slug, name: slug },
+    districts: hasDistricts ? [{ slug: 'gaya', name: 'गया' }] : [],
+    cards: [],
+  })
+  const blocks = [section('bihar', true), section('delhi'), section('jk'), section('india')]
+  expect(toRows(blocks).map((row) => row.kind)).toEqual(['section', 'pair', 'section'])
 })

@@ -18,8 +18,9 @@ import {
 import { idOf } from '@/lib/relation'
 import { robots } from '@/lib/robots'
 import { toPicture } from './cards'
-import { readList, readListPath, readNewest, sectionWhere } from './lists'
+import { readList, readListPath, readNewest, readPopular, sectionWhere } from './lists'
 import { crumbData, profileData } from './seo'
+import { readShell } from './shell'
 import { findRedirect } from './story'
 import { TEXT, type Language } from './text'
 
@@ -144,12 +145,16 @@ const read = cache(async (kind: Kind, address: string, language: Language) => {
   const only = kind === 'category' ? language : undefined
   const list = await readList(payload, found.where, path.page, language, only)
   if (!list) return null
-  const newest = await readNewest(
-    payload,
-    language,
-    list.cards.map((card) => card.id),
-  )
-  return { ...found, list, newest }
+  const [newest, popular, { topics }] = await Promise.all([
+    readNewest(
+      payload,
+      language,
+      list.cards.map((card) => card.id),
+    ),
+    readPopular(payload, language),
+    readShell(payload, language),
+  ])
+  return { ...found, list, side: { newest, popular, topics } }
 })
 
 type Input = { kind: Kind; path: string[]; language: Language }

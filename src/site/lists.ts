@@ -2,6 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import { cardFields, toCard, type Card } from './cards'
 import type { Language } from './text'
+import { mostRead } from './views'
 
 export const PER_PAGE = 20
 
@@ -42,7 +43,12 @@ export async function readList(
 }
 
 /** Newest news for the side column, without the stories that are already on the page. */
-export async function readNewest(payload: Payload, language: Language, without: number[]) {
+export async function readNewest(
+  payload: Payload,
+  language: Language,
+  without: number[],
+  limit = 6,
+) {
   const { docs } = await payload.find({
     collection: 'articles',
     where: {
@@ -54,7 +60,7 @@ export async function readNewest(payload: Payload, language: Language, without: 
       ],
     },
     sort: '-firstPublishedAt',
-    limit: 6,
+    limit,
     depth: 2,
     pagination: false,
     select: cardFields,
@@ -90,4 +96,22 @@ export function sectionWhere(section: { id: number; slug: string }): Where {
     return { or: [here, { label: { equals: 'press_release' } }] }
   }
   return here
+}
+
+/** The most read stories as cards, in order. Empty until enough people have read something. */
+export async function readPopular(payload: Payload, language: Language) {
+  const ids = await mostRead(payload, language)
+  if (!ids.length) return []
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: { id: { in: ids } },
+    depth: 2,
+    pagination: false,
+    select: cardFields,
+    overrideAccess: false,
+  })
+  return ids.flatMap((id) => {
+    const story = docs.find((doc) => doc.id === id)
+    return story ? [toCard(story, language)] : []
+  })
 }

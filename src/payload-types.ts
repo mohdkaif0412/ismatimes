@@ -218,7 +218,8 @@ export interface Article {
         id?: string | null;
       }[]
     | null;
-  label?: ('news' | 'ground_report' | 'explainer' | 'opinion' | 'press_release' | 'sponsored' | 'live') | null;
+  label?:
+    ('news' | 'exclusive' | 'ground_report' | 'explainer' | 'opinion' | 'press_release' | 'sponsored' | 'live') | null;
   /**
    * These names appear on the story.
    */

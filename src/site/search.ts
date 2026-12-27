@@ -7,7 +7,7 @@ import type { Language } from './text'
 export const SEARCH_PAGE = 20
 export const PERIODS = { day: 1, week: 7, month: 31, year: 366 } as const
 export type Period = keyof typeof PERIODS
-export type Search = { text: string; section?: string; period?: Period; page: number }
+export type Search = { text: string; section?: string; period?: Period; sort?: 'new'; page: number }
 export type SearchResult = {
   cards: Card[]
   total: number
@@ -22,7 +22,7 @@ export type SearchResult = {
  */
 export async function searchStories(
   payload: Payload,
-  { text, section, period, page }: Search,
+  { text, section, period, sort, page }: Search,
   language: Language,
 ): Promise<SearchResult> {
   const words = searchText(text.slice(0, 100)).split(' ').filter(Boolean).slice(0, 8)
@@ -36,7 +36,7 @@ export async function searchStories(
   const run = async (match: string, order: string, value: string) => {
     const { rows } = await payload.db.pool.query<{ id: number; total: number }>(
       `select a.id, count(*) over()::int as total ${from} and ${match}
-       order by ${order}, a.first_published_at desc
+       order by ${sort === 'new' ? '' : `${order}, `}a.first_published_at desc
        limit ${SEARCH_PAGE} offset $4`,
       [value, section ?? null, period ? PERIODS[period] : null, (page - 1) * SEARCH_PAGE],
     )
@@ -78,4 +78,24 @@ export async function searchStories(
   })
   const total = isGuess ? rows.length : rows[0].total
   return { cards, total, pages: Math.ceil(total / SEARCH_PAGE), isGuess }
+}
+
+/**
+ * Cuts a headline into parts, so the page can mark the words that were searched for. Words that only
+ * begin the same way are marked when no word matches completely.
+ */
+export function markWords(headline: string, text: string): { part: string; isMatch: boolean }[] {
+  const wanted = searchText(text)
+    .split(' ')
+    .filter((word) => word.length > 1)
+  const parts = headline.split(/(\s+)/)
+  const find = (isSame: (word: string, start: string) => boolean) =>
+    parts.map((part) =>
+      searchText(part)
+        .split(' ')
+        .some((word) => word && wanted.some((start) => isSame(word, start))),
+    )
+  const exact = find((word, start) => word === start)
+  const marks = exact.includes(true) ? exact : find((word, start) => word.startsWith(start))
+  return parts.map((part, index) => ({ part, isMatch: marks[index] }))
 }

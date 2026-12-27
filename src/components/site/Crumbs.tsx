@@ -13,7 +13,7 @@ export function Crumbs({ crumbs, language }: { crumbs: Crumb[]; language: Langua
           <li key={href} className="flex items-center">
             {index > 0 && (
               <span aria-hidden="true" className="px-2">
-                /
+                ›
               </span>
             )}
             <Link

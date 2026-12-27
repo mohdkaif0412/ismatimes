@@ -4,7 +4,7 @@ import { Noto_Sans, Noto_Serif } from 'next/font/google'
 // The Latin letters of the same Noto design. With the Hindi families here, Next.js would also
 // load the large Hindi files early on English pages.
 const serif = Noto_Serif({
-  weight: '600',
+  weight: '700',
   subsets: ['latin'],
   variable: '--serif',
   display: 'swap',

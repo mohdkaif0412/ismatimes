@@ -1,0 +1,78 @@
+/*
+ * Every colour of the website and of the newsroom. Change them here, nowhere else.
+ *
+ * The palette is chosen in src/site/palette.ts: "gold" (A), "blue" (B) or "green" (C).
+ * The site is white. It turns dark only when a reader presses the theme button.
+ */
+:root {
+  color-scheme: light;
+  --ink: #14171c;
+  --soft: #5b6472;
+  --page: #ffffff;
+  --card: #ffffff;
+  --paper: #f5f7fa;
+  --line: #e3e7ed;
+  /* Live and breaking only. */
+  --live: #d7263d;
+  --live-text: #c21f35;
+
+  --brand: #0f1b2d;
+  --accent: #8a5a00;
+  --highlight: #e3a72f;
+  --button: var(--brand);
+  --on-button: #ffffff;
+  --shadow: 0 6px 20px rgb(15 27 45 / 0.1);
+}
+[data-palette='blue'] {
+  --brand: #12355b;
+  --accent: #1557b0;
+  --highlight: #f2b705;
+  --button: var(--brand);
+}
+[data-palette='green'] {
+  --brand: #0e3b33;
+  --accent: #0b6b53;
+  --highlight: #d9a441;
+  --button: var(--brand);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #eef1f6;
+  --soft: #a7b1c0;
+  --page: #0e1420;
+  --card: #172033;
+  --paper: #131b2b;
+  --line: #2a354a;
+  --live-text: #ff8090;
+  --brand: #0a0f19;
+  --accent: #e3a72f;
+  --button: var(--highlight);
+  --on-button: #14171c;
+  --shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+}
+:root[data-theme='dark'] [data-palette='blue'],
+:root[data-theme='dark'][data-palette='blue'] {
+  --brand: #0c2540;
+  --accent: #8fbcf7;
+}
+:root[data-theme='dark'] [data-palette='green'],
+:root[data-theme='dark'][data-palette='green'] {
+  --brand: #0a2a25;
+  --accent: #6fd0b0;
+}
+
+/* A dark band inside a page. Everything in it changes colour by itself. */
+.brand-band {
+  background: var(--brand);
+  color: #ffffff;
+  --ink: #ffffff;
+  --soft: #b9c3d2;
+  --live-text: #ff8090;
+  --card: rgb(255 255 255 / 0.05);
+  --paper: rgb(255 255 255 / 0.08);
+  --line: rgb(255 255 255 / 0.18);
+  --accent: var(--highlight);
+  --accent-ring: var(--highlight);
+  --button: var(--highlight);
+  --on-button: #14171c;
+}

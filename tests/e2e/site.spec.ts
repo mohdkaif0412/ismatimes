@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 import { testEnv } from '../test-env'
@@ -61,6 +62,12 @@ test('the new pages have no accessibility faults and nothing sticks out', async 
   }
 })
 
+test('the design page does not exist on a server', async () => {
+  // It is for the owner's computer only. APP_ENV decides, so this reads the rule itself.
+  const page = readFileSync('src/app/(preview)/design-preview/page.tsx', 'utf8')
+  expect(page).toContain("if (env.APP_ENV !== 'development') notFound()")
+})
+
 test('addresses of lists follow the rules', async ({ request }) => {
   const go = (path: string) => request.get(path, { maxRedirects: 0 })
   for (const path of [
@@ -84,6 +91,9 @@ test('addresses of lists follow the rules', async ({ request }) => {
 test('search works from the header, in Roman letters', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'खोजें' }).click()
+  // The panel opens over the page. Without JavaScript the same link leads to the search page.
+  await expect(page.getByRole('dialog', { name: 'खोजें' })).toBeVisible()
+  await expect(page).toHaveURL(`${origin}/`)
   await page.getByRole('searchbox').fill('ground report')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: /ग्राउंड रिपोर्ट में फ़ोटो/ }).first()).toBeVisible()
@@ -92,11 +102,12 @@ test('search works from the header, in Roman letters', async ({ page }) => {
 
 test('a reader can write to the newsroom, and the editor sees it', async ({ page, browser }) => {
   await page.goto('/contact-us/')
-  await page.getByLabel('आपका नाम').fill('सलमा')
-  await page.getByLabel('ईमेल', { exact: true }).fill('salma@example.com')
-  await page.getByLabel('विषय').fill('नल में पानी नहीं')
-  await page.getByLabel('संदेश').fill('हमारे गाँव में तीन दिन से पानी नहीं आया है।')
-  await page.getByRole('button', { name: 'संदेश भेजें' }).click()
+  const form = page.locator('#form')
+  await form.getByLabel('आपका नाम').fill('सलमा')
+  await form.getByLabel('ईमेल', { exact: true }).fill('salma@example.com')
+  await form.getByLabel('विषय').fill('नल में पानी नहीं')
+  await form.getByLabel('संदेश').fill('हमारे गाँव में तीन दिन से पानी नहीं आया है।')
+  await form.getByRole('button', { name: 'संदेश भेजें' }).click()
   await expect(page.getByRole('heading', { name: 'संदेश मिल गया' })).toBeVisible()
   const { request } = await browser.newContext({ baseURL: origin })
   await login(request)

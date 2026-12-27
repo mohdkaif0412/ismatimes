@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 
-import { NewsletterBox } from '@/components/site/forms'
+import { JoinForm } from '@/components/site/forms'
 import { buttonStyle, Notice } from '@/components/site/Notice'
+import { canSendMail } from '@/lib/server/mail'
 import { TEXT } from '@/site/text'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -35,9 +36,10 @@ export default async function NewsletterPage({ searchParams }: Props) {
     )
   }
   return (
-    <div className="wrap pt-8">
-      <h1 className="sr-only">{t.newsletter}</h1>
-      <NewsletterBox language="hi" className="max-w-story" />
-    </div>
+    <Notice heading="h1" title={t.newsletter} text={t.newsletterText}>
+      <div className="max-w-text" data-band="">
+        {canSendMail && <JoinForm language="hi" />}
+      </div>
+    </Notice>
   )
 }

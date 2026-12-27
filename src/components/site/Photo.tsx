@@ -1,6 +1,7 @@
 import { preload } from 'react-dom'
 
 import type { Picture } from '@/site/cards'
+import { Symbol } from './Logo'
 
 type Props = {
   picture: Picture
@@ -12,7 +13,12 @@ type Props = {
   first?: boolean
   className?: string
 }
-const SHAPES = { wide: 'aspect-video', classic: 'aspect-3/2', square: 'aspect-square', own: '' }
+export const SHAPES = {
+  wide: 'aspect-video',
+  classic: 'aspect-3/2',
+  square: 'aspect-square',
+  own: '',
+}
 
 export function Photo({ picture, sizes, shape = 'wide', first = false, className = '' }: Props) {
   // Named at the top of the page, so that slow phones start this download before the fonts.
@@ -47,5 +53,23 @@ export function Photo({ picture, sizes, shape = 'wide', first = false, className
         style={{ objectPosition: picture.focus }}
       />
     </picture>
+  )
+}
+
+/** Instead of a photo: our own dark panel with the gold stroke, never a grey box. */
+export function NoPhoto({
+  shape = 'classic',
+  className = '',
+}: {
+  shape?: keyof typeof SHAPES
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`bg-brand relative block overflow-hidden ${SHAPES[shape]} ${className}`}
+    >
+      <Symbol className="absolute inset-0 m-auto h-3/5 max-h-24" />
+    </span>
   )
 }

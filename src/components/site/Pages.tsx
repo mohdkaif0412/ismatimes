@@ -26,10 +26,11 @@ export function Pages({
 }) {
   if (pages < 2) return null
   const t = TEXT[language]
-  const box = 'border-line text-ui flex min-h-11 min-w-11 items-center justify-center border px-3'
+  const box =
+    'border-line bg-card rounded-card calm text-ui flex min-h-11 min-w-11 items-center justify-center border px-3'
   return (
     <nav aria-label={t.pages} className="mt-8 print:hidden">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap justify-center gap-2">
         {page > 1 && (
           <li>
             <Link
@@ -49,7 +50,7 @@ export function Pages({
             ) : n === page ? (
               <span
                 aria-current="page"
-                className={`${box} bg-accent border-accent text-on-accent strong`}
+                className={`${box} bg-button border-button text-on-button strong`}
               >
                 <span className="sr-only">{t.page} </span>
                 {n}

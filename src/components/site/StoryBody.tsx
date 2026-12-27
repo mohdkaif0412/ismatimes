@@ -7,7 +7,7 @@ import type { Article, Document, Media } from '@/payload-types'
 import { toCard } from '@/site/cards'
 import { tableRows, toShot, type BodyNode, type Shot } from '@/site/story'
 import { TEXT, type Language } from '@/site/text'
-import { RowCard } from './cards'
+import { AlsoRead } from './AlsoRead'
 import { Photo } from './Photo'
 import { VideoPlayer } from './VideoPlayer'
 
@@ -34,8 +34,8 @@ export function Figure({
 export function Caption({ caption, credit }: { caption: string; credit: string }) {
   if (!caption && !credit) return null
   return (
-    <figcaption className="text-small text-soft border-line mt-2 border-l-2 pl-3">
-      {caption} {credit && <span className="whitespace-nowrap">© {credit}</span>}
+    <figcaption className="text-small text-soft mt-2">
+      {caption} {credit && <span className="text-ink whitespace-nowrap">© {credit}</span>}
     </figcaption>
   )
 }
@@ -71,6 +71,7 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
                       picture={shot.picture}
                       shape={index === 0 ? 'wide' : 'classic'}
                       sizes={index === 0 ? STORY_SIZES : '(width >= 48rem) 335px, 50vw'}
+                      className="rounded-card"
                     />
                     <Caption {...shot} />
                   </figure>
@@ -82,8 +83,8 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
       )
     case 'quote':
       return (
-        <figure className="border-accent border-l-4 pl-5">
-          <blockquote className="text-h2 font-serif font-semibold whitespace-pre-line">
+        <figure className="border-line before:text-highlight relative border-y py-6 pl-14 before:absolute before:top-4 before:left-0 before:font-serif before:text-[5rem] before:leading-none before:font-bold before:content-['“']">
+          <blockquote className="text-h3 font-serif font-bold whitespace-pre-line">
             {text(fields.text)}
           </blockquote>
           {text(fields.speaker) && (
@@ -98,7 +99,7 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
       )
     case 'factBox':
       return (
-        <section className="border-accent bg-paper border-t-4 p-5">
+        <section className="border-line bg-paper rounded-card border-t-highlight border border-t-4 p-5 md:p-6">
           <h2 className="text-h3">{text(fields.title)}</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5">
             {list<{ text: string }>(fields.facts).map((fact, index) => (
@@ -111,11 +112,11 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
       return (
         <section>
           {text(fields.title) && <h2 className="text-h2 mb-4">{text(fields.title)}</h2>}
-          <ol className="border-accent border-l-2">
+          <ol className="border-line ml-1.5 border-l-2">
             {list<{ when: string; text: string }>(fields.events).map((event, index) => (
               <li
                 key={index}
-                className="before:bg-accent relative pb-5 pl-6 before:absolute before:top-2.5 before:-left-[6px] before:size-2.5 last:pb-0"
+                className="before:bg-highlight before:ring-page relative pb-5 pl-6 before:absolute before:top-2 before:-left-[7px] before:size-3 before:rounded-full before:ring-4 last:pb-0"
               >
                 <p className="strong text-ui text-accent">{event.when}</p>
                 <p>{event.text}</p>
@@ -130,14 +131,21 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
       const caption = text(fields.caption)
       return (
         // Wide tables scroll inside their own box, never the page.
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption || t.table}>
+        <div
+          className="border-line rounded-card overflow-x-auto border"
+          tabIndex={0}
+          role="region"
+          aria-label={caption || t.table}
+        >
           <table className="text-ui w-full border-collapse text-left">
-            {caption && <caption className="strong pb-2 text-left">{caption}</caption>}
+            {caption && (
+              <caption className="strong border-line border-b p-3 text-left">{caption}</caption>
+            )}
             {head && (
-              <thead className="bg-paper">
+              <thead className="bg-brand text-white">
                 <tr>
                   {head.map((cell, index) => (
-                    <th key={index} scope="col" className="border-line strong border p-3">
+                    <th key={index} scope="col" className="strong p-3">
                       {cell}
                     </th>
                   ))}
@@ -146,9 +154,9 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
             )}
             <tbody>
               {(head ? rows.slice(1) : rows).map((row, index) => (
-                <tr key={index}>
+                <tr key={index} className="even:bg-paper">
                   {row.map((cell, column) => (
-                    <td key={column} className="border-line border p-3 align-top">
+                    <td key={column} className="border-line border-t p-3 align-top">
                       {cell}
                     </td>
                   ))}
@@ -165,7 +173,7 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
       return (
         <a
           href={URL.canParse(file.url) ? new URL(file.url).pathname : file.url}
-          className="border-line hover:border-accent flex min-h-14 items-center justify-between gap-4 border p-4"
+          className="border-line hover:border-accent rounded-card calm flex min-h-14 items-center justify-between gap-4 border p-4"
         >
           <span className="strong">{file.title}</span>
           <span className="text-accent text-ui shrink-0">
@@ -195,7 +203,7 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
           href={embed.url}
           rel="noopener noreferrer"
           target="_blank"
-          className="border-line hover:border-accent block border p-5"
+          className="border-line hover:border-accent rounded-card calm block border p-5"
         >
           {caption && <span className="mb-1 block">{caption}</span>}
           <span className="text-accent strong text-ui">{t.seeOn(names[embed.platform])}</span>
@@ -205,12 +213,7 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
     case 'relatedStory': {
       const story = fields.article as Article | number | null
       if (!story || typeof story !== 'object' || story._status !== 'published') return null
-      return (
-        <section className="border-line border-y py-4">
-          <p className="text-soft text-small mb-2">{t.alsoRead}</p>
-          <RowCard card={toCard(story, story.language)} language={story.language} />
-        </section>
-      )
+      return <AlsoRead card={toCard(story, story.language)} language={story.language} />
     }
     default:
       return null

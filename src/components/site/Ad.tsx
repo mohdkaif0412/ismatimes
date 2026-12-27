@@ -1,4 +1,4 @@
-import { AD_PLACES, AD_SIZES, type AdPlace } from '@/lib/ad-places'
+import { AD_PLACES, type AdPlace } from '@/lib/ad-places'
 import { ADSENSE_CLIENT, readAds } from '@/site/ads'
 import { TEXT, type Language } from '@/site/text'
 import { GoogleAd } from './GoogleAd'
@@ -22,7 +22,8 @@ export async function Ad({
   className?: string
 }) {
   const ad = (await readAds())[place]
-  if (!ad) return null
+  // An unsold place shows nothing, not even while testing: an empty frame only looks broken.
+  if (!ad || ad.kind === 'empty') return null
   const { shape } = AD_PLACES[place]
   const label = TEXT[language].ad
 
@@ -30,17 +31,12 @@ export async function Ad({
     <div
       role="group"
       aria-label={label}
-      className={`bg-paper px-4 pt-1 pb-4 print:hidden ${className}`}
+      className={`bg-paper px-4 pt-1.5 pb-4 print:hidden ${className}`}
     >
       <div className={`mx-auto ${WIDTHS[shape]}`}>
-        <p className="text-soft text-right text-[0.75rem] leading-6">{label}</p>
+        <p className="text-soft text-center text-[0.75rem] leading-6">{label}</p>
         <div className={HEIGHTS[shape]}>
           {ad.kind === 'google' && <GoogleAd client={ADSENSE_CLIENT} slot={ad.slot} />}
-          {ad.kind === 'empty' && (
-            <div className="border-soft text-soft text-small grid size-full place-items-center border border-dashed p-2 text-center">
-              {TEXT[language].adEmpty} ({AD_SIZES[shape]})
-            </div>
-          )}
           {ad.kind === 'sold' && <SoldAd ad={ad} />}
         </div>
       </div>

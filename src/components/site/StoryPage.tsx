@@ -6,10 +6,14 @@ import type { Card } from '@/site/cards'
 import type { LiveUpdate, Story } from '@/site/story'
 import { TEXT, type Language } from '@/site/text'
 import { Ad } from './Ad'
+import { AlsoRead } from './AlsoRead'
 import { BlockTitle } from './BlockTitle'
-import { RowCard, TallCard } from './cards'
+import { CardList, Face, HorizontalCard, LiveChip, StandardCard } from './cards'
 import { Crumbs } from './Crumbs'
+import { Chips } from './Header'
+import { SOCIAL_ICONS } from './icons'
 import { LiveRefresh } from './LiveRefresh'
+import { quietButton } from './Notice'
 import { Photo } from './Photo'
 import { Caption, Figure, StoryBody } from './StoryBody'
 import { CopyLink, ReadingLine, TextSize } from './StoryTools'
@@ -18,6 +22,9 @@ import { SupportBox } from './SupportBox'
 /** The ad inside a story waits until the reader is well into it. */
 const PARTS_BEFORE_AD = 4
 const PARTS_NEEDED_FOR_AD = 7
+/** "Read this too" stands further down, and only in stories that are long enough for both. */
+const PARTS_BEFORE_LINK = 7
+const PARTS_NEEDED_FOR_LINK = 10
 
 export function StoryPage({
   story,
@@ -36,71 +43,125 @@ export function StoryPage({
   const hasAds = card.label !== 'sponsored'
   const cut = hasAds && body.length >= PARTS_NEEDED_FOR_AD ? PARTS_BEFORE_AD : body.length
   const isLive = card.label === 'live'
+  // An editor may already have put a link into the text. Then we add no second one.
+  const hasOwnLink = body.some(
+    (node) =>
+      node.type === 'block' && (node.fields as { blockType?: string }).blockType === 'relatedStory',
+  )
+  const needsLink = hasAds && !hasOwnLink && body.length >= PARTS_NEEDED_FOR_LINK
+  const [inside, others] = needsLink ? [related[0], related.slice(1)] : [undefined, related]
+  const below = others.slice(0, 4)
+  const more = others.slice(4).filter((item) => item.section?.slug === card.section?.slug)
 
   return (
     <>
       <ReadingLine story="story" />
       {isLive && <LiveRefresh />}
       {hasAds && <Ad place="article_top" language={language} />}
-      <div className="wrap grid justify-center gap-x-14 pt-3 lg:grid-cols-[minmax(0,42.5rem)_minmax(0,24rem)] lg:pt-5">
+      <div className="wrap grid justify-center gap-x-14 pt-2 lg:grid-cols-[minmax(0,42.5rem)_minmax(0,21rem)] lg:pt-4">
         <article id="story" className="min-w-0">
           <StoryHead story={story} url={url} />
-          <div className="text-story mt-6">
+          <div className="text-story mt-7">
             <StoryBody nodes={body.slice(0, cut)} language={language} />
-            {hasAds && <Ad place="article_middle" language={language} className="my-8" />}
-            <StoryBody nodes={body.slice(cut)} language={language} />
+            {hasAds && (
+              <Ad place="article_middle" language={language} className="rounded-card my-8" />
+            )}
+            {inside ? (
+              <>
+                <StoryBody nodes={body.slice(cut, PARTS_BEFORE_LINK)} language={language} />
+                <AlsoRead card={inside} language={language} />
+                <StoryBody nodes={body.slice(PARTS_BEFORE_LINK)} language={language} />
+              </>
+            ) : (
+              <StoryBody nodes={body.slice(cut)} language={language} />
+            )}
             {updates.length > 0 && <Updates updates={updates} language={language} />}
           </div>
           <StoryEnd story={story} />
-          {hasAds && <SupportBox language={language} className="mt-10" />}
+          {hasAds && <SupportBox language={language} className="mt-9" />}
         </article>
 
-        <aside aria-label={t.latest} className="mt-12 min-w-0 lg:mt-10">
+        <aside aria-label={t.latest} className="mt-12 min-w-0 lg:mt-12">
           {newest.length > 0 && (
             <>
               <BlockTitle title={t.latest} language={language} />
-              <ol className="divide-line -mt-2 divide-y">
-                {newest.map((item) => (
-                  <li key={item.id} className="py-4">
-                    <RowCard card={item} language={language} />
-                  </li>
-                ))}
-              </ol>
+              <CardList cards={newest} as="ol">
+                {(item) => <HorizontalCard card={item} language={language} />}
+              </CardList>
             </>
           )}
           {hasAds && (
-            <div className="sticky top-16 mt-8 hidden lg:block">
-              <Ad place="article_side" language={language} />
+            <div className="sticky top-20 mt-8 hidden lg:block">
+              <Ad place="article_side" language={language} className="rounded-card" />
             </div>
           )}
         </aside>
       </div>
 
       {hasAds && <Ad place="article_end" language={language} className="mt-12" />}
-      {related.length > 0 && (
-        <section className="wrap mt-12">
+      {below.length > 0 && (
+        <section className="wrap mt-9 lg:mt-14">
           <BlockTitle title={t.related} language={language} />
-          <ul className="divide-line grid gap-x-8 divide-y md:grid-cols-2 md:gap-y-8 md:divide-y-0 lg:grid-cols-3">
-            {related.map((item) => (
-              <li key={item.id} className="py-4 first:pt-0 md:py-0">
-                <div className="hidden md:block">
-                  <TallCard
-                    card={item}
-                    language={language}
-                    shape="wide"
-                    sizes="(width >= 64rem) 390px, 45vw"
-                  />
-                </div>
-                <div className="md:hidden">
-                  <RowCard card={item} language={language} />
-                </div>
+          <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+            {below.map((item) => (
+              <li key={item.id}>
+                <StandardCard card={item} language={language} />
               </li>
             ))}
           </ul>
         </section>
       )}
+      {more.length > 0 && card.section && (
+        <section className="wrap mt-9 lg:mt-14">
+          <BlockTitle
+            title={t.moreFrom(card.section.name)}
+            href={card.section.href}
+            language={language}
+          />
+          <ul className="grid gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-3">
+            {more.map((item) => (
+              <li key={item.id}>
+                <HorizontalCard card={item} language={language} hideSection />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <PhoneShare story={story} url={url} />
     </>
   )
+}
+
+/** On phones: a slim bar at the bottom. The page keeps room for it, so it covers no text. */
+function PhoneShare({ story, url }: { story: Story; url: string }) {
+  const t = TEXT[story.language]
+  const WhatsApp = SOCIAL_ICONS.WhatsApp
+  return (
+    <div className="h-14 lg:hidden print:hidden">
+      <div className="border-line bg-page fixed inset-x-0 bottom-0 z-10 border-t pb-[env(safe-area-inset-bottom)]">
+        <div className="flex h-14 items-center gap-2 px-4">
+          <a
+            href={shareLinks(story, url).whatsapp}
+            rel="noopener"
+            target="_blank"
+            className="strong text-ui rounded-card flex min-h-11 grow items-center justify-center gap-2 bg-[#0b7a3e] text-white"
+          >
+            <WhatsApp className="size-5" /> WhatsApp
+          </a>
+          <CopyLink url={url} label={t.copyLink} done={t.linkCopied} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function shareLinks(story: Story, url: string) {
+  const [link, title] = [encodeURIComponent(url), encodeURIComponent(story.headline)]
+  return {
+    whatsapp: `https://wa.me/?text=${title}%0A${link}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${link}`,
+    x: `https://x.com/intent/post?text=${title}&url=${link}`,
+  }
 }
 
 /** Home / section / district */
@@ -120,35 +181,45 @@ function StoryHead({ story, url }: { story: Story; url: string }) {
   const t = TEXT[language]
   const special = t.labels[card.label]
   const note = t.labelNotes[card.label]
-  const faces = authors.filter((author) => author.photo)
+  const isPaid = card.label === 'sponsored' || card.label === 'press_release'
 
   return (
     <header>
       <Crumbs crumbs={storyCrumbs(story)} language={language} />
 
-      {special && (
-        <p className="bg-accent text-on-accent strong text-small mb-2 inline-flex items-center gap-2 px-3 py-0.5">
-          {card.label === 'live' && (
-            <span className="bg-on-accent size-2 rounded-full" aria-hidden="true" />
-          )}
-          {special}
-        </p>
+      {card.label === 'live' ? (
+        <div className="mb-2">
+          <LiveChip text={special} />
+        </div>
+      ) : (
+        special && (
+          <p
+            className={`strong text-small mb-2 ${isPaid ? 'text-soft inline-flex rounded-[4px] border border-current px-2 py-0.5' : 'text-accent'}`}
+          >
+            {special}
+          </p>
+        )
       )}
-      {note && <p className="border-accent bg-paper text-ui mb-4 border-l-4 px-4 py-3">{note}</p>}
+      {note && (
+        <p className="border-line bg-paper rounded-card text-ui mb-4 border px-4 py-3">{note}</p>
+      )}
       <h1 className="text-title">{story.headline}</h1>
-      {card.summary && <p className="text-soft text-h3 mt-3 font-sans">{card.summary}</p>}
+      {card.summary && (
+        <p className="text-soft mt-3 text-[1.125rem] md:text-[1.25rem]">{card.summary}</p>
+      )}
 
       <div className="mt-5 flex items-center gap-3">
-        {faces.slice(0, 2).map((author) => (
-          <Photo
-            key={author.href}
-            picture={{ ...author.photo!, alt: '' }}
-            shape="square"
-            sizes="48px"
-            className="w-12 shrink-0"
-          />
-        ))}
-        <div className="text-ui">
+        <span className="flex -space-x-3">
+          {authors.slice(0, 2).map((author) => (
+            <Face
+              key={author.href}
+              photo={author.photo}
+              sizes="48px"
+              className="ring-page size-12 ring-2"
+            />
+          ))}
+        </span>
+        <div className="text-ui min-w-0">
           {authors.length > 0 && (
             <p>
               <span className="sr-only">{t.by}: </span>
@@ -158,7 +229,7 @@ function StoryHead({ story, url }: { story: Story; url: string }) {
                   <Link
                     href={author.href}
                     prefetch={false}
-                    className="strong hover:text-accent inline-block py-1 underline-offset-4 hover:underline"
+                    className="strong hover:text-accent inline-block py-0.5 underline-offset-4 hover:underline"
                   >
                     {author.name}
                   </Link>
@@ -199,7 +270,7 @@ function StoryHead({ story, url }: { story: Story; url: string }) {
         </p>
       )}
       {lead && (
-        <div className="mt-5 max-md:-mx-4 max-md:[&_figcaption]:mx-4">
+        <div className="mt-6 max-md:-mx-4 max-md:[&_figcaption]:mx-4 md:[&_picture]:rounded-card">
           <Figure shot={lead} first sizes="(width >= 48rem) 680px, 100vw" />
         </div>
       )}
@@ -210,37 +281,39 @@ function StoryHead({ story, url }: { story: Story; url: string }) {
 /** Plain links, so sharing works without any code from WhatsApp, Facebook or X. */
 function Share({ story, url }: { story: Story; url: string }) {
   const t = TEXT[story.language]
-  const [link, title] = [encodeURIComponent(url), encodeURIComponent(story.headline)]
+  const links = shareLinks(story, url)
+  const { WhatsApp, Facebook, X } = SOCIAL_ICONS
   const others = [
-    ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${link}`],
-    ['X', `https://x.com/intent/post?text=${title}&url=${link}`],
+    { name: 'Facebook', href: links.facebook, Icon: Facebook },
+    { name: 'X', href: links.x, Icon: X },
   ]
   return (
     <div className="border-line mt-5 flex flex-wrap items-center justify-between gap-3 border-y py-3 print:hidden">
-      <ul aria-label={t.share} className="text-ui flex flex-wrap gap-2">
+      <ul aria-label={t.share} className="flex flex-wrap gap-2">
         <li>
           <a
-            href={`https://wa.me/?text=${title}%0A${link}`}
+            href={links.whatsapp}
             rel="noopener"
             target="_blank"
-            className="bg-accent text-on-accent strong flex min-h-11 items-center px-4"
+            className="strong text-ui rounded-card flex min-h-11 items-center gap-2 bg-[#0b7a3e] px-4 text-white hover:opacity-90"
           >
-            WhatsApp
+            <WhatsApp className="size-5" /> WhatsApp
           </a>
         </li>
-        {others.map(([name, href]) => (
+        {others.map(({ name, href, Icon }) => (
           <li key={name}>
             <a
               href={href}
               rel="noopener"
               target="_blank"
-              className="border-line hover:border-accent flex min-h-11 items-center border px-4"
+              aria-label={name}
+              className={`${quietButton} w-11 px-0!`}
             >
-              {name}
+              <Icon className="size-5" />
             </a>
           </li>
         ))}
-        <li>
+        <li className="max-md:hidden">
           <CopyLink url={url} label={t.copyLink} done={t.linkCopied} />
         </li>
       </ul>
@@ -256,7 +329,7 @@ function Updates({ updates, language }: { updates: LiveUpdate[]; language: Langu
   return (
     <>
       {key.length > 0 && (
-        <section className="border-accent bg-paper mt-8 border-t-4 p-5">
+        <section className="border-line bg-paper rounded-card border-t-live mt-8 border border-t-4 p-5">
           <h2 className="text-h3">{t.keyUpdates}</h2>
           <ul className="mt-2 list-disc pl-5">
             {key.map((update) => (
@@ -271,14 +344,14 @@ function Updates({ updates, language }: { updates: LiveUpdate[]; language: Langu
       )}
       <section className="mt-10">
         <BlockTitle title={t.liveUpdates} language={language} />
-        <ol className="border-line border-l-2">
+        <ol className="border-line ml-1.5 border-l-2">
           {updates.map((update) => (
             <li
               key={update.id}
               id={update.id}
-              className="before:bg-accent target:bg-paper relative scroll-mt-20 pb-8 pl-6 before:absolute before:top-2.5 before:-left-[7px] before:size-3"
+              className="before:bg-live before:ring-page target:bg-paper relative scroll-mt-20 pb-8 pl-6 before:absolute before:top-2 before:-left-[7px] before:size-3 before:rounded-full before:ring-4"
             >
-              <p className="text-small text-accent strong">
+              <p className="text-small text-live-text strong">
                 <time dateTime={update.time}>
                   {clock(update.time, language)}
                   <span className="text-soft font-sans font-normal">
@@ -291,7 +364,11 @@ function Updates({ updates, language }: { updates: LiveUpdate[]; language: Langu
               {update.text && <p className="mt-2 whitespace-pre-line">{update.text}</p>}
               {update.shot && (
                 <figure className="mt-4">
-                  <Photo picture={update.shot.picture} sizes="(width >= 48rem) 650px, 90vw" />
+                  <Photo
+                    picture={update.shot.picture}
+                    sizes="(width >= 48rem) 650px, 90vw"
+                    className="rounded-card"
+                  />
                   <Caption {...update.shot} />
                 </figure>
               )}
@@ -330,7 +407,7 @@ function StoryEnd({ story }: { story: Story }) {
         </section>
       )}
       {corrections.length > 0 && (
-        <section className="border-accent bg-paper border-l-4 p-5">
+        <section className="border-line bg-paper rounded-card border-l-highlight border border-l-4 p-5">
           <h2 className="text-h4">{t.corrections}</h2>
           <ul className="text-ui mt-2 space-y-2">
             {corrections.map((note, index) => (
@@ -348,31 +425,16 @@ function StoryEnd({ story }: { story: Story }) {
       )}
       {topics.length > 0 && (
         <nav aria-label={t.topics}>
-          <ul className="flex flex-wrap gap-2">
-            {topics.map(({ name, href }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  prefetch={false}
-                  className="border-line hover:border-accent hover:text-accent text-ui flex min-h-11 items-center border px-4"
-                >
-                  {name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 className="text-small text-soft mb-2 font-sans font-normal">{t.topics}</h2>
+          <Chips links={topics.map(({ name, href }) => ({ label: name, href }))} />
         </nav>
       )}
       {profiles.map((author) => (
-        <section key={author.href} className="border-line flex gap-4 border-y py-5">
-          {author.photo && (
-            <Photo
-              picture={{ ...author.photo, alt: '' }}
-              shape="square"
-              sizes="80px"
-              className="w-20 shrink-0"
-            />
-          )}
+        <section
+          key={author.href}
+          className="border-line bg-card rounded-card flex items-start gap-4 border p-5"
+        >
+          <Face photo={author.photo} sizes="80px" className="size-20" />
           <div>
             <h2 className="text-h4">
               <span className="sr-only">{t.aboutWriter}: </span>
@@ -380,8 +442,8 @@ function StoryEnd({ story }: { story: Story }) {
                 {author.name}
               </Link>
             </h2>
-            {author.jobTitle && <p className="text-small text-soft">{author.jobTitle}</p>}
-            {author.bio && <p className="text-ui mt-2">{author.bio}</p>}
+            {author.jobTitle && <p className="text-small text-accent strong">{author.jobTitle}</p>}
+            {author.bio && <p className="text-ui mt-1.5">{author.bio}</p>}
           </div>
         </section>
       ))}
