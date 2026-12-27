@@ -1,0 +1,164 @@
+'use client'
+
+import {
+  Button,
+  toast,
+  useAuth,
+  useDocumentInfo,
+  useForm,
+  useFormFields,
+  useFormModified,
+} from '@payloadcms/ui'
+import { useState } from 'react'
+
+import {
+  ACTION_RULES,
+  actionProblem,
+  ACTIONS,
+  isSensitive,
+  STAGE_LABELS,
+  stageOf,
+  type Action,
+  type Person,
+  type StoryState,
+} from '../../workflow/rules'
+
+const NEEDS_NOTE: Partial<Record<Action, string>> = {
+  send_back: 'रिपोर्टर को बताएँ कि क्या ठीक करना है (ज़रूरी नहीं)',
+  remove: 'हटाने का कारण (ज़रूरी)',
+}
+
+/** The buttons that move a story through the newsroom. The server checks every step again. */
+export function WorkflowPanel() {
+  const { id } = useDocumentInfo()
+  const { user } = useAuth()
+  const { submit } = useForm()
+  const modified = useFormModified()
+  const story = useFormFields(([fields]): StoryState & { approvedBy?: unknown } => ({
+    workflow: fields.workflow?.value,
+    createdBy: fields.createdBy?.value,
+    lastEditedBy: fields.lastEditedBy?.value,
+    sensitiveKinds: fields.sensitiveKinds?.value,
+    approvedBy: fields.approvedBy?.value,
+  }))
+  const [open, setOpen] = useState<Action | null>(null)
+  const [note, setNote] = useState('')
+  const [time, setTime] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (!id || !user) return null
+  const person = user as unknown as Person
+  const actions = ACTIONS.filter((action) => !actionProblem(action, person, story))
+
+  async function run(action: Action) {
+    setBusy(true)
+    try {
+      if (modified) {
+        const saved = await submit({
+          action: `/api/articles/${id}?draft=true&depth=0`,
+          method: 'PATCH',
+          overrides: { _status: 'draft' },
+          skipValidation: true,
+          disableSuccessStatus: true,
+        })
+        if (!saved?.res.ok) return
+      }
+      const response = await fetch(`/api/articles/${id}/workflow`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          ...(note.trim() && { note: note.trim() }),
+          ...(action === 'schedule' && time && { publishAt: new Date(time).toISOString() }),
+        }),
+      })
+      if (response.ok) {
+        window.location.reload()
+        return
+      }
+      const body = await response.json().catch(() => null)
+      const error = body?.errors?.[0]
+      const messages: string[] = error?.data?.errors?.map((item: { message: string }) => item.message)
+      for (const message of messages?.length ? messages : [error?.message ?? 'काम नहीं हुआ।']) {
+        toast.error(message, { duration: 10_000 })
+      }
+    } catch {
+      toast.error('इंटरनेट या सर्वर की समस्या है। दोबारा कोशिश करें।')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-label="खबर की स्थिति" style={{ marginBottom: 'calc(var(--base) * 1.5)' }}>
+      <p style={{ margin: 0 }}>
+        स्थिति: <strong>{STAGE_LABELS[stageOf(story)]}</strong>
+      </p>
+      {isSensitive(story) && (
+        <p style={{ margin: '4px 0 0' }}>
+          संवेदनशील खबर: {story.approvedBy ? 'मंज़ूरी दर्ज है' : 'दूसरे व्यक्ति की मंज़ूरी बाकी है'}
+        </p>
+      )}
+      {actions.map((action) => {
+        const needsForm = action === 'schedule' || action in NEEDS_NOTE
+        const isOpen = open === action
+        const cannotSend = (action === 'remove' && !note.trim()) || (action === 'schedule' && !time)
+        return (
+          <div key={action}>
+            <Button
+              buttonStyle={action === 'remove' ? 'error' : 'secondary'}
+              className={`workflow-${action}`}
+              disabled={busy}
+              margin={false}
+              extraButtonProps={{
+                style: { width: '100%', marginTop: 8 },
+                ...(needsForm && { 'aria-expanded': isOpen }),
+              }}
+              onClick={() => {
+                if (!needsForm) return void run(action)
+                setNote('')
+                setOpen(isOpen ? null : action)
+              }}
+            >
+              {ACTION_RULES[action].label}
+            </Button>
+            {isOpen && (
+              <div style={{ padding: '8px 0' }}>
+                <label style={{ display: 'block' }}>
+                  {action === 'schedule' ? 'कब छपे (आपके कंप्यूटर का समय)' : NEEDS_NOTE[action]}
+                  {action === 'schedule' ? (
+                    <input
+                      type="datetime-local"
+                      name="workflow-time"
+                      value={time}
+                      onChange={(event) => setTime(event.target.value)}
+                      style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }}
+                    />
+                  ) : (
+                    <textarea
+                      name="workflow-note"
+                      rows={3}
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                      style={{ display: 'block', width: '100%', padding: 8, marginTop: 4 }}
+                    />
+                  )}
+                </label>
+                <Button
+                  className="workflow-confirm"
+                  disabled={busy || cannotSend}
+                  margin={false}
+                  extraButtonProps={{ style: { marginTop: 8 } }}
+                  onClick={() => void run(action)}
+                >
+                  पक्का करें
+                </Button>
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </section>
+  )
+}

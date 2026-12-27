@@ -2,6 +2,8 @@ import config from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { emptyDatabase } from './newsroom'
+
 const password = 'Correct-Horse-27'
 const email = 'editor@example.com'
 let payload: Payload
@@ -9,6 +11,7 @@ let id: number
 
 beforeAll(async () => {
   payload = await getPayload({ config })
+  await emptyDatabase(payload)
   id = (await payload.create({ collection: 'users', data: { name: 'Test', email, password } })).id
 })
 afterAll(() => payload.destroy())
@@ -73,6 +76,22 @@ describe('accounts', () => {
     await expect(
       payload.update({ collection: 'users', id, data: { name: 'Hacked' }, overrideAccess: false }),
     ).rejects.toThrow()
+  })
+
+  it('makes the first account an admin, and later ones reporters', async () => {
+    expect((await payload.findByID({ collection: 'users', id })).role).toBe('admin')
+    const second = await payload.create({
+      collection: 'users',
+      data: { name: 'Second', email: 'second@example.com', password, role: undefined as never },
+    })
+    expect(second.role).toBe('reporter')
+  })
+
+  it('protects the last admin', async () => {
+    const update = (data: object) => payload.update({ collection: 'users', id, data })
+    await expect(update({ role: 'editor' })).rejects.toThrow(/आख़िरी एडमिन/)
+    await expect(update({ disabled: true })).rejects.toThrow(/आख़िरी एडमिन/)
+    await expect(payload.delete({ collection: 'users', id })).rejects.toThrow(/आख़िरी एडमिन/)
   })
 
   it('locks the account after 5 wrong passwords, even for the right one', async () => {

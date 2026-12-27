@@ -1,0 +1,307 @@
+import { ValidationError, type Field, type GlobalConfig } from 'payload'
+
+import { allow, anyone, hiddenBelow } from '../access/roles'
+import { auditGlobal } from '../lib/audit-hooks'
+import { idOf, idsOf } from '../lib/relation'
+
+const editors = { read: anyone, update: allow('editor') }
+const admins = { read: anyone, update: allow('admin') }
+const live = { _status: { equals: 'published' } }
+
+const httpsLink = (value: unknown) =>
+  !value ||
+  (typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value)) ||
+  'लिंक https:// से शुरू होना चाहिए।'
+
+const sitePath = (value: unknown) =>
+  !value ||
+  (typeof value === 'string' && /^\/(?!\/)[^\s]*$/.test(value)) ||
+  'इसी वेबसाइट का पता लिखें, जैसे /about-us/'
+
+export const HOME_BLOCKS = [
+  { value: 'latest', label: 'ताज़ा खबरें' },
+  { value: 'section', label: 'सेक्शन' },
+  { value: 'ground_reports', label: 'ग्राउंड रिपोर्ट' },
+  { value: 'opinion', label: 'विचार' },
+  { value: 'videos', label: 'वीडियो' },
+  { value: 'most_read', label: 'सबसे ज़्यादा पढ़ी गई' },
+  { value: 'sign_up', label: 'WhatsApp और न्यूज़लेटर' },
+]
+
+type HomeData = {
+  lead?: unknown
+  leadRelated?: unknown
+  secondary?: unknown
+  blocks?: { kind?: string; section?: unknown; picks?: unknown }[]
+}
+
+/** Finds stories chosen more than once, so no story appears twice on the homepage. */
+export function repeatedPicks(home: HomeData): string[] {
+  const seen = new Set<number>()
+  const repeated: string[] = []
+  const check = (path: string, ids: number[]) => {
+    for (const id of ids) {
+      if (seen.has(id) && !repeated.includes(path)) repeated.push(path)
+      seen.add(id)
+    }
+  }
+  const lead = idOf(home.lead)
+  check('lead', lead ? [lead] : [])
+  check('leadRelated', idsOf(home.leadRelated))
+  check('secondary', idsOf(home.secondary))
+  home.blocks?.forEach((block, index) => check(`blocks.${index}.picks`, idsOf(block.picks)))
+  return repeated
+}
+
+export const Homepage: GlobalConfig = {
+  slug: 'homepage',
+  label: 'होमपेज',
+  admin: {
+    group: 'वेबसाइट',
+    hidden: hiddenBelow('editor'),
+    description: 'जो जगह खाली छोड़ेंगे, वहाँ सबसे नई खबर अपने आप आएगी।',
+  },
+  access: editors,
+  versions: { max: 50 },
+  hooks: {
+    beforeValidate: [
+      ({ data, originalDoc }) => {
+        const repeated = repeatedPicks({ ...originalDoc, ...data })
+        if (repeated.length) {
+          throw new ValidationError({
+            global: 'homepage',
+            errors: repeated.map((path) => ({
+              path,
+              message: 'यह खबर होमपेज पर पहले से चुनी हुई है। एक खबर एक ही जगह रखें।',
+            })),
+          })
+        }
+        return data
+      },
+    ],
+    afterChange: [auditGlobal],
+  },
+  fields: [
+    {
+      name: 'lead',
+      type: 'relationship',
+      relationTo: 'articles',
+      label: 'मुख्य खबर',
+      filterOptions: live,
+    },
+    {
+      name: 'leadRelated',
+      type: 'relationship',
+      relationTo: 'articles',
+      hasMany: true,
+      maxRows: 2,
+      label: 'मुख्य खबर से जुड़ी 2 खबरें',
+      filterOptions: live,
+    },
+    {
+      name: 'secondary',
+      type: 'relationship',
+      relationTo: 'articles',
+      hasMany: true,
+      maxRows: 4,
+      label: 'साथ की 4 खबरें',
+      filterOptions: live,
+    },
+    {
+      name: 'blocks',
+      type: 'array',
+      label: 'नीचे के हिस्से, इसी क्रम में',
+      labels: { singular: 'हिस्सा', plural: 'हिस्से' },
+      maxRows: 20,
+      fields: [
+        { name: 'kind', type: 'select', label: 'हिस्सा', required: true, options: HOME_BLOCKS },
+        {
+          name: 'section',
+          type: 'relationship',
+          relationTo: 'sections',
+          label: 'कौन सा सेक्शन',
+          admin: { condition: (_data, row) => row?.kind === 'section' },
+          validate: (value: unknown, { siblingData }: { siblingData: unknown }) =>
+            (siblingData as { kind?: string })?.kind !== 'section' ||
+            Boolean(value) ||
+            'सेक्शन चुनें।',
+        } as Field,
+        {
+          name: 'picks',
+          type: 'relationship',
+          relationTo: 'articles',
+          hasMany: true,
+          maxRows: 8,
+          label: 'पहले दिखने वाली खबरें',
+          filterOptions: live,
+          admin: { condition: (_data, row) => !['most_read', 'sign_up'].includes(row?.kind) },
+        },
+        { name: 'hidden', type: 'checkbox', label: 'अभी न दिखाएँ', defaultValue: false },
+      ],
+    },
+  ],
+}
+
+export const BreakingNews: GlobalConfig = {
+  slug: 'breaking-news',
+  label: 'ब्रेकिंग न्यूज़',
+  admin: { group: 'वेबसाइट', hidden: hiddenBelow('editor') },
+  access: editors,
+  hooks: { afterChange: [auditGlobal] },
+  fields: [
+    { name: 'enabled', type: 'checkbox', label: 'पट्टी दिखाएँ', defaultValue: false },
+    {
+      name: 'text',
+      type: 'text',
+      label: 'ब्रेकिंग न्यूज़',
+      maxLength: 140,
+      validate: (value: unknown, { data }: { data: unknown }) =>
+        !(data as { enabled?: boolean }).enabled || Boolean(value) || 'ब्रेकिंग न्यूज़ लिखें।',
+    },
+    {
+      name: 'article',
+      type: 'relationship',
+      relationTo: 'articles',
+      label: 'खबर का लिंक',
+      filterOptions: live,
+    },
+    {
+      name: 'expiresAt',
+      type: 'date',
+      label: 'कब अपने आप हट जाए',
+      admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, h:mm a' } },
+      validate: (value: unknown, { data }: { data: unknown }) =>
+        !(data as { enabled?: boolean }).enabled ||
+        new Date(String(value)).getTime() > Date.now() ||
+        'आगे का समय चुनें, ताकि पुरानी ब्रेकिंग न्यूज़ न दिखती रहे।',
+    },
+  ],
+}
+
+export const Menu: GlobalConfig = {
+  slug: 'menu',
+  label: 'मेन्यू',
+  admin: { group: 'वेबसाइट', hidden: hiddenBelow('editor') },
+  access: editors,
+  hooks: { afterChange: [auditGlobal] },
+  fields: [
+    {
+      name: 'items',
+      type: 'array',
+      label: 'मेन्यू',
+      labels: { singular: 'लिंक', plural: 'लिंक' },
+      maxRows: 14,
+      fields: [
+        { name: 'label', type: 'text', label: 'नाम', required: true, maxLength: 40 },
+        {
+          name: 'section',
+          type: 'relationship',
+          relationTo: 'sections',
+          label: 'सेक्शन',
+          admin: { description: 'या नीचे इसी वेबसाइट का कोई पता लिखें।' },
+        },
+        {
+          name: 'path',
+          type: 'text',
+          label: 'पता',
+          validate: (value: unknown, { siblingData }: { siblingData: unknown }) =>
+            !value && !(siblingData as { section?: unknown }).section
+              ? 'सेक्शन चुनें या पता लिखें।'
+              : sitePath(value),
+        },
+        {
+          name: 'visible',
+          type: 'checkbox',
+          label: 'दिखाएँ',
+          defaultValue: false,
+          admin: { description: 'सेक्शन में काफ़ी खबरें होने पर ही चालू करें।' },
+        },
+      ],
+    },
+  ],
+}
+
+export const Footer: GlobalConfig = {
+  slug: 'footer',
+  label: 'फ़ुटर',
+  admin: { group: 'वेबसाइट', hidden: hiddenBelow('admin') },
+  access: admins,
+  hooks: { afterChange: [auditGlobal] },
+  fields: [
+    {
+      name: 'links',
+      type: 'array',
+      label: 'लिंक',
+      labels: { singular: 'लिंक', plural: 'लिंक' },
+      maxRows: 20,
+      fields: [
+        { name: 'label', type: 'text', label: 'नाम', required: true, maxLength: 60 },
+        { name: 'path', type: 'text', label: 'पता', required: true, validate: sitePath },
+      ],
+    },
+    { name: 'text', type: 'textarea', label: 'नीचे की लाइन', maxLength: 300 },
+  ],
+}
+
+export const SiteSettings: GlobalConfig = {
+  slug: 'site-settings',
+  label: 'साइट सेटिंग',
+  admin: { group: 'सेटिंग', hidden: hiddenBelow('admin') },
+  access: admins,
+  hooks: { afterChange: [auditGlobal] },
+  fields: [
+    {
+      name: 'tagline',
+      type: 'text',
+      label: 'टैगलाइन',
+      defaultValue: 'The Voice of the Oppressed and Deprived',
+    },
+    { name: 'email', type: 'email', label: 'ईमेल', defaultValue: 'ismatimes@gmail.com' },
+    { name: 'phone', type: 'text', label: 'फ़ोन', defaultValue: '+91 98189 69055' },
+    {
+      name: 'whatsappChannel',
+      type: 'text',
+      label: 'WhatsApp चैनल का लिंक',
+      validate: httpsLink,
+      admin: { description: '[NEEDS INPUT] खाली रहने तक वेबसाइट पर यह हिस्सा नहीं दिखेगा।' },
+    },
+    {
+      name: 'rniNumber',
+      type: 'text',
+      label: 'RNI पंजीकरण संख्या',
+      admin: { description: '[NEEDS INPUT] खाली रहने तक वेबसाइट पर नहीं दिखेगी।' },
+    },
+    ...(
+      [
+        ['facebook', 'Facebook', 'https://www.facebook.com/ismatimes'],
+        ['instagram', 'Instagram', 'https://www.instagram.com/ismatimes/'],
+        ['x', 'X', 'https://x.com/ismatimes'],
+        ['youtube', 'YouTube', 'https://www.youtube.com/@ismatimes'],
+      ] as const
+    ).map(([name, label, defaultValue]): Field => ({
+      name,
+      type: 'text',
+      label,
+      defaultValue,
+      validate: httpsLink,
+    })),
+    {
+      name: 'allowAiTraining',
+      type: 'checkbox',
+      label: 'AI कंपनियों को ट्रेनिंग के लिए खबरें पढ़ने दें',
+      defaultValue: false,
+      admin: { description: 'Google Search और दूसरे सर्च इंजन पर इसका असर नहीं पड़ता।' },
+    },
+    {
+      name: 'loadTagManager',
+      type: 'checkbox',
+      label: 'Google Tag Manager चालू करें',
+      defaultValue: false,
+      admin: {
+        description:
+          'Google Analytics इसके बिना भी चलता है। दोनों से गिनती भेजने पर पाठक दो बार गिने जाएँगे।',
+      },
+    },
+    { name: 'showAds', type: 'checkbox', label: 'विज्ञापन दिखाएँ', defaultValue: true },
+  ],
+}

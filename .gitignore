@@ -8,6 +8,10 @@ playwright-report/
 next-env.d.ts
 .DS_Store
 
+# photos on this computer
+/uploads/
+/.test-uploads/
+
 # secrets: never commit
 .env
 .env.*

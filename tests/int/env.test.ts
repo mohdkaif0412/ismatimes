@@ -11,7 +11,7 @@ const good = {
 
 describe('settings check', () => {
   it('accepts complete settings', () => {
-    expect(readEnv(good)).toEqual(good)
+    expect(readEnv(good)).toMatchObject(good)
   })
 
   it.each(Object.keys(good))('stops if %s is missing', (name) => {
@@ -25,9 +25,21 @@ describe('settings check', () => {
 
   it('requires https outside development', () => {
     expect(() => readEnv({ ...good, APP_ENV: 'production' })).toThrow('must use https')
-    expect(
-      readEnv({ ...good, APP_ENV: 'production', SITE_URL: 'https://ismatimes.com' }),
-    ).toBeTruthy()
+  })
+
+  it('requires photo storage on a real server, and never accepts half of it', () => {
+    const live = { ...good, APP_ENV: 'production', SITE_URL: 'https://ismatimes.com' }
+    const storage = {
+      S3_ENDPOINT: 'https://storage.example.com',
+      S3_REGION: 'auto',
+      S3_BUCKET: 'photos',
+      S3_ACCESS_KEY_ID: 'key',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    }
+    expect(() => readEnv(live)).toThrow('S3_BUCKET: is missing')
+    expect(readEnv({ ...live, ...storage })).toBeTruthy()
+    expect(() => readEnv({ ...good, S3_BUCKET: 'photos' })).toThrow('S3_ENDPOINT: is missing')
+    expect(readEnv({ ...good, S3_BUCKET: '' }).S3_BUCKET).toBeUndefined()
   })
 
   it('refuses a short secret and never prints it', () => {

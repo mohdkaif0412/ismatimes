@@ -11,7 +11,16 @@ export default defineConfig({
   forbidOnly: true,
   reporter: 'list',
   use: { baseURL: env.SITE_URL, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'public', testMatch: 'public.spec.ts', use: devices['Desktop Chrome'] },
+    { name: 'first-admin', testMatch: 'admin.spec.ts', use: devices['Desktop Chrome'] },
+    {
+      name: 'newsroom',
+      testMatch: 'newsroom.spec.ts',
+      use: devices['Desktop Chrome'],
+      dependencies: ['first-admin'],
+    },
+  ],
   webServer: {
     command: 'node_modules/.bin/next start -H localhost -p 3401',
     url: env.SITE_URL,

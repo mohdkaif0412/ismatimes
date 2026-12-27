@@ -30,6 +30,7 @@ echo "Checking packages..."
 corepack pnpm install --frozen-lockfile
 echo "Updating the database..."
 corepack pnpm migrate
+corepack pnpm seed
 echo
 echo "Website:  http://localhost:3400"
 echo "Newsroom: http://localhost:3400/admin"

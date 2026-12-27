@@ -1,0 +1,8 @@
+/* Payload's headings are cut for English letters. Hindi needs room for matras above and below. */
+.doc-header__title,
+.render-title,
+.list-header__title,
+.dashboard__label {
+  line-height: 1.6;
+  padding-block: 2px;
+}

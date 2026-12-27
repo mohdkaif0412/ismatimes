@@ -12,5 +12,6 @@ export function testEnv(database: 'ismatimes_test' | 'ismatimes_e2e', port = 340
     SITE_URL: `http://localhost:${port}`,
     DATABASE_URL: url.toString(),
     PAYLOAD_SECRET: 'only-for-automated-tests-0123456789abcdef',
+    UPLOAD_DIR: '.test-uploads',
   }
 }

@@ -27,3 +27,17 @@ On a new computer, the browser tests first need: `corepack pnpm exec playwright 
 
 After editing a collection: `corepack pnpm generate`, then `corepack pnpm payload migrate:create short-name`,
 then `corepack pnpm migrate`.
+
+## Who can do what
+
+| Role | Can do |
+|---|---|
+| रिपोर्टर | Create and edit own drafts, submit for review |
+| उप-संपादक | Edit all drafts and stories in review, send back, manage photos |
+| संपादक | Publish, schedule, correct, remove, homepage, sections, topics, authors |
+| एडमिन | Users, settings, redirects, audit log |
+
+The rules live in `src/workflow/rules.ts` and `src/workflow/article-hooks.ts`.
+Every rule is tested in `tests/int/`.
+
+Scheduled stories are published by the running website, which checks three times a minute.

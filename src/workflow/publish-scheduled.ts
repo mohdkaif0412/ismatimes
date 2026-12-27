@@ -1,0 +1,68 @@
+import type { Payload, TaskConfig } from 'payload'
+import { ValidationError } from 'payload'
+
+import type { ArticleContext } from './article-hooks'
+
+const reasonOf = (error: unknown) => {
+  if (error instanceof ValidationError) {
+    return error.data.errors.map((item) => item.message).join(' ')
+  }
+  return error instanceof Error ? error.message : 'अनजान गलती'
+}
+
+/** Publishes every story whose time has come. Safe to run again: finished stories are skipped. */
+export async function publishDueStories(payload: Payload, now = new Date()) {
+  const { docs } = await payload.find({
+    collection: 'articles',
+    draft: true,
+    where: {
+      and: [
+        { workflow: { equals: 'scheduled' } },
+        { publishAt: { less_than_equal: now.toISOString() } },
+      ],
+    },
+    sort: 'publishAt',
+    limit: 50,
+    depth: 0,
+    pagination: false,
+  })
+
+  const result = { published: 0, failed: 0 }
+  for (const { id } of docs) {
+    try {
+      await payload.update({
+        collection: 'articles',
+        id,
+        data: { _status: 'published' },
+        context: { articleScheduler: 'publish' } satisfies ArticleContext,
+      })
+      result.published++
+    } catch (error) {
+      // Tell the editors why, instead of trying the same broken story every minute.
+      result.failed++
+      payload.logger.error({ err: error, msg: `Scheduled story ${id} was not published` })
+      await payload.update({
+        collection: 'articles',
+        id,
+        draft: true,
+        data: {},
+        context: {
+          articleScheduler: 'failed',
+          articleNote: `तय समय पर नहीं छपी: ${reasonOf(error)}`,
+        } satisfies ArticleContext,
+      })
+    }
+  }
+  return result
+}
+
+export const NEWSROOM_QUEUE = 'newsroom'
+
+export const publishScheduledTask: TaskConfig = {
+  slug: 'publishScheduled',
+  schedule: [{ cron: '* * * * *', queue: NEWSROOM_QUEUE }],
+  handler: async ({ req }) => {
+    await publishDueStories(req.payload)
+    return { output: {} }
+  },
+}
