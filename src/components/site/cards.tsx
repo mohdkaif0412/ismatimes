@@ -260,7 +260,8 @@ export function HorizontalCard({
 }) {
   return (
     <Shell className="flex items-start justify-between gap-4 md:gap-5">
-      <div className="min-w-0">
+      {/* Without a photo the words take the whole width, so no hole is left beside them. */}
+      <div className="min-w-0 grow">
         <Kicker card={card} language={language} hideSection={hideSection} />
         <h3 className={`${wide ? 'text-h4 md:text-h3' : 'text-h4'} clamp-3`}>
           <HeadlineLink card={card} marked={marked} />
@@ -268,7 +269,7 @@ export function HorizontalCard({
         {wide && card.summary && (
           <p
             lang={card.language}
-            className="text-soft text-ui mt-1.5 line-clamp-2 max-w-[60ch] max-md:hidden"
+            className={`text-soft text-ui mt-1.5 line-clamp-2 ${card.picture ? 'max-w-[60ch] max-md:hidden' : ''}`}
           >
             {card.summary}
           </p>
