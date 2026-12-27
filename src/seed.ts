@@ -1,6 +1,7 @@
 import config from '@payload-config'
-import { getPayload } from 'payload'
+import { createLocalReq, getPayload } from 'payload'
 
+import { addRedirect } from './lib/redirects'
 import { pageBody, PAGE_SEEDS } from './seed-pages'
 
 /**
@@ -64,6 +65,17 @@ if (await isEmpty('authors')) {
     data: { slug: 'isma-times-desk', name: 'ISMA TIMES डेस्क', nameEnglish: 'ISMA TIMES Desk' },
   })
   payload.logger.info('Created the desk byline')
+}
+
+// The old site had one author page for everybody. It leads to the desk.
+const oldAuthorPage = '/author/ismatimes/'
+const { totalDocs: hasRedirect } = await payload.count({
+  collection: 'redirects',
+  where: { from: { equals: oldAuthorPage } },
+})
+if (!hasRedirect) {
+  await addRedirect(await createLocalReq({}, payload), oldAuthorPage, '/author/isma-times-desk/')
+  payload.logger.info('Created the redirect for the old author page')
 }
 
 const menu = await payload.findGlobal({ slug: 'menu', depth: 0 })

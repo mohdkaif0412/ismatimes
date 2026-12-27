@@ -103,7 +103,7 @@ export async function script() {
   const stories = await each(posts, async (post) => {
     const address = new URL(post.link)
     // Three old stories have no address, only a number.
-    if (address.search) {
+    if (address.search || address.pathname === '/') {
       return ['story', post.link, '', '', describe(post).headline, post.date, '', '', '', 'had no address of its own on the old site'] // prettier-ignore
     }
     const answer = await visit(site, address.pathname)

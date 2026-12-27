@@ -1,3 +1,5 @@
+import { preload } from 'react-dom'
+
 import type { Picture } from '@/site/cards'
 
 type Props = {
@@ -13,6 +15,16 @@ type Props = {
 const SHAPES = { wide: 'aspect-video', classic: 'aspect-3/2', square: 'aspect-square', own: '' }
 
 export function Photo({ picture, sizes, shape = 'wide', first = false, className = '' }: Props) {
+  // Named at the top of the page, so that slow phones start this download before the fonts.
+  if (first) {
+    preload(picture.fallback, {
+      as: 'image',
+      type: 'image/avif',
+      imageSrcSet: picture.avif,
+      imageSizes: sizes,
+      fetchPriority: 'high',
+    })
+  }
   return (
     <picture
       className={`bg-line block overflow-hidden ${SHAPES[shape]} ${className}`}
