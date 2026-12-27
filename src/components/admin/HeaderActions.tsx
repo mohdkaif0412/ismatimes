@@ -1,0 +1,61 @@
+'use client'
+
+import { useNav, usePreferences, useTranslation } from '@payloadcms/ui'
+import { useEffect, useState } from 'react'
+
+import { adminLanguage, say } from '../../admin/words'
+
+const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'hi', name: 'हिन्दी' },
+] as const
+
+/** English or Hindi. The choice is kept in this browser for a year. */
+export function LanguageSwitch() {
+  const { i18n, switchLanguage } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const current = adminLanguage(i18n.language)
+  return (
+    <div className="it-switch" role="group" aria-label="Language / भाषा">
+      {LANGUAGES.map(({ code, name }) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-pressed={current === code}
+          disabled={busy}
+          onClick={async () => {
+            if (code === current) return
+            setBusy(true)
+            await switchLanguage?.(code as never)
+            setBusy(false)
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function HeaderActions() {
+  const { i18n } = useTranslation()
+  const { hydrated, setNavOpen } = useNav()
+  const { getPreference } = usePreferences()
+  // Payload closes the menu on screens up to 1440px. Most laptops are that size, so we open it
+  // again, unless this person closed it.
+  useEffect(() => {
+    if (!hydrated || !matchMedia('(min-width: 1100px) and (max-width: 1440px)').matches) return
+    void getPreference<{ open?: boolean }>('nav').then((nav) => {
+      if (nav?.open !== false) setNavOpen(true)
+    })
+  }, [hydrated, getPreference, setNavOpen])
+  return (
+    <>
+      <a className="it-view-site" href="/" target="_blank" rel="noreferrer">
+        {say('वेबसाइट देखें', adminLanguage(i18n.language))}
+      </a>
+      <LanguageSwitch />
+    </>
+  )
+}

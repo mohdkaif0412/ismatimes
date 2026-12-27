@@ -3,9 +3,12 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildConfig } from 'payload'
+import { en } from 'payload/i18n/en'
 import sharp from 'sharp'
 
 import { atLeast } from './access/roles'
+import { bilingualCollections, bilingualGlobals, translateErrors } from './admin/bilingual'
+import { hindiEditor, hindiPanel } from './admin/hindi'
 import { Ads, AdSlots } from './collections/Ads'
 import { Articles } from './collections/Articles'
 import { Authors } from './collections/Authors'
@@ -30,13 +33,23 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     theme: 'light',
+    dateFormat: 'd MMM yyyy, h:mm a',
     // The default would send a fingerprint of each email to gravatar.com.
     avatar: 'default',
     importMap: { baseDir: dirname },
-    meta: { titleSuffix: ' | ISMA TIMES' },
-    components: { beforeDashboard: ['/components/admin/Dashboard#Dashboard'] },
+    meta: {
+      titleSuffix: ' | ISMA TIMES',
+      icons: [{ rel: 'icon', type: 'image/png', url: '/brand/icon.png' }],
+    },
+    components: {
+      actions: ['/components/admin/HeaderActions#HeaderActions'],
+      afterLogin: ['/components/admin/HeaderActions#LanguageSwitch'],
+      graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
+      beforeNavLinks: ['/components/admin/Brand#NavTop'],
+      views: { dashboard: { Component: '/components/admin/Dashboard#Dashboard' } },
+    },
   },
-  collections: [
+  collections: bilingualCollections([
     Articles,
     Authors,
     Sections,
@@ -54,13 +67,22 @@ export default buildConfig({
     AdSlots,
     AuditLog,
     OldSite,
-  ],
+  ]),
   bin: [
     { key: 'old-site', scriptPath: path.resolve(dirname, 'import/run.ts') },
+    { key: 'approved-lists', scriptPath: path.resolve(dirname, 'import/approved.ts') },
+    { key: 'compare-sites', scriptPath: path.resolve(dirname, 'import/compare.ts') },
     { key: 'search-list', scriptPath: path.resolve(dirname, 'site/search-list.ts') },
     { key: 'sample-data', scriptPath: path.resolve(dirname, 'samples/run.ts') },
   ],
-  globals: [Homepage, BreakingNews, Menu, Footer, ReaderSupport, SiteSettings],
+  globals: bilingualGlobals([Homepage, BreakingNews, Menu, Footer, ReaderSupport, SiteSettings]),
+  // English unless a person chooses Hindi. See proxy.ts.
+  i18n: {
+    fallbackLanguage: 'en',
+    supportedLanguages: { en, hi: hindiPanel } as never,
+    translations: { hi: hindiEditor } as never,
+  },
+  hooks: { afterError: [translateErrors] },
   editor: storyEditor,
   ...(mailAdapter && { email: mailAdapter }),
   db: postgresAdapter({
@@ -70,24 +92,25 @@ export default buildConfig({
     push: false,
   }),
   upload: { limits: { fileSize: 20 * 1024 * 1024 }, abortOnLimit: true },
-  plugins: env.S3_BUCKET
-    ? [
-        s3Storage({
-          bucket: env.S3_BUCKET,
-          // Files are always served through the site, so originals stay private.
-          collections: { media: true, documents: true },
-          config: {
-            endpoint: env.S3_ENDPOINT,
-            region: env.S3_REGION,
-            forcePathStyle: true,
-            credentials: {
-              accessKeyId: env.S3_ACCESS_KEY_ID!,
-              secretAccessKey: env.S3_SECRET_ACCESS_KEY!,
-            },
-          },
-        }),
-      ]
-    : [],
+  plugins: [
+    s3Storage({
+      enabled: Boolean(env.S3_BUCKET),
+      // Keeps the database the same with and without cloud storage.
+      alwaysInsertFields: true,
+      bucket: env.S3_BUCKET ?? '',
+      // Files are always served through the site, so originals stay private.
+      collections: { media: true, documents: true },
+      config: {
+        endpoint: env.S3_ENDPOINT,
+        region: env.S3_REGION,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: env.S3_ACCESS_KEY_ID ?? '',
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? '',
+        },
+      },
+    }),
+  ],
   jobs: {
     tasks: [publishScheduledTask],
     // Checks three times a minute. Works only in the running website, not in scripts or tests.

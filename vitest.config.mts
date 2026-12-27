@@ -17,5 +17,7 @@ export default defineConfig({
     env: testEnv('ismatimes_test'),
     // All tests share one test database.
     fileParallelism: false,
+    // Photos are really resized in some tests, which takes longer on a busy computer.
+    testTimeout: 20_000,
   },
 })

@@ -32,15 +32,24 @@ then `corepack pnpm migrate`.
 
 | Role | Can do |
 |---|---|
-| रिपोर्टर | Create and edit own drafts, submit for review |
-| उप-संपादक | Edit all drafts and stories in review, send back, manage photos |
-| संपादक | Publish, schedule, correct, remove, homepage, sections, topics, authors |
-| एडमिन | Users, settings, redirects, audit log |
+| Reporter | Create and edit own drafts, submit for review |
+| Sub-editor | Edit all drafts and stories in review, send back, manage photos |
+| Editor | Publish, schedule, correct, remove, homepage, sections, topics, authors |
+| Admin | Users, settings, redirects, audit log |
 
 The rules live in `src/workflow/rules.ts` and `src/workflow/article-hooks.ts`.
 Every rule is tested in `tests/int/`.
 
 Scheduled stories are published by the running website, which checks three times a minute.
+
+## The admin panel
+
+- It opens in English. **English / हिन्दी** at the top right switches the language for this browser.
+- The dashboard shows real page views, counted by the website itself without cookies or names. Robots
+  and logged-in staff are not counted, so your own visits do not appear while you are logged in.
+- Its texts are written in Hindi in the code; `src/admin/words.ts` holds the English for each one.
+  A test fails when one is missing.
+- The admin can download subscribers and reader messages as a list for Excel.
 
 ## The homepage
 
@@ -59,12 +68,12 @@ computer, never on the live site.
 
 ## Ways to earn money
 
-All of these are in `/admin`, in the group कमाई, for admins only.
+All of these are in `/admin`, in the group Income, for admins only.
 
 - **Ads you sell yourself:** choose a place, a picture, a link and the dates. The ad leaves by itself.
 - **Google AdSense:** fills places you have not sold. It loads only on the live website.
 - **Reader support:** a UPI ID or payment link. The box stays hidden until you fill one in.
-- **Sponsored stories:** choose "प्रायोजित" as the kind of story. The page says at the top that it was
+- **Sponsored stories:** choose "Sponsored" as the kind of story. The page says at the top that it was
   paid for.
 
 ## Copying stories from the old website
@@ -78,6 +87,15 @@ A story that somebody changed in the new newsroom is never overwritten.
 | `corepack pnpm old-site --first-20` | Copies them |
 | `corepack pnpm old-site --limit 50` | Copies the newest 50 |
 | `corepack pnpm old-site --suggest` | Writes lists of reporters, sections and tags to check |
+| `corepack pnpm approved-lists` | Shows what the rows you approved in those lists would change |
+| `corepack pnpm approved-lists --go` | Changes it: reporter names, sections, topics |
+| `corepack pnpm compare-sites` | Opens every old address on the new site and writes a report |
+| `corepack pnpm search-list --all` | Writes the whole search list again |
 
 Reports and lists are saved in `import-reports/`, which is not put in Git.
 Put `yes` in the `approve` column of a list to accept a row. Existing lists are never overwritten.
+
+## Going live
+
+`docs/DEPLOY.md` explains every step, with backups, the way back, and a second lock for the newsroom.
+`docs/reporter-guide.pdf` is a one-page guide in Hindi for reporters.

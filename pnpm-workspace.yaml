@@ -5,3 +5,7 @@ allowBuilds:
   sharp: true
   esbuild: true
   unrs-resolver: true
+# Newer copies of two packages that Payload brings along, because the older ones have known faults.
+overrides:
+  dompurify: ^3.5.0
+  happy-dom: ^21.0.4

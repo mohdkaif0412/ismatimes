@@ -125,3 +125,21 @@ export async function readSavedPosts(folder: string): Promise<OldPost[]> {
   const files = await Promise.all(names.map((name) => readFile(path.join(folder, name), 'utf8')))
   return files.flatMap((text) => JSON.parse(text) as OldPost[]).sort((a, b) => b.id - a.id)
 }
+
+/** Every old address that is not a story: sections, pages, authors, web stories and tags. */
+export async function readSitemapPaths() {
+  const locations = async (url: string) =>
+    [...(await (await gently(url)).text()).matchAll(/<loc>(?:<!\[CDATA\[)?\s*([^<\]\s]+)/g)].map(
+      ([, address]) => address,
+    )
+  const paths: { kind: string; path: string }[] = []
+  for (const map of await locations(`${OLD_SITE}/sitemap_index.xml`)) {
+    const kind = /\/([a-z_-]+?)-sitemap\d*\.xml$/.exec(map)?.[1]
+    if (!kind || kind === 'post') continue
+    for (const address of await locations(map)) {
+      if (/\.(jpe?g|png|webp|gif)$/i.test(address)) continue
+      paths.push({ kind: kind.replace('post_', ''), path: new URL(address).pathname })
+    }
+  }
+  return paths
+}

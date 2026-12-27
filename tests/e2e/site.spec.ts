@@ -228,3 +228,32 @@ async function login(request: APIRequestContext) {
   })
   expect(response.status()).toBe(200)
 }
+
+test('the panel is English first, can be Hindi, and its dashboard has no faults', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ baseURL: origin, locale: 'hi-IN' })
+  const page = await context.newPage()
+  await page.goto('/admin/login')
+  await page.locator('#field-email').fill('first-admin@example.com')
+  await page.locator('#field-password').fill('Correct-Horse-27')
+  await page.getByRole('button', { name: 'Login' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Welcome')
+  for (const language of ['en', 'hi']) {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      const { violations } = await new AxeBuilder({ page })
+        .include('.it-dash')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+        .analyze()
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      expect(extra, `at ${width}`).toBeLessThanOrEqual(0)
+    }
+    if (language === 'hi') break
+    await page.getByRole('button', { name: 'हिन्दी' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('नमस्ते')
+  }
+  await page.goto('/admin/collections/articles')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('खबरें')
+})

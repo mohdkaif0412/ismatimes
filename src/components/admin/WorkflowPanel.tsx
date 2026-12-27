@@ -8,9 +8,11 @@ import {
   useForm,
   useFormFields,
   useFormModified,
+  useTranslation,
 } from '@payloadcms/ui'
 import { useState } from 'react'
 
+import { adminLanguage, say } from '../../admin/words'
 import {
   ACTION_RULES,
   actionProblem,
@@ -32,6 +34,8 @@ const NEEDS_NOTE: Partial<Record<Action, string>> = {
 export function WorkflowPanel() {
   const { id } = useDocumentInfo()
   const { user } = useAuth()
+  const language = adminLanguage(useTranslation().i18n.language)
+  const t = (text: string) => say(text, language)
   const { submit } = useForm()
   const modified = useFormModified()
   const story = useFormFields(([fields]): StoryState & { approvedBy?: unknown } => ({
@@ -83,23 +87,26 @@ export function WorkflowPanel() {
         (item: { message: string }) => item.message,
       )
       for (const message of messages?.length ? messages : [error?.message ?? 'काम नहीं हुआ।']) {
-        toast.error(message, { duration: 10_000 })
+        toast.error(t(message), { duration: 10_000 })
       }
     } catch {
-      toast.error('इंटरनेट या सर्वर की समस्या है। दोबारा कोशिश करें।')
+      toast.error(t('इंटरनेट या सर्वर की समस्या है। दोबारा कोशिश करें।'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <section aria-label="खबर की स्थिति" style={{ marginBottom: 'calc(var(--base) * 1.5)' }}>
+    <section aria-label={t('खबर की स्थिति')} className="workflow-panel">
       <p style={{ margin: 0 }}>
-        स्थिति: <strong>{STAGE_LABELS[stageOf(story)]}</strong>
+        {t('स्थिति')}:{' '}
+        <strong className={`stage stage--${stageOf(story)}`}>
+          {t(STAGE_LABELS[stageOf(story)])}
+        </strong>
       </p>
       {isSensitive(story) && (
         <p style={{ margin: '4px 0 0' }}>
-          संवेदनशील खबर: {story.approvedBy ? 'मंज़ूरी दर्ज है' : 'दूसरे व्यक्ति की मंज़ूरी बाकी है'}
+          {t('संवेदनशील खबर')}: {t(story.approvedBy ? 'मंज़ूरी दर्ज है' : 'दूसरे व्यक्ति की मंज़ूरी बाकी है')}
         </p>
       )}
       {actions.map((action) => {
@@ -123,12 +130,12 @@ export function WorkflowPanel() {
                 setOpen(isOpen ? null : action)
               }}
             >
-              {ACTION_RULES[action].label}
+              {t(ACTION_RULES[action].label)}
             </Button>
             {isOpen && (
               <div style={{ padding: '8px 0' }}>
                 <label style={{ display: 'block' }}>
-                  {action === 'schedule' ? 'कब छपे (आपके कंप्यूटर का समय)' : NEEDS_NOTE[action]}
+                  {t(NEEDS_NOTE[action] ?? 'कब छपे (आपके कंप्यूटर का समय)')}
                   {action === 'schedule' ? (
                     <input
                       type="datetime-local"
@@ -154,7 +161,7 @@ export function WorkflowPanel() {
                   extraButtonProps={{ style: { marginTop: 8 } }}
                   onClick={() => void run(action)}
                 >
-                  पक्का करें
+                  {t('पक्का करें')}
                 </Button>
               </div>
             )}

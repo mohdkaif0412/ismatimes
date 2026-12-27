@@ -1,0 +1,523 @@
+/**
+ * The newsroom in two languages. In the code its texts are written in Hindi, and this list holds
+ * the English for each one. A test fails when a text has no English.
+ */
+export type AdminLanguage = 'en' | 'hi'
+export const adminLanguage = (value: unknown): AdminLanguage => (value === 'hi' ? 'hi' : 'en')
+
+const ENGLISH: Record<string, string> = {
+  // Menu groups and names
+  खबरें: 'Stories',
+  खबर: 'Story',
+  फ़ाइलें: 'Files',
+  पाठक: 'Readers',
+  वेबसाइट: 'Website',
+  कमाई: 'Income',
+  सेटिंग: 'Settings',
+  लेखक: 'Authors',
+  सेक्शन: 'Sections',
+  ज़िला: 'District',
+  ज़िले: 'Districts',
+  विषय: 'Topics',
+  फ़ोटो: 'Photos',
+  'दस्तावेज़ (PDF)': 'Documents (PDF)',
+  न्यूज़लेटर: 'Newsletters',
+  'न्यूज़लेटर पाठक': 'Subscribers',
+  'पाठक का संदेश': 'Reader message',
+  'पाठकों के संदेश': 'Reader messages',
+  पेज: 'Pages',
+  'रीडायरेक्ट (301)': 'Redirects (301)',
+  विज्ञापन: 'Ads',
+  'विज्ञापन (सीधे बेचे गए)': 'Direct ads',
+  'Google विज्ञापन की जगह': 'Google ad place',
+  'Google विज्ञापन (AdSense)': 'Google ads (AdSense)',
+  रिकॉर्ड: 'Record',
+  'काम का रिकॉर्ड': 'Activity log',
+  यूज़र: 'Users',
+  होमपेज: 'Homepage',
+  'ब्रेकिंग न्यूज़': 'Breaking news',
+  मेन्यू: 'Menu',
+  फ़ुटर: 'Footer',
+  'पाठकों का सहयोग': 'Reader support',
+  'साइट सेटिंग': 'Site settings',
+  'पुरानी वेबसाइट': 'Old website',
+
+  'संदेश का विषय': 'Subject',
+  सक्रिय: 'Active',
+
+  // Ads
+  'दुकान, स्कूल या संस्था का विज्ञापन यहाँ लगाएँ। तारीख़ पूरी होते ही अपने आप हट जाएगा। हर विज्ञापन पर "विज्ञापन" लिखा रहता है।':
+    'Add the ad of a shop, school or organisation here. It goes away by itself when its dates end. Every ad is labelled as an ad.',
+  'विज्ञापन देने वाले का नाम': 'Name of the advertiser',
+  'कहाँ दिखे': 'Where it shows',
+  'एक जगह पर कई विज्ञापन हों तो बारी-बारी से दिखेंगे।': 'If one place has several ads, they take turns.',
+  तस्वीर: 'Picture',
+  'फ़ोन के लिए अलग तस्वीर': 'Separate picture for phones',
+  'चौड़ी पट्टी के लिए ज़रूर लगाएँ, नहीं तो फ़ोन पर अक्षर छोटे दिखेंगे।':
+    'Always add one for a wide banner, or its letters will be tiny on phones.',
+  'दबाने पर कहाँ जाए': 'Where a tap leads',
+  'https:// वाला पता, या फ़ोन नंबर ऐसे: tel:+911234567890':
+    'An https:// address, or a phone number like this: tel:+911234567890',
+  'https:// वाला पता या tel:+91… लिखें।': 'Enter an https:// address or tel:+91…',
+  'कब से': 'From',
+  'कब तक': 'Until',
+  'आख़िरी तारीख़ चुनें।': 'Choose the last date.',
+  'आख़िरी तारीख़ शुरू की तारीख़ के बाद होनी चाहिए।': 'The last date must be after the first date.',
+  चालू: 'On',
+  'अपने लिए नोट (रकम, बिल नंबर)': 'Note for yourself (amount, bill number)',
+  'जहाँ आपका बेचा हुआ विज्ञापन नहीं है, वहाँ Google का विज्ञापन दिखेगा।':
+    'Google ads fill the places where you have not sold an ad yourself.',
+  नाम: 'Name',
+  कहाँ: 'Where',
+  'AdSense slot नंबर': 'AdSense slot number',
+  'सिर्फ़ अंक। यहाँ कोई कोड पेस्ट न करें।': 'Digits only. Do not paste any code here.',
+  'सिर्फ़ 6 से 12 अंक लिखें।': 'Enter only 6 to 12 digits.',
+  'होमपेज: सबसे ऊपर (चौड़ी पट्टी)': 'Homepage: top (wide banner)',
+  'होमपेज: ताज़ा खबरों के साथ (बॉक्स)': 'Homepage: beside the latest news (box)',
+  'होमपेज: सेक्शन के बीच (चौड़ी पट्टी)': 'Homepage: between sections (wide banner)',
+  'सेक्शन पेज के बीच (चौड़ी पट्टी)': 'Section page: middle (wide banner)',
+  'खबर: सबसे ऊपर (चौड़ी पट्टी)': 'Story: top (wide banner)',
+  'खबर के बीच (बॉक्स)': 'Story: middle (box)',
+  'खबर के साथ, सिर्फ़ कंप्यूटर पर (लंबा)': 'Story: at the side, computers only (tall)',
+  'खबर के अंत में (चौड़ी पट्टी)': 'Story: end (wide banner)',
+
+  // Stories
+  समाचार: 'News',
+  'ग्राउंड रिपोर्ट': 'Ground report',
+  एक्सप्लेनर: 'Explainer',
+  विचार: 'Opinion',
+  'प्रेस विज्ञप्ति': 'Press release',
+  प्रायोजित: 'Sponsored',
+  लाइव: 'Live',
+  हेडलाइन: 'Headline',
+  'साफ़ और सच्ची हेडलाइन। छापने के लिए ज़रूरी।': 'Clear and true. Needed before publishing.',
+  'छोटी हेडलाइन': 'Short headline',
+  'होमपेज और मोबाइल के लिए। खाली छोड़ सकते हैं।': 'For the homepage and phones. You can leave it empty.',
+  सारांश: 'Summary',
+  'एक-दो वाक्यों में पूरी बात। छापने के लिए ज़रूरी।':
+    'The whole point in one or two sentences. Needed before publishing.',
+  'मुख्य फ़ोटो': 'Main photo',
+  'कम से कम 1200px चौड़ी। फ़ोटो में विवरण (alt text) और क्रेडिट ज़रूर भरें।':
+    'At least 1200px wide. The photo needs a description (alt text) and a credit.',
+  'पूरी खबर': 'Full story',
+  स्रोत: 'Sources',
+  'जानकारी कहाँ से मिली: व्यक्ति, दस्तावेज़ या लिंक।':
+    'Where the facts came from: a person, a document or a link.',
+  'नाम या विवरण': 'Name or description',
+  लिंक: 'Link',
+  'लिंक https:// से शुरू होना चाहिए।': 'The link must start with https://',
+  'जगह और विषय': 'Place and topics',
+  'खबर का प्रकार': 'Type of story',
+  'खबर पर इन्हीं का नाम छपेगा।': 'These names appear on the story.',
+  'पहले सेक्शन चुनें। सिर्फ़ उसी के ज़िले दिखेंगे।': 'Choose the section first. Only its districts are offered.',
+  'विषय (ज़्यादा से ज़्यादा 5)': 'Topics (5 at most)',
+  'नया विषय सिर्फ़ संपादक बना सकते हैं।': 'Only editors can create a new topic.',
+  'संबंधित खबरें': 'Related stories',
+  'दूसरी भाषा में यही खबर': 'The same story in the other language',
+  'सिर्फ़ सही अनुवाद जोड़ें, मिलती-जुलती खबर नहीं।': 'Only a true translation, not a similar story.',
+  'संवेदनशील जाँच': 'Sensitive check',
+  'क्या यह खबर संवेदनशील है?': 'Is this story sensitive?',
+  अपराध: 'Crime',
+  अदालत: 'Court',
+  सांप्रदायिक: 'Communal',
+  नाबालिग: 'Minors',
+  चुनाव: 'Elections',
+  'कोई भी एक चुनने पर नीचे की जाँच और दूसरे व्यक्ति की मंज़ूरी ज़रूरी हो जाती है।':
+    'Choosing any of these makes the checks below, and approval by a second person, necessary.',
+  'जाँच सूची': 'Checklist',
+  'खबर में कम से कम एक नामित स्रोत है': 'The story has at least one named source',
+  'आरोपी या संबंधित पक्ष का जवाब है, या लिखा है कि जवाब माँगा गया':
+    'It has the reply of the accused or other side, or says that a reply was asked for',
+  'पीड़ित और नाबालिग की पहचान सुरक्षित है (नाम, फ़ोटो, पता, स्कूल)':
+    'Victims and minors cannot be identified (name, photo, address, school)',
+  सुधार: 'Corrections',
+  'सुधार नोट': 'Correction note',
+  'छपी खबर में गलती ठीक करें तो यहाँ लिखें कि क्या बदला। पाठकों को दिखेगा और छपने के बाद बदला नहीं जा सकता।':
+    'When you fix a mistake in a published story, say here what changed. Readers see it, and it cannot be changed after publishing.',
+  'क्या सुधारा गया': 'What was corrected',
+  तारीख: 'Date',
+  किसने: 'By',
+  'छप चुका': 'Already published',
+  'इस बार बड़ा अपडेट है: "अपडेट किया गया" समय दिखाएँ': 'This is a major update: show the "Updated" time',
+  'नई जानकारी जुड़ने पर ही चुनें, वर्तनी सुधारने पर नहीं।':
+    'Only when there is new information, not for spelling.',
+  'Google और सोशल मीडिया': 'Google and social media',
+  'Google के लिए शीर्षक': 'Title for Google',
+  'खाली छोड़ें तो हेडलाइन इस्तेमाल होगी।': 'If empty, the headline is used.',
+  'Google के लिए विवरण': 'Description for Google',
+  'खाली छोड़ें तो सारांश इस्तेमाल होगा।': 'If empty, the summary is used.',
+  स्थिति: 'Status',
+  टिप्पणी: 'Note',
+  'छपने का समय': 'Publishing time',
+  भाषा: 'Language',
+  हिन्दी: 'Hindi',
+  'पता (slug)': 'Address (slug)',
+  'खाली छोड़ें तो हेडलाइन से अपने आप बनेगा। छपने के बाद बदलने पर पुराना पता नए पर भेज देगा।':
+    'If empty, it is made from the headline. If you change it after publishing, the old address leads to the new one.',
+  'पहली बार छपी': 'First published',
+  'अपडेट किया गया': 'Updated',
+  'किसने बनाई': 'Created by',
+  'आख़िरी बार किसने बदली': 'Last edited by',
+  'संवेदनशील खबर की मंज़ूरी': 'Approval of the sensitive story',
+  'मंज़ूरी का समय': 'Time of approval',
+  'समय किसने तय किया': 'Scheduled by',
+
+  // Authors
+  'खबरों पर छपने वाले नाम। लॉगिन अलग है, इसलिए पुराने और अतिथि लेखक भी जोड़ सकते हैं।':
+    'The names printed on stories. Logins are separate, so past and guest writers can be added too.',
+  'नाम (हिन्दी)': 'Name (Hindi)',
+  'नाम (English)': 'Name (English)',
+  पद: 'Position',
+  परिचय: 'About',
+  'सिर्फ़ सच्ची और जाँची हुई जानकारी लिखें।': 'Only true and checked facts.',
+  'किन विषयों पर लिखते हैं': 'Subjects they write about',
+  पता: 'Address',
+  'लॉगिन (अगर है)': 'Login (if any)',
+  'जोड़ने पर इस व्यक्ति की नई खबरों में यह नाम अपने आप आएगा।':
+    'If linked, this name is filled in by itself on new stories by this person.',
+
+  // Files
+  'किसने अपलोड किया': 'Uploaded by',
+  'फ़ोटो में क्या दिख रहा है (alt text)': 'What the photo shows (alt text)',
+  'जो पाठक देख नहीं सकते, उनके लिए। मुख्य फ़ोटो के लिए ज़रूरी।':
+    'For readers who cannot see. Needed for a main photo.',
+  कैप्शन: 'Caption',
+  क्रेडिट: 'Credit',
+  'फ़ोटोग्राफ़र या एजेंसी का नाम। मुख्य फ़ोटो के लिए ज़रूरी।':
+    'Name of the photographer or agency. Needed for a main photo.',
+  'दस्तावेज़ का नाम': 'Name of the document',
+  'PDF में किसी का निजी पता, फ़ोन या पहचान हो तो पहले छिपाएँ।':
+    'If the PDF shows a private address, phone number or identity, hide it first.',
+
+  // Newsletters, readers and records
+  'जो न्यूज़लेटर जा चुका है, उसे बदला नहीं जा सकता।': 'A newsletter that was sent cannot be changed.',
+  'शुरुआती बात': 'Opening words',
+  'किन पाठकों को': 'To which readers',
+  'सेव करते ही भेज दें': 'Send as soon as it is saved',
+  'भेजने के बाद इसे रोका या बदला नहीं जा सकता।': 'Once sent, it cannot be stopped or changed.',
+  ड्राफ़्ट: 'Draft',
+  'जा रहा है': 'Being sent',
+  'भेज दिया': 'Sent',
+  'कितनों को गया': 'Sent to how many',
+  ईमेल: 'Email',
+  'पुष्टि बाकी': 'Not confirmed yet',
+  'बंद किया': 'Unsubscribed',
+  'सहमति का समय': 'Time of consent',
+  'पुष्टि का समय': 'Time of confirmation',
+  'बंद करने का समय': 'Time of unsubscribing',
+  संदेश: 'Message',
+  'जवाब दे दिया': 'Answered',
+  'किसने, कब, क्या किया। इसे कोई बदल या मिटा नहीं सकता।':
+    'Who did what, and when. Nobody can change or delete it.',
+  काम: 'Action',
+  'किस पर': 'On what',
+  जानकारी: 'Details',
+
+  // Pages and redirects
+  'हमारे बारे में (/about-us/)': 'About us (/about-us/)',
+  'संपर्क (/contact-us/)': 'Contact (/contact-us/)',
+  'टीम (/team/)': 'Team (/team/)',
+  'संपादकीय नीति (/editorial-policy/)': 'Editorial policy (/editorial-policy/)',
+  'सुधार नीति (/corrections/)': 'Corrections policy (/corrections/)',
+  'फ़ैक्ट चेक नीति (/fact-check-policy/)': 'Fact-check policy (/fact-check-policy/)',
+  'स्वामित्व (/ownership/)': 'Ownership (/ownership/)',
+  'निजता नीति (/privacy-policy/)': 'Privacy policy (/privacy-policy/)',
+  'शर्तें (/terms/)': 'Terms (/terms/)',
+  'विज्ञापन दें (/advertise/)': 'Advertise (/advertise/)',
+  शीर्षक: 'Title',
+  'कौन सा पेज': 'Which page',
+  'पुराना पता': 'Old address',
+  'होमपेज, admin और api को रीडायरेक्ट नहीं किया जा सकता।':
+    'The homepage, admin and api cannot be redirected.',
+  'नया पता': 'New address',
+  'नया पता लिखें।': 'Enter the new address.',
+  'पुरानी खबर को होमपेज पर न भेजें।': 'Do not send an old story to the homepage.',
+  'दोनों पते एक जैसे हैं।': 'Both addresses are the same.',
+  'अपने आप बना': 'Made automatically',
+  विवरण: 'Description',
+  'पेज के ऊपर और Google में दिखेगा।': 'Shown at the top of the page and in Google.',
+  क्रम: 'Order',
+  'छोटी संख्या पहले दिखेगी।': 'Smaller numbers come first.',
+  'वेबसाइट के पते में दिखता है, जैसे bihar। खाली छोड़ें तो अपने आप बनेगा।':
+    'Part of the web address, such as bihar. If empty, it is made automatically.',
+
+  // Users
+  'यह आख़िरी एडमिन है। पहले किसी और को एडमिन बनाएँ।':
+    'This is the last admin. Make somebody else an admin first.',
+  'बहुत ज़्यादा कोशिशें हुईं। थोड़ी देर बाद फिर कोशिश करें।':
+    'Too many tries. Please try again after some time.',
+  'यह अकाउंट बंद है। एडमिन से बात करें।': 'This account is switched off. Talk to the admin.',
+  भूमिका: 'Role',
+  'रिपोर्टर: अपने ड्राफ़्ट। उप-संपादक: सभी ड्राफ़्ट और फ़ोटो। संपादक: छापना, हटाना, होमपेज। एडमिन: यूज़र और सेटिंग।':
+    'Reporter: own drafts. Sub-editor: all drafts and photos. Editor: publishing, removing, homepage. Admin: users and settings.',
+  'अकाउंट बंद करें': 'Switch the account off',
+  'जो व्यक्ति चला गया हो, उसका अकाउंट मिटाने की जगह बंद करें।':
+    'When somebody leaves, switch the account off instead of deleting it.',
+  रिपोर्टर: 'Reporter',
+  'उप-संपादक': 'Sub-editor',
+  संपादक: 'Editor',
+  एडमिन: 'Admin',
+
+  // Homepage, menu and settings
+  'इसी वेबसाइट का पता लिखें, जैसे /about-us/': 'Enter an address on this website, such as /about-us/',
+  'ताज़ा खबरें': 'Latest news',
+  वीडियो: 'Videos',
+  'प्रायोजित खबरें (पैसे लेकर छपी)': 'Sponsored stories (paid for)',
+  'सबसे ज़्यादा पढ़ी गई': 'Most read',
+  'WhatsApp और न्यूज़लेटर': 'WhatsApp and newsletter',
+  'जो जगह खाली छोड़ेंगे, वहाँ सबसे नई खबर अपने आप आएगी।':
+    'Any place you leave empty is filled with the newest story.',
+  'यह खबर होमपेज पर पहले से चुनी हुई है। एक खबर एक ही जगह रखें।':
+    'This story is already chosen for the homepage. Use a story in one place only.',
+  'मुख्य खबर': 'Lead story',
+  'मुख्य खबर से जुड़ी 2 खबरें': '2 stories linked to the lead',
+  'साथ की 4 खबरें': '4 stories beside it',
+  'नीचे के हिस्से, इसी क्रम में': 'Blocks below, in this order',
+  हिस्सा: 'Block',
+  हिस्से: 'Blocks',
+  'कौन सा सेक्शन': 'Which section',
+  'सेक्शन चुनें।': 'Choose a section.',
+  'पहले दिखने वाली खबरें': 'Stories to show first',
+  'अभी न दिखाएँ': 'Hide for now',
+  'पट्टी दिखाएँ': 'Show the bar',
+  'ब्रेकिंग न्यूज़ लिखें।': 'Write the breaking news.',
+  'खबर का लिंक': 'Link to the story',
+  'कब अपने आप हट जाए': 'When it goes away by itself',
+  'आगे का समय चुनें, ताकि पुरानी ब्रेकिंग न्यूज़ न दिखती रहे।':
+    'Choose a later time, so that old breaking news does not stay up.',
+  'या नीचे इसी वेबसाइट का कोई पता लिखें।': 'Or enter an address on this website below.',
+  'सेक्शन चुनें या पता लिखें।': 'Choose a section or enter an address.',
+  दिखाएँ: 'Show',
+  'सेक्शन में काफ़ी खबरें होने पर ही चालू करें।': 'Switch it on only when the section has enough stories.',
+  'नीचे की लाइन': 'Line at the bottom',
+  'खबर के अंत में और होमपेज पर दिखता है। UPI ID या भुगतान का लिंक भरने तक पाठकों को कुछ नहीं दिखेगा।':
+    'Shown at the end of stories and on the homepage. Readers see nothing until a UPI ID or a payment link is filled in.',
+  'UPI ID ऐसी होती है: name@bank': 'A UPI ID looks like this: name@bank',
+  '[NEEDS INPUT] अख़बार के खाते की UPI ID। दो बार जाँच लें।':
+    '[NEEDS INPUT] UPI ID of the newspaper’s account. Check it twice.',
+  'खाते का नाम': 'Name on the account',
+  'या भुगतान पेज का लिंक (जैसे Razorpay)': 'Or a link to a payment page (such as Razorpay)',
+  'अपनी बात (हिन्दी)': 'Your words (Hindi)',
+  'खाली छोड़ें तो एक साधारण लाइन दिखेगी।': 'If empty, a simple line is shown.',
+  'अपनी बात (English)': 'Your words (English)',
+  टैगलाइन: 'Tagline',
+  फ़ोन: 'Phone',
+  'WhatsApp चैनल का लिंक': 'Link to the WhatsApp channel',
+  '[NEEDS INPUT] खाली रहने तक वेबसाइट पर यह हिस्सा नहीं दिखेगा।':
+    '[NEEDS INPUT] This part stays hidden on the website while empty.',
+  'RNI पंजीकरण संख्या': 'RNI registration number',
+  '[NEEDS INPUT] खाली रहने तक वेबसाइट पर नहीं दिखेगी।':
+    '[NEEDS INPUT] Not shown on the website while empty.',
+  'AI कंपनियों को ट्रेनिंग के लिए खबरें पढ़ने दें': 'Let AI companies read stories for training',
+  'Google Search और दूसरे सर्च इंजन पर इसका असर नहीं पड़ता।':
+    'This does not affect Google Search or other search engines.',
+  'Google Tag Manager चालू करें': 'Switch on Google Tag Manager',
+  'Google Analytics इसके बिना भी चलता है। दोनों से गिनती भेजने पर पाठक दो बार गिने जाएँगे।':
+    'Google Analytics works without it. If both send counts, readers are counted twice.',
+  'विज्ञापन दिखाएँ': 'Show ads',
+
+  // Parts of a story
+  'इस खबर के लिए अलग कैप्शन': 'Different caption for this story',
+  'खाली छोड़ें तो फ़ोटो का अपना कैप्शन दिखेगा।': 'If empty, the photo’s own caption is shown.',
+  'छोटी फ़ोटो (जैसे लेखक का चेहरा)': 'Small photo (such as the writer’s face)',
+  'फ़ोटो गैलरी': 'Photo gallery',
+  कथन: 'Quote',
+  'किसने कहा': 'Who said it',
+  'किसने कहा, यह लिखें।': 'Say who said it.',
+  'पद या परिचय': 'Position or description',
+  'तथ्य बॉक्स': 'Fact box',
+  तथ्य: 'Fact',
+  घटनाक्रम: 'Timeline',
+  घटनाएँ: 'Events',
+  घटना: 'Event',
+  कब: 'When',
+  'क्या हुआ': 'What happened',
+  तालिका: 'Table',
+  'तालिका का शीर्षक': 'Title of the table',
+  'तालिका का शीर्षक लिखें।': 'Give the table a title.',
+  'Excel या Google Sheets से कॉपी करके यहाँ पेस्ट करें। या हर लाइन में एक पंक्ति लिखें और खानों के बीच | लगाएँ।':
+    'Copy from Excel or Google Sheets and paste here. Or write one row per line, with | between the cells.',
+  'पहली पंक्ति शीर्षक है': 'The first row is a heading',
+  'सोशल मीडिया पोस्ट': 'Social media posts',
+  'पोस्ट या वीडियो का लिंक': 'Link to the post or video',
+  'YouTube, X, Instagram या Facebook की किसी एक पोस्ट या वीडियो का पूरा लिंक डालें।':
+    'Enter the full link of one post or video on YouTube, X, Instagram or Facebook.',
+  'सिर्फ़ लिंक पेस्ट करें, embed कोड नहीं।': 'Paste only the link, not an embed code.',
+  'संबंधित खबर': 'Related story',
+  'लाइव अपडेट': 'Live update',
+  समय: 'Time',
+  अपडेट: 'Update',
+  'मुख्य अपडेट': 'Key update',
+
+  // Rules
+  'हेडलाइन लिखें।': 'Write a headline.',
+  'सारांश लिखें।': 'Write a summary.',
+  'खबर का प्रकार चुनें।': 'Choose the type of story.',
+  'कम से कम एक लेखक चुनें।': 'Choose at least one author.',
+  'मुख्य फ़ोटो लगाएँ।': 'Add a main photo.',
+  'मुख्य फ़ोटो में विवरण (alt text) लिखें।': 'Describe the main photo (alt text).',
+  'मुख्य फ़ोटो में क्रेडिट लिखें।': 'Add the credit of the main photo.',
+  'यह ज़िला चुने गए सेक्शन का नहीं है।': 'This district does not belong to the chosen section.',
+  'संवेदनशील खबर: नामित स्रोत ज़रूरी है।': 'Sensitive story: a named source is needed.',
+  'संवेदनशील खबर: आरोपी या संबंधित पक्ष का जवाब ज़रूरी है।':
+    'Sensitive story: the reply of the accused or other side is needed.',
+  'संवेदनशील खबर: पीड़ित या नाबालिग की पहचान सुरक्षित होने की पुष्टि करें।':
+    'Sensitive story: confirm that victims and minors cannot be identified.',
+  'संवेदनशील खबर: दूसरे व्यक्ति की मंज़ूरी बाकी है, या मंज़ूरी के बाद खबर बदली गई है।':
+    'Sensitive story: a second person has not approved it, or it was changed after approval.',
+  'यह पता किसी दूसरी खबर का है। कोई और पता लिखें।':
+    'This address belongs to another story. Choose a different one.',
+  'पता नहीं बन पाया। खुद एक पता लिखें।': 'No address could be made. Please enter one yourself.',
+  'छप चुके सुधार नोट को बदला या हटाया नहीं जा सकता।':
+    'A published correction note cannot be changed or removed.',
+  'खबर प्रकाशित करने की अनुमति सिर्फ़ संपादक को है।': 'Only editors may publish a story.',
+  'छपी हुई खबर को हटाने के लिए "वेबसाइट से हटाएँ" बटन दबाएँ और कारण लिखें।':
+    'To take a published story down, use the "Remove from website" button and give a reason.',
+  'आगे का समय चुनें।': 'Choose a time in the future.',
+  'हटाने का कारण लिखें।': 'Give the reason for removing it.',
+  'हटाई गई खबर को पहले दोबारा ड्राफ़्ट बनाएँ।': 'Turn the removed story back into a draft first.',
+  'जो खबर कभी छप चुकी है, उसे मिटाया नहीं जा सकता। "वेबसाइट से हटाएँ" का इस्तेमाल करें।':
+    'A story that was once published cannot be deleted. Use "Remove from website".',
+  'पहले लॉगिन करें।': 'Please log in first.',
+  'यह अनुरोध सही नहीं है।': 'This request is not valid.',
+  'जाँच में': 'In review',
+  'तय समय पर छपेगी': 'Scheduled',
+  प्रकाशित: 'Published',
+  'सुधार के साथ प्रकाशित': 'Published with a correction',
+  'हटाई गई': 'Removed',
+  'जाँच के लिए भेजें': 'Send for review',
+  'ड्राफ़्ट में वापस भेजें': 'Send back to draft',
+  'संवेदनशील खबर को मंज़ूरी दें': 'Approve the sensitive story',
+  'समय तय करें': 'Schedule',
+  'वेबसाइट से हटाएँ': 'Remove from website',
+  'दोबारा ड्राफ़्ट बनाएँ': 'Turn back into a draft',
+  'आपको यह काम करने की अनुमति नहीं है।': 'You are not allowed to do this.',
+  'तय समय वाली खबर को सिर्फ़ संपादक वापस भेज सकते हैं।': 'Only editors can send a scheduled story back.',
+  'यह खबर संवेदनशील नहीं है, इसलिए अलग मंज़ूरी ज़रूरी नहीं।':
+    'This story is not sensitive, so it needs no separate approval.',
+  'मंज़ूरी दूसरे व्यक्ति को देनी होगी: जिसने खबर बनाई या आख़िरी बार बदली, वह मंज़ूरी नहीं दे सकता।':
+    'A second person must approve it: whoever created or last edited the story cannot.',
+  'पता (slug) खाली है।': 'The address (slug) is empty.',
+  'पता (slug) बहुत लंबा है।': 'The address (slug) is too long.',
+  'पासवर्ड बहुत आसान है।': 'The password is too simple.',
+  'पासवर्ड में अपना ईमेल नाम न लिखें।': 'The password must not contain your email name.',
+  'यह फ़ोटो नहीं चलेगी। JPG, PNG, WebP या AVIF फ़ोटो चुनें।':
+    'This photo cannot be used. Choose a JPG, PNG, WebP or AVIF photo.',
+  'यह PDF फ़ाइल नहीं है।': 'This is not a PDF file.',
+
+  // Buttons on a story
+  'रिपोर्टर को बताएँ कि क्या ठीक करना है (ज़रूरी नहीं)': 'Tell the reporter what to fix (optional)',
+  'हटाने का कारण (ज़रूरी)': 'Reason for removing it (required)',
+  'काम नहीं हुआ।': 'That did not work.',
+  'इंटरनेट या सर्वर की समस्या है। दोबारा कोशिश करें।':
+    'There is a problem with the internet or the server. Please try again.',
+  'खबर की स्थिति': 'Status of the story',
+  'संवेदनशील खबर': 'Sensitive story',
+  'मंज़ूरी दर्ज है': 'approved',
+  'दूसरे व्यक्ति की मंज़ूरी बाकी है': 'waiting for approval by a second person',
+  'कब छपे (आपके कंप्यूटर का समय)': 'When to publish (time of your computer)',
+  'पक्का करें': 'Confirm',
+
+  // Dashboard
+  नमस्ते: 'Welcome',
+  'नई खबर लिखें': 'Write a story',
+  'फ़ोटो जोड़ें': 'Add a photo',
+  'वेबसाइट देखें': 'View website',
+  'पिछले दिन': 'Period',
+  '7 दिन': '7 days',
+  '30 दिन': '30 days',
+  '90 दिन': '90 days',
+  'पढ़ा गया': 'Page views',
+  'आज पढ़ा गया': 'Views today',
+  'छपी खबरें': 'Stories published',
+  'जाँच का इंतज़ार': 'Waiting for review',
+  'नए संदेश': 'New messages',
+  'पिछली अवधि जितना': 'Same as the period before',
+  'पिछली अवधि से तुलना अभी नहीं': 'No earlier period to compare yet',
+  'पिछली अवधि से': 'vs the period before',
+  'हर दिन कितनी बार पढ़ा गया': 'Page views per day',
+  'सबसे ज़्यादा पढ़ी गई खबरें': 'Most read stories',
+  'पाठक कहाँ से आए': 'Where readers came from',
+  'किस पर पढ़ा': 'Devices',
+  'सेक्शन के हिसाब से': 'Views by section',
+  कंप्यूटर: 'Computer',
+  'सीधे या अनजान': 'Direct or unknown',
+  'दूसरी वेबसाइटें': 'Other websites',
+  'अभी कोई गिनती नहीं। पाठक पेज खोलेंगे तो यहाँ सच्चे आँकड़े दिखेंगे।':
+    'Nothing counted yet. Real numbers appear here once readers open pages.',
+  'आपकी अपनी गिनती: बिना cookie, बिना नाम। मशीनें और लॉगिन किए हुए साथी नहीं गिने जाते।':
+    'Your own count, without cookies or names. Robots and logged-in staff are not counted.',
+  'आँकड़े तालिका में देखें': 'Show the numbers as a table',
+  दिन: 'Day',
+  'न्यूज़रूम आज': 'Newsroom today',
+  'सभी देखें': 'See all',
+  'मेरे ड्राफ़्ट': 'My drafts',
+  'कोई ड्राफ़्ट नहीं।': 'No drafts.',
+  'मेरी खबरें जो जाँच में हैं': 'My stories in review',
+  'जाँच के लिए कोई खबर नहीं।': 'No story is waiting for review.',
+  'तय समय पर छपेंगी': 'Scheduled stories',
+  'कोई खबर तय नहीं है।': 'No story is scheduled.',
+  'आज छपी खबरें': 'Published today',
+  'आज अभी कोई खबर नहीं छपी।': 'Nothing published yet today.',
+  'बिना हेडलाइन': 'No headline',
+  'सूची डाउनलोड करें (CSV)': 'Download the list (CSV)',
+  'न्यूज़रूम में आपका स्वागत है': 'Welcome to the newsroom',
+}
+
+/** Hindi often uses the same word for one and for many. English does not. */
+const ONE: Record<string, string> = {
+  Authors: 'Author',
+  Sections: 'Section',
+  Topics: 'Topic',
+  Photos: 'Photo',
+  'Documents (PDF)': 'Document (PDF)',
+  Newsletters: 'Newsletter',
+  Subscribers: 'Subscriber',
+  Pages: 'Page',
+  'Redirects (301)': 'Redirect (301)',
+  Ads: 'Ad',
+  'Direct ads': 'Direct ad',
+  Sources: 'Source',
+  Corrections: 'Correction',
+  Users: 'User',
+  Videos: 'Video',
+  Record: 'Entry',
+}
+export const sayOne = (text: string) => ONE[say(text, 'en')] ?? say(text, 'en')
+
+/** Texts with a changing part. */
+const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
+  [
+    /^(.+), (\d+ × \d+)(?:, फ़ोन पर (\d+ × \d+))?$/,
+    (place, size, phone) => `${say(place, 'en')}, ${size}${phone ? `, on phones ${phone}` : ''}`,
+  ],
+  [
+    /^ज़्यादा से ज़्यादा (\d+) अक्षर लिखें। अभी (\d+) हैं।$/,
+    (limit, now) => `At most ${limit} characters. Now there are ${now}.`,
+  ],
+  [
+    /^"(.+)" वेबसाइट के दूसरे पेज के लिए है। कोई और पता लिखें।$/,
+    (slug) => `"${slug}" is used by another page of the website. Choose a different address.`,
+  ],
+  [
+    /^"(.+)" स्थिति में यह काम नहीं हो सकता।$/,
+    (stage) => `This cannot be done while the status is "${say(stage, 'en')}".`,
+  ],
+  [
+    /^पासवर्ड कम से कम (\d+) अक्षरों का होना चाहिए।$/,
+    (count) => `The password needs at least ${count} characters.`,
+  ],
+]
+
+export function say(text: string, language: AdminLanguage): string {
+  if (language === 'hi') return text
+  const found = ENGLISH[text]
+  if (found) return found
+  for (const [pattern, english] of PATTERNS) {
+    const match = pattern.exec(text)
+    if (match) return english(...match.slice(1))
+  }
+  return text
+}
+
+export const isHindi = (text: string) => /[\u0900-\u097F]/.test(text)

@@ -4,6 +4,8 @@ import { parseArgs } from 'node:util'
 import { getPayload, type SanitizedConfig } from 'payload'
 
 import { toCsv } from './csv'
+import { finishRefresh } from '../site/refresh'
+import { fillSearchList } from '../site/search-list'
 import { importStories } from './importer'
 import {
   readFileFromOldSite,
@@ -117,6 +119,10 @@ export async function script(config: SanitizedConfig) {
     `\n${values['dry-run'] ? 'DRY RUN, nothing was saved. ' : ''}New ${count('new')}, updated ${count('updated')}, ` +
       `unchanged ${count('unchanged')}, changed here ${count('edited_here')}, failed ${count('failed')}.\nReport: ${report}`,
   )
+  if (!values['dry-run']) {
+    await fillSearchList(payload)
+    await finishRefresh()
+  }
   await payload.destroy()
   process.exit(count('failed') ? 1 : 0)
 }

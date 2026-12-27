@@ -55,7 +55,7 @@ const hash = (value: unknown) =>
     .digest('hex')
 
 /** Everything a person could have changed here after the import. */
-const savedState = (story: Article) =>
+export const savedState = (story: Article) =>
   hash({
     headline: story.headline,
     shortHeadline: story.shortHeadline,
@@ -225,14 +225,13 @@ export async function importStories(
     if (line.notes.some((note) => note.startsWith('PROBLEM'))) return
 
     const { oldSlug, firstPublishedAt, section, ...plain } = facts
-    const data = {
+    const content = {
       ...plain,
       slug: facts.slug || before?.slug || undefined,
-      section: sections.get(section),
-      authors: [desk!],
       leadImage: lead,
       body,
     }
+    const data = { ...content, section: sections.get(section), authors: [desk!] }
     if (!data.section) throw new Error(`The section "${section}" does not exist`)
     const sourceHash = hash({ ...data, slug: facts.slug, firstPublishedAt })
     if (before && known?.sourceHash === sourceHash) {
@@ -252,16 +251,21 @@ export async function importStories(
     const req = await createLocalReq({ context }, payload)
     await initTransaction(req)
     try {
-      const values = { ...data, _status: 'published' as const }
       const { id } = before
         ? await payload.update({
             collection: 'articles',
             id: before.id,
-            data: values,
+            // Names and sections approved after the first import stay as they are.
+            data: { ...content, _status: 'published' },
             req,
             context,
           })
-        : await payload.create({ collection: 'articles', data: values, req, context })
+        : await payload.create({
+            collection: 'articles',
+            data: { ...data, _status: 'published' },
+            req,
+            context,
+          })
       const story = await payload.findByID({ collection: 'articles', id, depth: 0, req })
       const address = articlePath({ slug: story.slug!, language: story.language })
       line.newAddress = address

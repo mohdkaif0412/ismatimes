@@ -23,7 +23,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.locator('#field-email').fill(email)
   await page.locator('#field-name').fill('Test Admin')
   await submitNewPassword(page, 'short')
-  await expect(page.getByText('कम से कम 12').first()).toBeVisible()
+  await expect(page.getByText('at least 12').first()).toBeVisible()
 
   await submitNewPassword(page, password)
   await expect(page).toHaveURL(/\/admin\/?$/)

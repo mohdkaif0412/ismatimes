@@ -1,3 +1,4 @@
+import { exportEndpoint } from '../admin/export'
 import { APIError, type CollectionConfig } from 'payload'
 
 import { allow, atLeast, hiddenBelow, nobody } from '../access/roles'
@@ -141,11 +142,22 @@ export const Subscribers: CollectionConfig = {
     useAsTitle: 'email',
     group: 'पाठक',
     defaultColumns: ['email', 'status', 'consentAt'],
+    components: { beforeListTable: ['/components/admin/ExportButton#ExportButton'] },
     hidden: hiddenBelow('admin'),
   },
   // The sign-up form (step 8) writes through server code, so nobody can write from outside.
   access: { read: allow('admin'), create: nobody, update: nobody, delete: allow('admin') },
   hooks: { afterDelete: [auditDelete('subscribers', '')] },
+  endpoints: [
+    exportEndpoint('subscribers', [
+      'email',
+      'status',
+      'language',
+      'consentAt',
+      'confirmedAt',
+      'unsubscribedAt',
+    ]),
+  ],
   fields: [
     { name: 'email', type: 'email', label: 'ईमेल', required: true, unique: true },
     {
@@ -156,7 +168,7 @@ export const Subscribers: CollectionConfig = {
       defaultValue: 'pending',
       options: [
         { value: 'pending', label: 'पुष्टि बाकी' },
-        { value: 'active', label: 'चालू' },
+        { value: 'active', label: 'सक्रिय' },
         { value: 'unsubscribed', label: 'बंद किया' },
       ],
     },
@@ -185,6 +197,7 @@ export const ContactMessages: CollectionConfig = {
     useAsTitle: 'subject',
     group: 'पाठक',
     defaultColumns: ['subject', 'name', 'handled', 'createdAt'],
+    components: { beforeListTable: ['/components/admin/ExportButton#ExportButton'] },
     hidden: hiddenBelow('editor'),
   },
   access: {
@@ -194,11 +207,21 @@ export const ContactMessages: CollectionConfig = {
     delete: allow('admin'),
   },
   hooks: { afterDelete: [auditDelete('contact-messages', '')] },
+  endpoints: [
+    exportEndpoint('contact-messages', [
+      'createdAt',
+      'name',
+      'email',
+      'subject',
+      'message',
+      'handled',
+    ]),
+  ],
   fields: [
     ...(['name', 'email', 'subject'] as const).map((name) => ({
       name,
       type: 'text' as const,
-      label: { name: 'नाम', email: 'ईमेल', subject: 'विषय' }[name],
+      label: { name: 'नाम', email: 'ईमेल', subject: 'संदेश का विषय' }[name],
       required: true,
       access: { update: () => false },
     })),

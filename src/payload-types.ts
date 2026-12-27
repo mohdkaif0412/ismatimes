@@ -178,19 +178,19 @@ export interface UserAuthOperations {
 export interface Article {
   id: number;
   /**
-   * साफ़ और सच्ची हेडलाइन। छापने के लिए ज़रूरी।
+   * Clear and true. Needed before publishing.
    */
   headline?: string | null;
   /**
-   * होमपेज और मोबाइल के लिए। खाली छोड़ सकते हैं।
+   * For the homepage and phones. You can leave it empty.
    */
   shortHeadline?: string | null;
   /**
-   * एक-दो वाक्यों में पूरी बात। छापने के लिए ज़रूरी।
+   * The whole point in one or two sentences. Needed before publishing.
    */
   summary?: string | null;
   /**
-   * कम से कम 1200px चौड़ी। फ़ोटो में विवरण (alt text) और क्रेडिट ज़रूर भरें।
+   * At least 1200px wide. The photo needs a description (alt text) and a credit.
    */
   leadImage?: (number | null) | Media;
   body?: {
@@ -209,7 +209,7 @@ export interface Article {
     [k: string]: unknown;
   } | null;
   /**
-   * जानकारी कहाँ से मिली: व्यक्ति, दस्तावेज़ या लिंक।
+   * Where the facts came from: a person, a document or a link.
    */
   sources?:
     | {
@@ -220,25 +220,25 @@ export interface Article {
     | null;
   label?: ('news' | 'ground_report' | 'explainer' | 'opinion' | 'press_release' | 'sponsored' | 'live') | null;
   /**
-   * खबर पर इन्हीं का नाम छपेगा।
+   * These names appear on the story.
    */
   authors?: (number | Author)[] | null;
   section?: (number | null) | Section;
   /**
-   * पहले सेक्शन चुनें। सिर्फ़ उसी के ज़िले दिखेंगे।
+   * Choose the section first. Only its districts are offered.
    */
   district?: (number | null) | District;
   /**
-   * नया विषय सिर्फ़ संपादक बना सकते हैं।
+   * Only editors can create a new topic.
    */
   topics?: (number | Topic)[] | null;
   relatedStories?: (number | Article)[] | null;
   /**
-   * सिर्फ़ सही अनुवाद जोड़ें, मिलती-जुलती खबर नहीं।
+   * Only a true translation, not a similar story.
    */
   translation?: (number | null) | Article;
   /**
-   * कोई भी एक चुनने पर नीचे की जाँच और दूसरे व्यक्ति की मंज़ूरी ज़रूरी हो जाती है।
+   * Choosing any of these makes the checks below, and approval by a second person, necessary.
    */
   sensitiveKinds?: ('crime' | 'court' | 'communal' | 'minors' | 'elections')[] | null;
   sensitiveChecklist?: {
@@ -247,7 +247,7 @@ export interface Article {
     identityProtected?: boolean | null;
   };
   /**
-   * छपी खबर में गलती ठीक करें तो यहाँ लिखें कि क्या बदला। पाठकों को दिखेगा और छपने के बाद बदला नहीं जा सकता।
+   * When you fix a mistake in a published story, say here what changed. Readers see it, and it cannot be changed after publishing.
    */
   correctionNotes?:
     | {
@@ -259,15 +259,15 @@ export interface Article {
       }[]
     | null;
   /**
-   * नई जानकारी जुड़ने पर ही चुनें, वर्तनी सुधारने पर नहीं।
+   * Only when there is new information, not for spelling.
    */
   majorUpdate?: boolean | null;
   /**
-   * खाली छोड़ें तो हेडलाइन इस्तेमाल होगी।
+   * If empty, the headline is used.
    */
   seoTitle?: string | null;
   /**
-   * खाली छोड़ें तो सारांश इस्तेमाल होगा।
+   * If empty, the summary is used.
    */
   seoDescription?: string | null;
   workflow?: ('draft' | 'in_review' | 'scheduled' | 'published' | 'corrected' | 'removed') | null;
@@ -275,7 +275,7 @@ export interface Article {
   publishAt?: string | null;
   language: 'hi' | 'en';
   /**
-   * खाली छोड़ें तो हेडलाइन से अपने आप बनेगा। छपने के बाद बदलने पर पुराना पता नए पर भेज देगा।
+   * If empty, it is made from the headline. If you change it after publishing, the old address leads to the new one.
    */
   slug?: string | null;
   firstPublishedAt?: string | null;
@@ -298,15 +298,17 @@ export interface Article {
 export interface Media {
   id: number;
   /**
-   * जो पाठक देख नहीं सकते, उनके लिए। मुख्य फ़ोटो के लिए ज़रूरी।
+   * For readers who cannot see. Needed for a main photo.
    */
   alt?: string | null;
   caption?: string | null;
   /**
-   * फ़ोटोग्राफ़र या एजेंसी का नाम। मुख्य फ़ोटो के लिए ज़रूरी।
+   * Name of the photographer or agency. Needed for a main photo.
    */
   credit?: string | null;
   uploadedBy?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -385,11 +387,11 @@ export interface User {
   id: number;
   name: string;
   /**
-   * रिपोर्टर: अपने ड्राफ़्ट। उप-संपादक: सभी ड्राफ़्ट और फ़ोटो। संपादक: छापना, हटाना, होमपेज। एडमिन: यूज़र और सेटिंग।
+   * Reporter: own drafts. Sub-editor: all drafts and photos. Editor: publishing, removing, homepage. Admin: users and settings.
    */
   role?: ('reporter' | 'sub_editor' | 'editor' | 'admin') | null;
   /**
-   * जो व्यक्ति चला गया हो, उसका अकाउंट मिटाने की जगह बंद करें।
+   * When somebody leaves, switch the account off instead of deleting it.
    */
   disabled?: boolean | null;
   password?: string | null;
@@ -413,7 +415,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * खबरों पर छपने वाले नाम। लॉगिन अलग है, इसलिए पुराने और अतिथि लेखक भी जोड़ सकते हैं।
+ * The names printed on stories. Logins are separate, so past and guest writers can be added too.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "authors".
@@ -425,7 +427,7 @@ export interface Author {
   jobTitle?: string | null;
   photo?: (number | null) | Media;
   /**
-   * सिर्फ़ सच्ची और जाँची हुई जानकारी लिखें।
+   * Only true and checked facts.
    */
   bio?: string | null;
   beat?: string | null;
@@ -437,11 +439,11 @@ export interface Author {
       }[]
     | null;
   /**
-   * वेबसाइट के पते में दिखता है, जैसे bihar। खाली छोड़ें तो अपने आप बनेगा।
+   * Part of the web address, such as bihar. If empty, it is made automatically.
    */
   slug: string;
   /**
-   * जोड़ने पर इस व्यक्ति की नई खबरों में यह नाम अपने आप आएगा।
+   * If linked, this name is filled in by itself on new stories by this person.
    */
   user?: (number | null) | User;
   updatedAt: string;
@@ -456,15 +458,15 @@ export interface Section {
   name: string;
   nameEnglish: string;
   /**
-   * पेज के ऊपर और Google में दिखेगा।
+   * Shown at the top of the page and in Google.
    */
   description?: string | null;
   /**
-   * वेबसाइट के पते में दिखता है, जैसे bihar। खाली छोड़ें तो अपने आप बनेगा।
+   * Part of the web address, such as bihar. If empty, it is made automatically.
    */
   slug: string;
   /**
-   * छोटी संख्या पहले दिखेगी।
+   * Smaller numbers come first.
    */
   order?: number | null;
   updatedAt: string;
@@ -480,15 +482,15 @@ export interface District {
   nameEnglish: string;
   section: number | Section;
   /**
-   * पेज के ऊपर और Google में दिखेगा।
+   * Shown at the top of the page and in Google.
    */
   description?: string | null;
   /**
-   * वेबसाइट के पते में दिखता है, जैसे bihar। खाली छोड़ें तो अपने आप बनेगा।
+   * Part of the web address, such as bihar. If empty, it is made automatically.
    */
   slug: string;
   /**
-   * छोटी संख्या पहले दिखेगी।
+   * Smaller numbers come first.
    */
   order?: number | null;
   updatedAt: string;
@@ -503,11 +505,11 @@ export interface Topic {
   name: string;
   nameEnglish?: string | null;
   /**
-   * पेज के ऊपर और Google में दिखेगा।
+   * Shown at the top of the page and in Google.
    */
   description?: string | null;
   /**
-   * वेबसाइट के पते में दिखता है, जैसे bihar। खाली छोड़ें तो अपने आप बनेगा।
+   * Part of the web address, such as bihar. If empty, it is made automatically.
    */
   slug: string;
   updatedAt: string;
@@ -520,10 +522,12 @@ export interface Topic {
 export interface Document {
   id: number;
   /**
-   * PDF में किसी का निजी पता, फ़ोन या पहचान हो तो पहले छिपाएँ।
+   * If the PDF shows a private address, phone number or identity, hide it first.
    */
   title: string;
   uploadedBy?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -601,7 +605,7 @@ export interface Newsletter {
   stories: (number | Article)[];
   language: 'hi' | 'en';
   /**
-   * भेजने के बाद इसे रोका या बदला नहीं जा सकता।
+   * Once sent, it cannot be stopped or changed.
    */
   send?: boolean | null;
   status?: ('draft' | 'sending' | 'sent') | null;
@@ -638,7 +642,7 @@ export interface Redirect {
   createdAt: string;
 }
 /**
- * दुकान, स्कूल या संस्था का विज्ञापन यहाँ लगाएँ। तारीख़ पूरी होते ही अपने आप हट जाएगा। हर विज्ञापन पर "विज्ञापन" लिखा रहता है।
+ * Add the ad of a shop, school or organisation here. It goes away by itself when its dates end. Every ad is labelled as an ad.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ads".
@@ -647,7 +651,7 @@ export interface Ad {
   id: number;
   advertiser: string;
   /**
-   * एक जगह पर कई विज्ञापन हों तो बारी-बारी से दिखेंगे।
+   * If one place has several ads, they take turns.
    */
   place:
     | 'home_top'
@@ -660,11 +664,11 @@ export interface Ad {
     | 'article_end';
   image: number | Media;
   /**
-   * चौड़ी पट्टी के लिए ज़रूर लगाएँ, नहीं तो फ़ोन पर अक्षर छोटे दिखेंगे।
+   * Always add one for a wide banner, or its letters will be tiny on phones.
    */
   phoneImage?: (number | null) | Media;
   /**
-   * https:// वाला पता, या फ़ोन नंबर ऐसे: tel:+911234567890
+   * An https:// address, or a phone number like this: tel:+911234567890
    */
   link?: string | null;
   startsAt: string;
@@ -675,7 +679,7 @@ export interface Ad {
   createdAt: string;
 }
 /**
- * जहाँ आपका बेचा हुआ विज्ञापन नहीं है, वहाँ Google का विज्ञापन दिखेगा।
+ * Google ads fill the places where you have not sold an ad yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ad-slots".
@@ -693,7 +697,7 @@ export interface AdSlot {
     | 'article_side'
     | 'article_end';
   /**
-   * सिर्फ़ अंक। यहाँ कोई कोड पेस्ट न करें।
+   * Digits only. Do not paste any code here.
    */
   adsenseSlot: string;
   active?: boolean | null;
@@ -701,7 +705,7 @@ export interface AdSlot {
   createdAt: string;
 }
 /**
- * किसने, कब, क्या किया। इसे कोई बदल या मिटा नहीं सकता।
+ * Who did what, and when. Nobody can change or delete it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "audit-log".
@@ -1109,6 +1113,8 @@ export interface MediaSelect<T extends boolean = true> {
   caption?: T;
   credit?: T;
   uploadedBy?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1202,6 +1208,8 @@ export interface MediaSelect<T extends boolean = true> {
 export interface DocumentsSelect<T extends boolean = true> {
   title?: T;
   uploadedBy?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1441,7 +1449,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * जो जगह खाली छोड़ेंगे, वहाँ सबसे नई खबर अपने आप आएगी।
+ * Any place you leave empty is filled with the newest story.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage".
@@ -1486,12 +1494,12 @@ export interface Menu {
     | {
         label: string;
         /**
-         * या नीचे इसी वेबसाइट का कोई पता लिखें।
+         * Or enter an address on this website below.
          */
         section?: (number | null) | Section;
         path?: string | null;
         /**
-         * सेक्शन में काफ़ी खबरें होने पर ही चालू करें।
+         * Switch it on only when the section has enough stories.
          */
         visible?: boolean | null;
         id?: string | null;
@@ -1518,7 +1526,7 @@ export interface Footer {
   createdAt?: string | null;
 }
 /**
- * खबर के अंत में और होमपेज पर दिखता है। UPI ID या भुगतान का लिंक भरने तक पाठकों को कुछ नहीं दिखेगा।
+ * Shown at the end of stories and on the homepage. Readers see nothing until a UPI ID or a payment link is filled in.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reader-support".
@@ -1527,13 +1535,13 @@ export interface ReaderSupport {
   id: number;
   enabled?: boolean | null;
   /**
-   * [NEEDS INPUT] अख़बार के खाते की UPI ID। दो बार जाँच लें।
+   * [NEEDS INPUT] UPI ID of the newspaper’s account. Check it twice.
    */
   upiId?: string | null;
   payeeName?: string | null;
   link?: string | null;
   /**
-   * खाली छोड़ें तो एक साधारण लाइन दिखेगी।
+   * If empty, a simple line is shown.
    */
   text?: string | null;
   textEnglish?: string | null;
@@ -1550,11 +1558,11 @@ export interface SiteSetting {
   email?: string | null;
   phone?: string | null;
   /**
-   * [NEEDS INPUT] खाली रहने तक वेबसाइट पर यह हिस्सा नहीं दिखेगा।
+   * [NEEDS INPUT] This part stays hidden on the website while empty.
    */
   whatsappChannel?: string | null;
   /**
-   * [NEEDS INPUT] खाली रहने तक वेबसाइट पर नहीं दिखेगी।
+   * [NEEDS INPUT] Not shown on the website while empty.
    */
   rniNumber?: string | null;
   facebook?: string | null;
@@ -1562,11 +1570,11 @@ export interface SiteSetting {
   x?: string | null;
   youtube?: string | null;
   /**
-   * Google Search और दूसरे सर्च इंजन पर इसका असर नहीं पड़ता।
+   * This does not affect Google Search or other search engines.
    */
   allowAiTraining?: boolean | null;
   /**
-   * Google Analytics इसके बिना भी चलता है। दोनों से गिनती भेजने पर पाठक दो बार गिने जाएँगे।
+   * Google Analytics works without it. If both send counts, readers are counted twice.
    */
   loadTagManager?: boolean | null;
   showAds?: boolean | null;

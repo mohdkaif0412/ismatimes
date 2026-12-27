@@ -50,7 +50,7 @@ export async function publishDueStories(payload: Payload, now = new Date()) {
         data: {},
         context: {
           articleScheduler: 'failed',
-          articleNote: `तय समय पर नहीं छपी: ${reasonOf(error)}`,
+          articleNote: `Not published on time: ${reasonOf(error)}`,
         } satisfies ArticleContext,
       })
     }

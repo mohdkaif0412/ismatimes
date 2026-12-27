@@ -79,6 +79,8 @@ export async function openNewsroom() {
       request: new Request(`http://localhost:3401/api${path}`, {
         method,
         headers: {
+          // Most tests read the Hindi messages. admin.test.ts checks the English ones.
+          'Accept-Language': 'hi',
           ...(who && { Authorization: `JWT ${people[who].token}` }),
           ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
         },

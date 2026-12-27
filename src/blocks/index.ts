@@ -1,5 +1,6 @@
 import type { Block, PayloadRequest } from 'payload'
 
+import { bilingualBlocks } from '../admin/bilingual'
 import { parseEmbed } from '../lib/embeds'
 
 const image = (name = 'image', required = true) =>
@@ -182,7 +183,7 @@ const LiveUpdateBlock: Block = {
   ],
 }
 
-export const bodyBlocks = [
+export const bodyBlocks = bilingualBlocks([
   ImageBlock,
   GalleryBlock,
   QuoteBlock,
@@ -193,4 +194,4 @@ export const bodyBlocks = [
   EmbedBlock,
   RelatedStoryBlock,
   LiveUpdateBlock,
-]
+])

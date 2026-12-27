@@ -47,7 +47,7 @@ export const Newsletters: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'subject', type: 'text', label: 'विषय', required: true, maxLength: 150 },
+    { name: 'subject', type: 'text', label: 'संदेश का विषय', required: true, maxLength: 150 },
     { name: 'intro', type: 'textarea', label: 'शुरुआती बात', maxLength: 1000 },
     {
       name: 'stories',

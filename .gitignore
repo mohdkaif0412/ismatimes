@@ -22,3 +22,8 @@ next-env.d.ts
 
 # Pictures of the design, for looking at only
 /previews/
+
+# The live server
+/deploy/.env
+/deploy/.release*
+/deploy/backups/

@@ -1,0 +1,51 @@
+# The live server: website, database, web server with https, and nightly backups.
+# Use it through update.sh, rollback.sh and restore.sh in this folder.
+name: ismatimes-live
+x-logs: &logs
+  logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+services:
+  db:
+    <<: *logs
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ismatimes
+      POSTGRES_DB: ismatimes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in deploy/.env}
+    # Not reachable from the internet: there are no ports here.
+    volumes: ['db:/var/lib/postgresql']
+    shm_size: 256m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U ismatimes -d ismatimes']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  web:
+    <<: *logs
+    image: ismatimes-web:${RELEASE:-latest}
+    build:
+      context: ..
+      args: { APP_ENV: '${APP_ENV}', SITE_URL: '${SITE_URL}' }
+    restart: unless-stopped
+    env_file: .env
+    depends_on: { db: { condition: service_healthy } }
+    init: true
+  caddy:
+    <<: *logs
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment: { SITE_HOST: '${SITE_HOST:?Set it in deploy/.env}' }
+    ports: ['80:80', '443:443']
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy:/data']
+    depends_on: [web]
+  backup:
+    <<: *logs
+    build: { context: ., dockerfile: backup.Dockerfile }
+    restart: unless-stopped
+    env_file: .env
+    environment: { PGPASSWORD: '${POSTGRES_PASSWORD}' }
+    volumes: ['./backups:/backups']
+    depends_on: { db: { condition: service_healthy } }
+volumes:
+  db:
+  caddy:

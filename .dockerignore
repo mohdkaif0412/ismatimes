@@ -1,0 +1,16 @@
+# Nothing private and nothing heavy goes into the image.
+.git
+.next
+.env*
+!.env.example
+node_modules
+uploads
+.test-uploads
+previews
+import-reports
+test-results
+playwright-report
+docs
+deploy/.env
+deploy/backups
+*.tsbuildinfo

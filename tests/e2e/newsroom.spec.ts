@@ -74,27 +74,27 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
   await expect(page.locator('#action-save')).toHaveCount(0)
   await expect(page.locator('.workflow-schedule, .workflow-remove')).toHaveCount(0)
   await page.locator('.workflow-submit').click()
-  await expect(page.getByText('स्थिति: जाँच में')).toBeVisible()
+  await expect(page.getByText('Status: In review')).toBeVisible()
   await expect(page.locator('#field-headline')).toBeDisabled()
   const id = Number(page.url().match(/articles\/(\d+)/)![1])
 
   await page.goto(`/preview/${id}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ब्राउज़र से लिखी खबर')
   await page.goto('/admin')
-  await expect(page.getByRole('heading', { name: 'मेरी खबरें जो जाँच में हैं (1)' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My stories in review 1' })).toBeVisible()
 
   const editor = await logIn(browser, 'editor@example.com')
   const desk = await editor.newPage()
   desk.on('pageerror', (error) => errors.push(error.message))
   await desk.goto('/admin')
-  await expect(desk.getByRole('heading', { name: 'जाँच का इंतज़ार (1)' })).toBeVisible()
+  await expect(desk.getByRole('heading', { name: 'Waiting for review 1' })).toBeVisible()
   await desk.getByRole('link', { name: 'ब्राउज़र से लिखी खबर' }).first().click()
 
   // Publishing an incomplete story shows what is missing.
   await desk.locator('#action-save').click()
   // The tab with the problems shows how many there are.
-  await desk.getByRole('button', { name: /^जगह और विषय\s*3$/ }).click()
-  await expect(desk.getByText('सेक्शन चुनें।').first()).toBeVisible()
+  await desk.getByRole('button', { name: /^Place and topics\s*3$/ }).click()
+  await expect(desk.getByText('Choose a section.').first()).toBeVisible()
   await editor.request.patch(`/api/articles/${id}?draft=true`, {
     headers,
     data: {
@@ -115,7 +115,7 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
   await expect(desk.locator('.workflow-confirm')).toBeDisabled()
   await desk.locator('[name="workflow-note"]').fill('जाँच पूरी')
   await desk.locator('.workflow-confirm').click()
-  await expect(desk.getByText('स्थिति: हटाई गई')).toBeVisible()
+  await expect(desk.getByText('Status: Removed')).toBeVisible()
   expect((await browserVisitor(browser, id)).status()).toBe(404)
   expect(errors).toEqual([])
 })

@@ -8,16 +8,18 @@ export function startOfDayInIndia(now = new Date()): Date {
   return new Date(india.getTime() - IST_OFFSET)
 }
 
-const shortFormat = new Intl.DateTimeFormat('hi-IN', {
-  day: 'numeric',
-  month: 'short',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: IST,
-})
+const shortFormat = (locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: IST,
+  })
+const shortFormats = { hi: shortFormat('hi-IN'), en: shortFormat('en-IN') }
 
-export const shortTime = (value: string | null | undefined) =>
-  value ? shortFormat.format(new Date(value)) : ''
+export const shortTime = (value: string | null | undefined, language: 'hi' | 'en') =>
+  value ? shortFormats[language].format(new Date(value)) : ''
 
 const parts = new Intl.DateTimeFormat('en-GB', {
   hour: 'numeric',

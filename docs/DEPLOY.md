@@ -1,0 +1,147 @@
+# Putting ISMA TIMES online
+
+Follow this from top to bottom, once. Afterwards an update is one command.
+The old website stays online until step 7, and you can go back after it.
+
+You need: a Hostinger KVM 2 server (Mumbai, Ubuntu 24.04), a free Cloudflare account, and an account
+with an email service such as Brevo or Amazon SES.
+
+## 1. Save the old website first
+
+In the old WordPress, make a full backup (files and database) and download it to your own computer.
+Write down the present DNS entries of ismatimes.com, or take a picture of them. Step 8 needs them.
+
+## 2. Cloudflare
+
+1. Add the domain `ismatimes.com` to Cloudflare. **Do not change the nameservers yet.**
+2. **R2 → Create bucket** `ismatimes`. Leave "Public access" off.
+3. **R2 → Manage API tokens → Create token**: "Object Read & Write", only for this bucket. Keep the
+   Access Key, the Secret Key and the endpoint for step 4.
+4. **My Profile → API Tokens → Create token**: permission "Zone → Cache Purge", only for ismatimes.com.
+   Keep the token and the Zone ID. With them a corrected or removed story also leaves Cloudflare at once.
+
+## 3. The server
+
+Log in (`ssh root@SERVER-ADDRESS`) and run:
+
+```sh
+apt update && apt upgrade -y
+apt install -y git ufw unattended-upgrades
+curl -fsSL https://get.docker.com | sh
+ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
+adduser --disabled-password --gecos "" site && usermod -aG docker site
+```
+
+Use an SSH key and switch password logins off (`PasswordAuthentication no` in `/etc/ssh/sshd_config`,
+then `systemctl restart ssh`). First check in a second window that the key works.
+
+## 4. The website
+
+```sh
+su - site
+git clone https://github.com/mohdkaif0412/ismatimes.git && cd ismatimes/deploy
+cp env.example .env && chmod 600 .env && nano .env
+./update.sh
+```
+
+For a private GitHub project, first add a read-only "deploy key" under Settings → Deploy keys.
+Fill in every line of `.env` that is not marked optional. The website names any missing line and does
+not start without it.
+
+### Try it before readers see it
+
+On your own computer, add one line to `/etc/hosts`: `SERVER-ADDRESS ismatimes.com www.ismatimes.com`.
+Only your computer then opens the new website at https://ismatimes.com. Until step 7 the browser warns
+about the certificate; that is expected. Create the first admin at https://ismatimes.com/admin **right
+away**: whoever opens that page first becomes admin.
+
+## 5. Bring the old stories over
+
+```sh
+cd ~/ismatimes/deploy
+docker compose exec web node_modules/.bin/payload old-site --all --dry-run
+docker compose exec web node_modules/.bin/payload old-site --all
+```
+
+This takes about two hours the first time. It only reads the old site and can be repeated safely; on
+the last day it fetches only what is new.
+
+If you approved names, sections or topics in the three lists, copy the lists to the server and run:
+
+```sh
+docker compose cp ../import-reports/. web:/app/import-reports/
+docker compose exec web node_modules/.bin/payload approved-lists          # only shows what would change
+docker compose exec web node_modules/.bin/payload approved-lists --go     # saves it
+```
+
+Then compare all old addresses with the new website:
+
+```sh
+docker compose exec web node_modules/.bin/payload compare-sites --site http://127.0.0.1:3400
+docker compose cp web:/app/import-reports/compare-sites.csv .
+```
+
+Every row with text in the last column, `check_this`, needs a look.
+
+## 6. Check before the switch
+
+- [ ] Home, a section, a story, search, /en/, /contact-us/ on a phone
+- [ ] A test story: write, send for review, publish, correct, remove
+- [ ] A message through the contact form arrives in the newsroom
+- [ ] The policy pages are filled in and published (they are drafts until then)
+- [ ] `./restore.sh test` says RESTORE TEST OK
+- [ ] The website reads its own old addresses: see the report from step 5
+
+## 7. The switch
+
+First stop writing on the old site and run the import from step 5 one last time. It must be **before**
+the switch: afterwards ismatimes.com is the new website and the old one can no longer be read there.
+
+1. Cloudflare → DNS: `A ismatimes.com → SERVER-ADDRESS` and `A www → SERVER-ADDRESS`, both with the
+   **grey** cloud. Copy every mail entry (MX, TXT) exactly.
+2. At the company where you bought the domain, set the two Cloudflare nameservers.
+3. Wait until https://ismatimes.com opens without a warning. Then turn both clouds **orange**.
+4. SSL/TLS → **Full (strict)**. Turn on "Always Use HTTPS".
+5. **Caching → Cache Rules**, in this order:
+   - *Newsroom*: path starts with `/admin`, or starts with `/api/` but not `/api/media/file/`, or is
+     `/healthz`, or starts with `/preview` or `/search` → **Bypass cache**
+   - *Pages*: everything else → **Eligible for cache**, Edge TTL "Use cache-control header if present,
+     bypass cache if not", Browser TTL "Respect origin"
+6. Speed → turn **off** Rocket Loader and Email Obfuscation. They change the pages.
+7. Security → Bots: do not block search engines. If Cloudflare offers to block AI robots, note that
+   this website has its own switch for AI training (Site settings).
+8. Google Search Console: hand in `/sitemap.xml` and `/news-sitemap.xml`.
+9. Remove the line from `/etc/hosts`.
+
+Google Analytics and ads start by themselves now, because the site runs with `APP_ENV=production`.
+Check in Google Analytics → Realtime that one visit counts as one view, not two.
+For readers in Europe, Google asks for a consent message: AdSense → Privacy & messaging.
+
+## 8. If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| A new version is broken | `./rollback.sh` (about a minute, content stays) |
+| Content was destroyed | `./restore.sh live FILE.dump` |
+| The whole move failed | Put the old DNS entries from step 1 back. The old site is still there |
+| The site is slow or down | `docker compose ps`, then `docker compose logs --tail 100 web` |
+
+Keep the old hosting for at least one month after the switch.
+
+## 9. A second lock in front of the newsroom
+
+Cloudflare → Zero Trust → Access → Applications → **Add self-hosted**: domain `ismatimes.com`, path
+`admin`. Rule: Allow, "Emails", and list the newsroom's addresses. Everybody then needs a code from
+their email before they even see the login page. Only `/admin` may be protected, not `/api`: photos and
+the reader forms use it.
+
+## 10. Every day, week and month
+
+- **Every night** at 2:30 the database and all photos are copied. The database is kept 14 days on the
+  server and 60 days in R2; photos exist in R2 and on the server.
+- **Every month** run `./restore.sh test`. A backup nobody has tried is only a hope.
+- **An outside watcher:** create a free check on `https://ismatimes.com/healthz` with a service such as
+  UptimeRobot, with an alarm to your phone. If `ALERT_EMAIL` is set, the website also sends errors by
+  email.
+- **Updates:** `cd ~/ismatimes/deploy && ./update.sh`. It saves a backup, updates, and starts.
+- Look at free space now and then: `df -h`. Old versions go away with `docker image prune -a`.
