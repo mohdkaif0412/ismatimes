@@ -47,8 +47,8 @@ export type Sample = {
   body: (minutesAgo: (minutes: number) => string) => Part[]
 }
 
-/** The owner chooses a video from the paper's own channel. Until then no story carries one. */
-export const SAMPLE_VIDEO: string | null = null
+/** A video from the paper's own channel, with the owner's yes. With null no story carries one. */
+export const SAMPLE_VIDEO: string | null = 'https://www.youtube.com/watch?v=U_xp6Sxruj8'
 
 const FILLER = [
   'यह सिर्फ़ नमूने का पैराग्राफ़ है। इसे इसलिए लिखा गया है कि आप देख सकें कि असली खबर छपने पर पेज कैसा दिखेगा, अक्षर कितने बड़े होंगे और लाइनों के बीच कितनी जगह रहेगी।',

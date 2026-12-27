@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { env } from '@/env'
 import { addSamples, removeSamples } from '@/samples/run'
-import { DESK_STEPS, deskStory, SAMPLES } from '@/samples/stories'
+import { SAMPLE_VIDEO, DESK_STEPS, deskStory, SAMPLES } from '@/samples/stories'
 import { readHome } from '@/site/home'
 import { mostRead } from '@/site/views'
 import { openNewsroom, photoFile, type Newsroom } from './newsroom'
@@ -264,7 +264,14 @@ describe('the sample texts', () => {
       DESK_STEPS.map((step) => deskStory(step).parts),
     ])
     expect(everything).not.toMatch(/\d{7,}|@/)
+    const videos = SAMPLES.filter(({ section }) => section === 'video')
+    expect(videos.length).toBeGreaterThan(2)
+    for (const { body } of videos) {
+      expect(JSON.stringify(body(() => ''))).toContain(SAMPLE_VIDEO)
+    }
     const links = everything.match(/https?:[^"\s]+/g) ?? []
-    expect(links.every((link) => link.startsWith('https://x.com/ismatimes/'))).toBe(true)
+    expect(
+      links.every((link) => link === SAMPLE_VIDEO || link.startsWith('https://x.com/ismatimes/')),
+    ).toBe(true)
   })
 })

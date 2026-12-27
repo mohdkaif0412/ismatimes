@@ -85,7 +85,7 @@ keeps its lines, because nobody can erase it.
 - Running it again gives the same content, no copies. Only the passwords are new.
 - The breaking news line and the "Trending" strip never show sample words on the website, on purpose:
   nobody should ever read an invented line as breaking news. In the panel both have sample entries.
-- To add a YouTube video from your own channel, put its link into `SAMPLE_VIDEO` in
+- The Video stories show a video from the paper's own channel. To use another one, change `SAMPLE_VIDEO` in
   `src/samples/stories.ts` and run the command again.
 - The texts are in `src/samples/texts/`.
 
