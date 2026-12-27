@@ -57,7 +57,8 @@ Scheduled stories are published by the running website, which checks three times
 
 - Editors arrange it in `/admin` under the homepage, menu, footer and breaking news settings.
 - Empty places fill themselves with the newest stories. No story appears twice.
-- A block stays hidden until it has enough stories. Section links in the menu are switched on by hand.
+- A block stays hidden until it has enough stories. A section link in the menu waits too, until
+  its section has three stories. Editors can switch each link off.
 - Two sections next to each other in the list share one row on the page.
 - "Preview before saving" shows the homepage with your choices. Nothing is saved until you press Save.
 

@@ -93,11 +93,11 @@ if (!menu.items?.length) {
     data: {
       items: [
         { label: 'होम', path: '/', visible: true },
-        // Hidden until the section has enough stories. Editors switch them on.
+        // The website shows a link only when its section has three stories, so all can be on.
         ...SECTIONS.filter(([slug, , , inMenu]) => inMenu && idFor(slug)).map(([slug, label]) => ({
           label,
           section: idFor(slug),
-          visible: false,
+          visible: true,
         })),
         { label: 'English', path: '/en/', visible: true },
       ],
