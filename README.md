@@ -90,9 +90,11 @@ All of these are in `/admin`, in the group Income, for admins only.
 ## Search engines and AI
 
 - `docs/seo-guide.md`: one page in Hindi for reporters. `docs/seo-audit.md`: what was checked, with links.
-- **Two switches** in Site settings: AI training, and Google's Gemini. Both are off. Search is not affected.
+- **Two switches** in Site settings: AI training, and Google's Gemini. Training is off, Gemini is on
+  (the owner's decision of 27 December 2026). Search is not affected.
 - A story and its translation are linked once, from either side.
 - A topic can have a main explainer. It stands at the top of the topic page.
+- Google gets each large main photo in 16:9, 4:3 and 1:1. `corepack pnpm photo-shapes` adds these to older photos.
 - `INDEXNOW_KEY` in the live settings tells Bing about new, moved and removed stories.
 - Districts need 3 stories and topics 5 before Google may list them: `src/site/limits.ts`.
 

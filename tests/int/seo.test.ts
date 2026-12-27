@@ -5,7 +5,8 @@ import { env } from '@/env'
 import { announce, isOn, sendDue } from '@/lib/server/indexnow'
 import { pageBody } from '@/seed-pages'
 import { savedState } from '@/import/importer'
-import type { Article } from '@/payload-types'
+import { cutOut, PHOTO_SHAPES } from '@/lib/photo-shapes'
+import type { Article, Media } from '@/payload-types'
 import { readExplainer } from '@/site/lists'
 import { searchStories } from '@/site/search'
 import { readWriters } from '@/site/page-route'
@@ -14,7 +15,7 @@ import { readStory, toStory } from '@/site/story'
 import { readTranslation } from '@/site/translation'
 import type { ArticleContext } from '@/workflow/article-hooks'
 import { fingerprint } from '@/workflow/fingerprint'
-import { bodyText, bodyWithBlock, openNewsroom, type Newsroom } from './newsroom'
+import { bodyText, bodyWithBlock, openNewsroom, photoFile, type Newsroom } from './newsroom'
 
 vi.mock('@/lib/server/indexnow', async (original) => {
   const real = await original<typeof import('@/lib/server/indexnow')>()
@@ -379,5 +380,40 @@ describe('people and places', () => {
     await add('with-title', { jobTitle: 'रिपोर्टर' })
     await add('isma-times-desk', { bio: 'डेस्क' })
     expect((await readWriters(room.payload)).map(({ slug }) => slug)).toEqual(['with-title'])
+  })
+})
+
+describe('photo shapes for Google', () => {
+  const upload = async (width: number, height: number) =>
+    room.payload.create({
+      collection: 'media',
+      data: { alt: 'x', credit: 'x' },
+      file: await photoFile(`${width}.jpg`, width, height),
+    })
+  const shapesOf = async (width: number, height: number, slug: string) => {
+    const { id } = await upload(width, height)
+    await publish(slug, { leadImage: id })
+    const article = (await readStory(room.payload, 'hi', slug))!
+    const data = storyData(toStory(article), article.leadImage as Media)
+    return data.image!.map((url) => /-(\d+x\d+)\.\w+$/.exec(url)![1])
+  }
+
+  it('offers only the shapes the original is large enough for', async () => {
+    expect(await shapesOf(1600, 1300, 'large')).toEqual(['1200x675', '1200x900', '1200x1200'])
+    expect(await shapesOf(1600, 900, 'flat')).toEqual(['1200x675', '1200x900'])
+    expect(await shapesOf(1000, 600, 'small')).not.toContain('1200x675')
+    const { sizes } = await upload(1600, 700)
+    expect([sizes?.wide?.url, sizes?.classic?.url, sizes?.square?.url].map(Boolean)).toEqual([
+      true,
+      false,
+      false,
+    ])
+  })
+
+  it('cuts around the important point, and never outside the photo', () => {
+    const photo = { width: 2400, height: 1200 }
+    const [, , square] = PHOTO_SHAPES
+    const left = (x: number) => cutOut(photo, square, { x, y: 50 }).extract.left
+    expect([left(0), left(50), left(100)]).toEqual([0, 600, 1200])
   })
 })

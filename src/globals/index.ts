@@ -352,7 +352,8 @@ export const SiteSettings: GlobalConfig = {
       name: 'allowGemini',
       type: 'checkbox',
       label: 'Google के Gemini को हमारी खबरें इस्तेमाल करने दें',
-      defaultValue: false,
+      // The owner said yes on 27 December 2026.
+      defaultValue: true,
       admin: {
         description:
           'चालू करने पर Gemini अपने जवाबों में हमारी खबरें दिखा सकता है, और Google उनसे अपना AI भी सिखा सकता है। दोनों साथ आते हैं। Google Search पर कोई असर नहीं पड़ता।',

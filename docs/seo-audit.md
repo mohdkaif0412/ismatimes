@@ -44,9 +44,9 @@ Titles, descriptions, canonicals, languages, H1 and structured data were present
   [managed robots.txt](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)
 - schema.org: [NewsMediaOrganization](https://schema.org/NewsMediaOrganization), [correction](https://schema.org/correction)
 
-## Photo shapes for Google: a decision
+## Photo shapes for Google
 
-Google recommends each lead photo in 16:9, 4:3 and 1:1. Measured on 40 of our photos: about 115 KB, 142 KB
-and 151 KB each. Among the present lead photos, 449 are large enough for 16:9, 153 for 4:3 and 40 for 1:1.
-That is about 80 MB for old photos, once, and at most 0.4 MB for each new large photo. Old photos would be
-handled by a script that runs once, slowly, and can be repeated. Not built until the owner says yes.
+Google recommends each lead photo in 16:9, 4:3 and 1:1. The owner said yes on 27 December 2026. New photos
+get the shapes they are large enough for, at most about 0.4 MB each. Older photos got them once with
+`corepack pnpm photo-shapes`, which only adds files. The live site needs no extra step: its import runs
+after this change.

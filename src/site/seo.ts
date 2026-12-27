@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { env } from '../env'
+import { isLargeEnough, PHOTO_SHAPES } from '../lib/photo-shapes'
 import type { Media } from '../payload-types'
 import { ADSENSE_CLIENT } from './ads'
 import { LEAST_FOR_GOOGLE } from './limits'
@@ -73,7 +74,12 @@ export function storyData(story: Story, image: Media | null) {
   const { card, updates } = story
   const url = absolute(card.href)
   const changed = story.updatedAt ?? card.time
-  const pictures = [image?.sizes?.social, image?.sizes?.webp1200].flatMap((size) =>
+  // All three shapes when the photo is large enough, otherwise what there is.
+  const shapes = PHOTO_SHAPES.filter((shape) => image && isLargeEnough(image, shape))
+    .map(({ name }) => image?.sizes?.[name])
+    .filter((size) => size?.url)
+  const others = [image?.sizes?.social, image?.sizes?.webp1200]
+  const pictures = (shapes.length ? shapes : others).flatMap((size) =>
     size?.url ? [absolute(size.url)] : [],
   )
   return {
