@@ -45,4 +45,16 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withPayload(nextConfig, { devBundleServerPackages: false })
+const config = withPayload(nextConfig, { devBundleServerPackages: false })
+
+export default {
+  ...config,
+  // Payload sends Critical-CH with every page. On a first visit Chrome then asks for the page twice,
+  // which costs readers on slow phones half a second. Only the panel uses that header.
+  headers: async () =>
+    ((await config.headers?.()) ?? []).map((rule) =>
+      rule.headers.some(({ key }) => key === 'Critical-CH')
+        ? { ...rule, source: '/admin/:path*' }
+        : rule,
+    ),
+} satisfies NextConfig

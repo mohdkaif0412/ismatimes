@@ -1437,6 +1437,47 @@ a.it-tile:hover {
   .it-recent .stage {
     justify-self: start;
   }
+  .it-recent li > :first-child {
+    align-self: start;
+    grid-row: 1 / span 3;
+  }
+  .it-recent :is(.stage, small) {
+    grid-column: 2;
+  }
+  /* The account button must stay on the screen, so the path before the page name goes. */
+  .app-header__step-nav-wrapper {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .app-header .step-nav > :not(.step-nav__home, :last-child) {
+    display: none;
+  }
+  .app-header__gradient-placeholder {
+    display: none;
+  }
+  .app-header__actions-wrapper {
+    flex-shrink: 0;
+    margin-right: 10px;
+  }
+  /* Long lines of facts and tabs scroll in their own row, never the page. */
+  .doc-controls__content,
+  .doc-controls__meta {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .doc-controls__meta {
+    flex-wrap: wrap;
+    height: auto;
+    white-space: normal;
+  }
+  .tabs-field__tabs-wrap {
+    overflow-x: auto;
+  }
+  .collection-list__list-selection-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
   .collection-list--articles .table {
     border: 0;
     margin: 0;

@@ -1,10 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { chooseAds } from '@/site/ads'
-import { findRedirect, readMore, readStory, tableRows, toStory } from '@/site/story'
+import { breakBefore, findRedirect, readMore, readStory, tableRows, toStory } from '@/site/story'
 import { chooseSupport } from '@/site/support'
 
 import { bodyText, bodyWithBlock, openNewsroom, type Newsroom } from './newsroom'
+
+it('puts nothing between a heading and its words', () => {
+  const body = (types: string) =>
+    [...types].map((sign) => ({ type: sign === 'h' ? 'heading' : 'paragraph', version: 1 }))
+  expect(breakBefore(body('pppppp'), 4)).toBe(4)
+  expect(breakBefore(body('ppphpp'), 4)).toBe(3)
+  expect(breakBefore(body('pphhpp'), 4)).toBe(2)
+  expect(breakBefore(body('pp'), 4)).toBe(2)
+})
 
 let room: Newsroom
 const publish = async (slug: string, extra: object = {}) => {

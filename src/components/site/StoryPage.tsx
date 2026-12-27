@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { districtPath, homePath } from '@/lib/paths'
 import { clock, fullTime, storyTime } from '@/lib/time'
 import type { Card } from '@/site/cards'
-import type { LiveUpdate, Story } from '@/site/story'
+import { breakBefore, type LiveUpdate, type Story } from '@/site/story'
 import { TEXT, type Language } from '@/site/text'
 import { Ad } from './Ad'
 import { AlsoRead } from './AlsoRead'
@@ -41,7 +41,8 @@ export function StoryPage({
   const t = TEXT[language]
   // A paid story carries no other ads, so nobody confuses the two.
   const hasAds = card.label !== 'sponsored'
-  const cut = hasAds && body.length >= PARTS_NEEDED_FOR_AD ? PARTS_BEFORE_AD : body.length
+  const cut =
+    hasAds && body.length >= PARTS_NEEDED_FOR_AD ? breakBefore(body, PARTS_BEFORE_AD) : body.length
   const isLive = card.label === 'live'
   // An editor may already have put a link into the text. Then we add no second one.
   const hasOwnLink = body.some(
@@ -49,6 +50,7 @@ export function StoryPage({
       node.type === 'block' && (node.fields as { blockType?: string }).blockType === 'relatedStory',
   )
   const needsLink = hasAds && !hasOwnLink && body.length >= PARTS_NEEDED_FOR_LINK
+  const linkAt = breakBefore(body, PARTS_BEFORE_LINK)
   const [inside, others] = needsLink ? [related[0], related.slice(1)] : [undefined, related]
   const below = others.slice(0, 4)
   const more = others.slice(4).filter((item) => item.section?.slug === card.section?.slug)
@@ -68,9 +70,9 @@ export function StoryPage({
             )}
             {inside ? (
               <>
-                <StoryBody nodes={body.slice(cut, PARTS_BEFORE_LINK)} language={language} />
+                <StoryBody nodes={body.slice(cut, linkAt)} language={language} />
                 <AlsoRead card={inside} language={language} />
-                <StoryBody nodes={body.slice(PARTS_BEFORE_LINK)} language={language} />
+                <StoryBody nodes={body.slice(linkAt)} language={language} />
               </>
             ) : (
               <StoryBody nodes={body.slice(cut)} language={language} />
@@ -100,7 +102,7 @@ export function StoryPage({
 
       {hasAds && <Ad place="article_end" language={language} className="mt-12" />}
       {below.length > 0 && (
-        <section className="wrap mt-9 lg:mt-14">
+        <section className="wrap mt-9 lg:mt-14 print:hidden">
           <BlockTitle title={t.related} language={language} />
           <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
             {below.map((item) => (
@@ -112,7 +114,7 @@ export function StoryPage({
         </section>
       )}
       {more.length > 0 && card.section && (
-        <section className="wrap mt-9 lg:mt-14">
+        <section className="wrap mt-9 lg:mt-14 print:hidden">
           <BlockTitle
             title={t.moreFrom(card.section.name)}
             href={card.section.href}
@@ -334,7 +336,7 @@ function Updates({ updates, language }: { updates: LiveUpdate[]; language: Langu
           <ul className="mt-2 list-disc pl-5">
             {key.map((update) => (
               <li key={update.id}>
-                <a href={`#${update.id}`} className="headline-link inline-block py-1">
+                <a href={`#${update.id}`} className="headline-link inline-block py-1 align-top">
                   {update.title}
                 </a>
               </li>

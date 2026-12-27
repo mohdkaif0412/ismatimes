@@ -2,6 +2,9 @@ import type { FormResult } from '../lib/server/form'
 
 export type Language = 'hi' | 'en'
 
+/** 1,025 and 1,02,500, the way numbers are written in India. */
+const number = (value: number) => value.toLocaleString('en-IN')
+
 const hi = {
   siteTitle: 'ISMA TIMES: ताज़ा हिंदी खबरें',
   siteText:
@@ -70,7 +73,7 @@ const hi = {
   older: 'पुरानी खबरें',
   topic: 'विषय',
   beat: 'किन विषयों पर लिखते हैं',
-  storyCount: (count: number) => `${count} खबरें`,
+  storyCount: (count: number) => `${number(count)} खबरें`,
   listTitle: {
     category: (name: string) => `${name} की ताज़ा खबरें`,
     tag: (name: string) => `${name}: सभी खबरें`,
@@ -83,7 +86,7 @@ const hi = {
   },
   mostRead: 'सबसे ज़्यादा पढ़ी गई',
   draftPage: 'ड्राफ़्ट: यह पेज अभी असली वेबसाइट पर नहीं दिखेगा। [NEEDS INPUT] वाली जगहें भरकर /admin में छापें।',
-  searchFound: (text: string, count: number) => `"${text}" के लिए ${count} खबरें`,
+  searchFound: (text: string, count: number) => `"${text}" के लिए ${number(count)} खबरें`,
   searchNothing: (text: string) => `"${text}" के लिए कोई खबर नहीं मिली`,
   searchGuess: (text: string) => `"${text}" नहीं मिला। मिलती-जुलती खबरें:`,
   searchHelp: 'कम शब्द लिखकर देखें, या सेक्शन और समय की शर्त हटा दें।',
@@ -183,7 +186,6 @@ const hi = {
   mistakeText: 'किसी खबर में गलती दिखी? हम जाँचकर सुधारेंगे।',
   adText: 'वेबसाइट पर विज्ञापन देने के लिए लिखें।',
   usefulLinks: 'यहाँ से आगे बढ़ें',
-  loading: 'खुल रहा है',
   cookies: 'यह वेबसाइट Google की गिनती और विज्ञापनों के लिए कुकी इस्तेमाल करती है।',
   cookiesOk: 'ठीक है',
   cookiesMore: 'और जानें',
@@ -266,7 +268,7 @@ const en: typeof hi = {
   older: 'Older stories',
   topic: 'Topic',
   beat: 'Writes about',
-  storyCount: (count) => (count === 1 ? '1 story' : `${count} stories`),
+  storyCount: (count) => (count === 1 ? '1 story' : `${number(count)} stories`),
   listTitle: {
     category: (name) => `${name}: latest news`,
     tag: (name) => `${name}: all stories`,
@@ -279,7 +281,7 @@ const en: typeof hi = {
   },
   mostRead: 'Most read',
   draftPage: 'Draft: this page is not on the live site yet.',
-  searchFound: (text, count) => `${count} stories for "${text}"`,
+  searchFound: (text, count) => `${number(count)} stories for "${text}"`,
   searchNothing: (text) => `No stories found for "${text}"`,
   searchGuess: (text) => `Nothing found for "${text}". Similar stories:`,
   searchHelp: 'Try fewer words, or remove the section and time.',
@@ -388,7 +390,6 @@ const en: typeof hi = {
   mistakeText: 'Found a mistake in a story? We will check and correct it.',
   adText: 'Write to us about advertising on this website.',
   usefulLinks: 'Go on from here',
-  loading: 'Loading',
   cookies: 'This website uses cookies for Google Analytics and ads.',
   cookiesOk: 'OK',
   cookiesMore: 'Learn more',

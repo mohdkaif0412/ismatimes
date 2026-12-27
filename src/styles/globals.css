@@ -194,3 +194,30 @@ body:has(main [data-band]) footer {
   border-top: 1px solid var(--line);
   margin-top: 0;
 }
+
+/* On paper: the story, without what only works on a screen. */
+@media print {
+  nav,
+  aside,
+  button,
+  header a[href^='/search/'],
+  a[href='#content'] {
+    display: none !important;
+  }
+  figure,
+  tr,
+  li,
+  blockquote {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  /* Printers leave out dark backgrounds, and white letters with them. */
+  thead,
+  thead * {
+    color: #000 !important;
+  }
+}

@@ -100,6 +100,14 @@ test('search works from the header, in Roman letters', async ({ page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
 })
 
+test('search shows its results without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto(`${origin}/search/?q=ground+report`)
+  await expect(page.getByRole('link', { name: /ग्राउंड रिपोर्ट में फ़ोटो/ }).first()).toBeVisible()
+  await context.close()
+})
+
 test('a reader can write to the newsroom, and the editor sees it', async ({ page, browser }) => {
   await page.goto('/contact-us/')
   const form = page.locator('#form')
@@ -167,6 +175,9 @@ test('pages carry the protection headers and no Google code off the live site', 
   expect(sent['x-powered-by']).toBeUndefined()
   expect(await response.text()).not.toContain('googletagmanager')
   expect((await request.get('/admin')).headers()['x-robots-tag']).toBe('noindex')
+  // With this header Chrome asks for every page twice on a first visit. Only the panel needs it.
+  expect((await request.get('/')).headers()).not.toHaveProperty('critical-ch')
+  expect((await request.get('/admin/login')).headers()).toHaveProperty('critical-ch')
 })
 
 test('a new story appears in its lists, and a removed one leaves them at once', async ({

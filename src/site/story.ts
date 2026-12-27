@@ -56,6 +56,13 @@ export function toShot(
   return { picture, caption: caption || media.caption || '', credit: media.credit ?? '' }
 }
 
+/** Where something may stand between the parts of a text: never between a heading and its words. */
+export function breakBefore(body: BodyNode[], count: number): number {
+  let place = Math.min(count, body.length)
+  while (place > 0 && place < body.length && body[place - 1].type === 'heading') place -= 1
+  return place
+}
+
 /** Cells come from Excel (tabs between them) or are typed with | between them. */
 export function tableRows(text: string): string[][] {
   const lines = text.split('\n').filter((line) => line.trim())
@@ -127,6 +134,9 @@ export function toStory(
   const isHindi = language === 'hi'
   const name = (item: { name: string; nameEnglish?: string | null }) =>
     isHindi ? item.name : item.nameEnglish || item.name
+  // A profile exists in one language only. An English page leaves out what is written in Hindi.
+  const readable = (words?: string | null) =>
+    words && (isHindi || !/\p{Script=Devanagari}/u.test(words)) ? words : ''
   const nodes = article.body?.root.children ?? []
   const updates = liveUpdates(article)
     .map((fields, index) => ({
@@ -152,8 +162,8 @@ export function toStory(
     authors: (article.authors ?? []).filter(isDoc).map((author) => ({
       name: name(author),
       href: authorPath(author.slug),
-      jobTitle: author.jobTitle ?? '',
-      bio: author.bio ?? '',
+      jobTitle: readable(author.jobTitle),
+      bio: readable(author.bio),
       photo: toPicture(author.photo),
     })),
     sources: (article.sources ?? []).map((source) => ({

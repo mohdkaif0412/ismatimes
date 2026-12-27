@@ -93,6 +93,10 @@ it('running again changes nothing and makes no copies', async () => {
     'unchanged',
   ])
   expect([await count('articles'), await count('media'), downloads]).toEqual(before)
+
+  // The dry run must say the same, or the owner fears changes that will not happen.
+  const [dry] = await run([post(1)], { dryRun: true })
+  expect(dry.outcome).toBe('unchanged')
 })
 
 it('takes over a change on the old site, until somebody edits the story here', async () => {
