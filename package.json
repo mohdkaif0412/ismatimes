@@ -1,0 +1,58 @@
+{
+  "name": "ismatimes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ISMA TIMES news website and newsroom",
+  "type": "module",
+  "packageManager": "pnpm@11.29.1",
+  "scripts": {
+    "dev": "next dev -H localhost -p 3400",
+    "build": "next build",
+    "start": "next start -H localhost -p 3400",
+    "payload": "payload",
+    "migrate": "payload migrate",
+    "generate": "payload generate:types && payload generate:importmap",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "./scripts/check.sh"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/richtext-lexical": "3.97.0",
+    "@payloadcms/ui": "3.97.0",
+    "graphql": "^16.8.1",
+    "next": "16.5.3",
+    "payload": "3.97.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "prettier": "^3.4.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.7.3",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": "^24.22.3",
+    "pnpm": "^11"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.24.0",
+      "onFail": "download"
+    }
+  }
+}

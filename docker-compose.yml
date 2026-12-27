@@ -1,0 +1,22 @@
+# Local database only. Port 5440, reachable only from this computer.
+name: ismatimes
+services:
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ismatimes
+      POSTGRES_DB: ismatimes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:5440:5432'
+    volumes:
+      - db:/var/lib/postgresql
+      - ./docker/create-test-databases.sql:/docker-entrypoint-initdb.d/10-test-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U ismatimes -d ismatimes']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db:

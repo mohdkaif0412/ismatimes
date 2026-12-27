@@ -1,0 +1,7 @@
+# Refuse versions that do not officially work together (Payload's docs ask for this).
+strictPeerDependencies: true
+# Only these packages may run install scripts.
+allowBuilds:
+  sharp: true
+  esbuild: true
+  unrs-resolver: true
