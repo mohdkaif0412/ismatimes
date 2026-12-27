@@ -32,7 +32,7 @@ export function BreakingBar({ breaking, language }: { breaking: Breaking; langua
               <Link
                 href={breaking.href}
                 prefetch={false}
-                className="headline-link line-clamp-2 py-0.5 focus-visible:-outline-offset-2"
+                className="headline-link clamp-2 focus-visible:-outline-offset-2"
               >
                 {breaking.text}
               </Link>

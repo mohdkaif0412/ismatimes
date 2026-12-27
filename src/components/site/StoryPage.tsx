@@ -288,16 +288,16 @@ function Share({ story, url }: { story: Story; url: string }) {
     { name: 'X', href: links.x, Icon: X },
   ]
   return (
-    <div className="border-line mt-5 flex flex-wrap items-center justify-between gap-3 border-y py-3 print:hidden">
+    <div className="border-line mt-5 flex flex-wrap items-center justify-between gap-2 border-y py-3 print:hidden">
       <ul aria-label={t.share} className="flex flex-wrap gap-2">
         <li>
           <a
             href={links.whatsapp}
             rel="noopener"
             target="_blank"
-            className="strong text-ui rounded-card flex min-h-11 items-center gap-2 bg-[#0b7a3e] px-4 text-white hover:opacity-90"
+            className="strong text-ui rounded-card flex min-h-11 items-center gap-2 bg-[#0b7a3e] px-3 text-white md:px-4 hover:opacity-90"
           >
-            <WhatsApp className="size-5" /> WhatsApp
+            <WhatsApp className="size-5" /> <span className="max-md:sr-only">WhatsApp</span>
           </a>
         </li>
         {others.map(({ name, href, Icon }) => (

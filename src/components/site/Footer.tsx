@@ -133,7 +133,7 @@ function Links({ title, links, wide }: { title: string; links: NavLink[]; wide?:
         </summary>
         <ul className={`max-md:pb-3 ${wide ? 'columns-2 gap-x-6' : ''}`}>
           {links.map(({ label, href }) => (
-            <li key={href}>
+            <li key={href} className="break-inside-avoid">
               <Link
                 href={href}
                 prefetch={false}
