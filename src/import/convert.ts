@@ -335,11 +335,17 @@ export function convertBody(
         if ((made.children as Out[]).length) out.push(made)
         out.push(...late)
       } else if (tagName === 'figure') figure(node)
-      else if (tagName === 'blockquote' && !childNodes.some((c) => isElement(c) && /^h\d$/.test(c.tagName))) {
+      else if (
+        tagName === 'blockquote' &&
+        !childNodes.some((c) => isElement(c) && /^h\d$/.test(c.tagName))
+      ) {
         const cite = find(childNodes, 'cite')
         const speaker = cite ? tidy(textOf(cite.childNodes)).trim() : ''
         const lines = textOf(childNodes.filter((child) => child !== cite)).split('\n')
-        const text = lines.map((line) => tidy(line).trim()).filter(Boolean).join('\n')
+        const text = lines
+          .map((line) => tidy(line).trim())
+          .filter(Boolean)
+          .join('\n')
         if (text) out.push(block('quote', { text, ...(speaker && { speaker }) }))
       } else blocks(childNodes)
     }
@@ -370,7 +376,11 @@ export function bodyText(body: Article['body']): string {
     const inside = ((node.children as Out[]) ?? []).map(read).join('')
     return /^(paragraph|heading|listitem)$/.test(node.type) ? `${inside}\n` : inside
   }
-  return body ? read(body.root as unknown as Out).replace(/\n{2,}/g, '\n').trim() : ''
+  return body
+    ? read(body.root as unknown as Out)
+        .replace(/\n{2,}/g, '\n')
+        .trim()
+    : ''
 }
 
 export const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length

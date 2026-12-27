@@ -2,7 +2,10 @@
 export const BIHAR_DISTRICT_NAMES: [slug: string, names: string][] = [
   ['aurangabad', 'औरंगाबाद|Aurangabad'],
   // "गया" alone also means "went", so it needs a sign that it is the city.
-  ['gaya', 'गया(?=\\s*(?:[:(–-]|जी|ज़िला|जिला|जिले|ज़िले|शहर|जंक्शन|कॉलेज))|^गया(?=\\s+(?:में|के|की|से)\\s)|गयाजी|बोधगया|Gaya|Bodh Gaya'],
+  [
+    'gaya',
+    'गया(?=\\s*(?:[:(–-]|जी|ज़िला|जिला|जिले|ज़िले|शहर|जंक्शन|कॉलेज))|^गया(?=\\s+(?:में|के|की|से)\\s)|गयाजी|बोधगया|Gaya|Bodh Gaya',
+  ],
   ['patna', 'पटना|Patna'],
   ['arwal', 'अरवल|Arwal'],
   ['jehanabad', 'जहानाबाद|Jehanabad'],

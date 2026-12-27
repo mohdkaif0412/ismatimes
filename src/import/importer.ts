@@ -50,7 +50,9 @@ function stable(value: unknown): unknown {
   return value
 }
 const hash = (value: unknown) =>
-  createHash('sha256').update(JSON.stringify(stable(value))).digest('hex')
+  createHash('sha256')
+    .update(JSON.stringify(stable(value)))
+    .digest('hex')
 
 /** Everything a person could have changed here after the import. */
 const savedState = (story: Article) =>
@@ -187,7 +189,8 @@ export async function importStories(
     const before = knownId
       ? await payload.findByID({ collection: 'articles', id: knownId, draft: true, depth: 0 })
       : null
-    if (before?.slug) line.newAddress = articlePath({ slug: before.slug, language: before.language })
+    if (before?.slug)
+      line.newAddress = articlePath({ slug: before.slug, language: before.language })
     if (before && known && savedState(before) !== known.savedHash) {
       line.outcome = 'edited_here'
       line.newWords = wordCount(bodyText(before.body))
@@ -251,7 +254,13 @@ export async function importStories(
     try {
       const values = { ...data, _status: 'published' as const }
       const { id } = before
-        ? await payload.update({ collection: 'articles', id: before.id, data: values, req, context })
+        ? await payload.update({
+            collection: 'articles',
+            id: before.id,
+            data: values,
+            req,
+            context,
+          })
         : await payload.create({ collection: 'articles', data: values, req, context })
       const story = await payload.findByID({ collection: 'articles', id, depth: 0, req })
       const address = articlePath({ slug: story.slug!, language: story.language })

@@ -19,7 +19,8 @@ const FOLDER = path.resolve('import-reports')
 
 /** Twenty stories chosen to cover every kind of old story: see the README. */
 const FIRST_20 = [
-  8901, 8578, 8547, 7818, 7254, 6951, 5577, 4849, 4735, 2008, 4513, 1544, 1019, 956, 737, 483, 1308, 224, 4017, 726,
+  8901, 8578, 8547, 7818, 7254, 6951, 5577, 4849, 4735, 2008, 4513, 1544, 1019, 956, 737, 483, 1308,
+  224, 4017, 726,
 ]
 
 const HELP = `
@@ -63,7 +64,8 @@ export async function script(config: SanitizedConfig) {
     posts = ids ? saved.filter((post) => ids.includes(post.id)) : saved.slice(0, limit)
   } else posts = ids ? await readPosts(ids) : await readNewestPosts(limit)
   for (const id of ids ?? []) {
-    if (!posts.some((post) => post.id === id)) console.log(`Story ${id} was not found on the old site`)
+    if (!posts.some((post) => post.id === id))
+      console.log(`Story ${id} was not found on the old site`)
   }
 
   await mkdir(FOLDER, { recursive: true })
@@ -93,7 +95,17 @@ export async function script(config: SanitizedConfig) {
   await writeFile(
     report,
     toCsv(
-      ['old_id', 'result', 'headline', 'old_address', 'new_address', 'words_old', 'words_new', 'photos', 'notes'],
+      [
+        'old_id',
+        'result',
+        'headline',
+        'old_address',
+        'new_address',
+        'words_old',
+        'words_new',
+        'photos',
+        'notes',
+      ],
       lines.map((line) => [
         line.oldId, line.outcome, line.headline, line.oldAddress, line.newAddress,
         line.oldWords, line.newWords, line.photos, line.notes.join('; '),

@@ -18,3 +18,58 @@ const shortFormat = new Intl.DateTimeFormat('hi-IN', {
 
 export const shortTime = (value: string | null | undefined) =>
   value ? shortFormat.format(new Date(value)) : ''
+
+const parts = new Intl.DateTimeFormat('en-GB', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: IST,
+})
+const longDate = {
+  hi: new Intl.DateTimeFormat('hi-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: IST,
+  }),
+  en: new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: IST,
+  }),
+}
+const dayMonth = {
+  hi: new Intl.DateTimeFormat('hi-IN', { day: 'numeric', month: 'long', timeZone: IST }),
+  en: new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: IST }),
+}
+const dayMonthYear = {
+  hi: new Intl.DateTimeFormat('hi-IN', { dateStyle: 'long', timeZone: IST }),
+  en: new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: IST }),
+}
+
+/** रविवार, 27 दिसंबर 2026 */
+export const fullDate = (date: Date, language: 'hi' | 'en') => longDate[language].format(date)
+
+/** "दोपहर 2:15" or "2:15 pm" */
+export function clock(value: string, language: 'hi' | 'en'): string {
+  const [hourText, minute] = parts.format(new Date(value)).split(':')
+  const hour = Number(hourText)
+  const twelve = `${hour % 12 || 12}:${minute}`
+  if (language === 'en') return `${twelve} ${hour < 12 ? 'am' : 'pm'}`
+  const part =
+    hour < 4 ? 'रात' : hour < 12 ? 'सुबह' : hour < 16 ? 'दोपहर' : hour < 20 ? 'शाम' : 'रात'
+  return `${part} ${twelve}`
+}
+
+/** Today: only the time. This year: day and month. Older: the year too. */
+export function storyTime(value: string, language: 'hi' | 'en', now = new Date()): string {
+  if (startOfDayInIndia(new Date(value)).getTime() === startOfDayInIndia(now).getTime()) {
+    return clock(value, language)
+  }
+  const year = (date: Date) => new Date(date.getTime() + IST_OFFSET).getUTCFullYear()
+  const format = year(new Date(value)) === year(now) ? dayMonth : dayMonthYear
+  return format[language].format(new Date(value))
+}

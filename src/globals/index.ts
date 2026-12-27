@@ -3,6 +3,7 @@ import { ValidationError, type Field, type GlobalConfig } from 'payload'
 import { allow, anyone, hiddenBelow } from '../access/roles'
 import { auditGlobal } from '../lib/audit-hooks'
 import { idOf, idsOf } from '../lib/relation'
+import { refreshAfterGlobal } from '../site/refresh'
 
 const editors = { read: anyone, update: allow('editor') }
 const admins = { read: anyone, update: allow('admin') }
@@ -79,7 +80,7 @@ export const Homepage: GlobalConfig = {
         return data
       },
     ],
-    afterChange: [auditGlobal],
+    afterChange: [auditGlobal, refreshAfterGlobal],
   },
   fields: [
     {
@@ -147,7 +148,7 @@ export const BreakingNews: GlobalConfig = {
   label: 'ब्रेकिंग न्यूज़',
   admin: { group: 'वेबसाइट', hidden: hiddenBelow('editor') },
   access: editors,
-  hooks: { afterChange: [auditGlobal] },
+  hooks: { afterChange: [auditGlobal, refreshAfterGlobal] },
   fields: [
     { name: 'enabled', type: 'checkbox', label: 'पट्टी दिखाएँ', defaultValue: false },
     {
@@ -183,7 +184,7 @@ export const Menu: GlobalConfig = {
   label: 'मेन्यू',
   admin: { group: 'वेबसाइट', hidden: hiddenBelow('editor') },
   access: editors,
-  hooks: { afterChange: [auditGlobal] },
+  hooks: { afterChange: [auditGlobal, refreshAfterGlobal] },
   fields: [
     {
       name: 'items',
@@ -226,7 +227,7 @@ export const Footer: GlobalConfig = {
   label: 'फ़ुटर',
   admin: { group: 'वेबसाइट', hidden: hiddenBelow('admin') },
   access: admins,
-  hooks: { afterChange: [auditGlobal] },
+  hooks: { afterChange: [auditGlobal, refreshAfterGlobal] },
   fields: [
     {
       name: 'links',
@@ -248,7 +249,7 @@ export const SiteSettings: GlobalConfig = {
   label: 'साइट सेटिंग',
   admin: { group: 'सेटिंग', hidden: hiddenBelow('admin') },
   access: admins,
-  hooks: { afterChange: [auditGlobal] },
+  hooks: { afterChange: [auditGlobal, refreshAfterGlobal] },
   fields: [
     {
       name: 'tagline',

@@ -1,14 +1,15 @@
 import Link from 'next/link'
 
+import { buttonStyle, Notice } from '@/components/site/Notice'
+import { TEXT } from '@/site/text'
+
 export default function NotFound() {
+  const t = TEXT.hi
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-bold">यह पेज नहीं मिला</h1>
-      <p>
-        <Link className="underline" href="/">
-          होम पेज पर जाएँ
-        </Link>
-      </p>
-    </main>
+    <Notice heading="h1" title={t.missingTitle} text={t.missingText}>
+      <Link href="/" prefetch={false} className={buttonStyle}>
+        {t.goHome}
+      </Link>
+    </Notice>
   )
 }

@@ -16,7 +16,7 @@ const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
   blocks: Object.fromEntries(
     bodyBlocks.map(({ slug, labels }) => [
       slug,
-      () => <p className="my-4 border p-3">[{String(labels?.singular)}]</p>,
+      () => <p className="border-line my-4 border p-3">[{String(labels?.singular)}]</p>,
     ]),
   ),
 })
@@ -40,13 +40,13 @@ export default async function Preview({ params }: { params: Promise<{ id: string
   if (!story) notFound()
 
   return (
-    <main className="mx-auto max-w-[680px] p-6">
+    <main className="mx-auto max-w-story p-6">
       <p className="mb-6 border-y py-2">प्रीव्यू, पाठकों को नहीं दिखता: {STAGE_LABELS[stageOf(story)]}</p>
       <article lang={story.language}>
-        <h1 className="text-3xl leading-snug font-bold">{story.headline || 'बिना हेडलाइन'}</h1>
-        {story.summary && <p className="mt-4 text-lg leading-relaxed">{story.summary}</p>}
+        <h1 className="text-h1">{story.headline || 'बिना हेडलाइन'}</h1>
+        {story.summary && <p className="mt-4">{story.summary}</p>}
         {story.body && (
-          <RichText className="mt-6 space-y-4 text-lg" data={story.body} converters={converters} />
+          <RichText className="mt-6 space-y-4" data={story.body} converters={converters} />
         )}
       </article>
     </main>

@@ -444,6 +444,7 @@ export const Articles: CollectionConfig = {
       label: 'मंज़ूरी का समय',
       admin: { ...dateTime, condition: (data) => Boolean(data?.approvedBy) },
     }),
+    serverField({ name: 'videoId', type: 'text', index: true, admin: { hidden: true } }, true),
     serverField({ name: 'approvedFingerprint', type: 'text', admin: { hidden: true } }),
     serverField({
       name: 'scheduledBy',

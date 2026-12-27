@@ -20,6 +20,12 @@ export default defineConfig({
       use: devices['Desktop Chrome'],
       dependencies: ['first-admin'],
     },
+    {
+      name: 'home',
+      testMatch: 'home.spec.ts',
+      use: devices['Desktop Chrome'],
+      dependencies: ['newsroom'],
+    },
   ],
   webServer: {
     command: 'node_modules/.bin/next start -H localhost -p 3401',

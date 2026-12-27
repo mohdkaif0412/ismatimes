@@ -51,3 +51,13 @@ export function parseEmbed(value: unknown): Embed | null {
   }
   return null
 }
+
+/** The first YouTube video in a story, so that video lists can find it quickly. */
+export function firstVideo(body: { root: { children: unknown[] } } | null | undefined): string | null {
+  for (const node of body?.root.children ?? []) {
+    const fields = (node as { fields?: { blockType?: string; url?: unknown } }).fields
+    const embed = fields?.blockType === 'embed' ? parseEmbed(fields.url) : null
+    if (embed?.platform === 'youtube') return embed.id
+  }
+  return null
+}

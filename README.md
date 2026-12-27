@@ -42,6 +42,13 @@ Every rule is tested in `tests/int/`.
 
 Scheduled stories are published by the running website, which checks three times a minute.
 
+## The homepage
+
+- Editors arrange it in `/admin` under the homepage, menu, footer and breaking news settings.
+- Empty places fill themselves with the newest stories. No story appears twice.
+- A block stays hidden until it has enough stories. Section links in the menu are switched on by hand.
+- All colours, fonts and sizes are in `src/styles/tokens.css`.
+
 ## Copying stories from the old website
 
 It only reads the old site, one request at a time, and can be repeated safely.

@@ -112,7 +112,8 @@ export async function readTags(minimum: number) {
 }
 
 export async function readFileFromOldSite(url: string): Promise<Buffer> {
-  if (!url.startsWith(`${OLD_SITE}/wp-content/uploads/`)) throw new Error(`Not a site photo: ${url}`)
+  if (!url.startsWith(`${OLD_SITE}/wp-content/uploads/`))
+    throw new Error(`Not a site photo: ${url}`)
   const response = await gently(url)
   if (!response.ok) throw new Error(`${url} answered ${response.status}`)
   return Buffer.from(await response.arrayBuffer())

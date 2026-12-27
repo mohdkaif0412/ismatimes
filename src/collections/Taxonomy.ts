@@ -5,6 +5,7 @@ import { slugField } from '../fields/slug'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { districtPath, sectionPath, topicPath } from '../lib/paths'
 import { addRedirect, redirectOnSlugChange } from '../lib/redirects'
+import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 import type { District, Section, Topic } from '../payload-types'
 
 const names: Field[] = [
@@ -63,8 +64,9 @@ export const Sections: CollectionConfig = {
         return doc
       },
       auditChange('sections', 'name'),
+      refreshAfterChange,
     ],
-    afterDelete: [auditDelete('sections', 'name')],
+    afterDelete: [auditDelete('sections', 'name'), refreshAfterDelete],
   },
   fields: [...names, description, slugField('nameEnglish'), order],
 }
@@ -89,8 +91,9 @@ export const Districts: CollectionConfig = {
         return districtPath(section.slug, doc.slug)
       }),
       auditChange('districts', 'name'),
+      refreshAfterChange,
     ],
-    afterDelete: [auditDelete('districts', 'name')],
+    afterDelete: [auditDelete('districts', 'name'), refreshAfterDelete],
   },
   fields: [
     ...names,
@@ -122,8 +125,9 @@ export const Topics: CollectionConfig = {
     afterChange: [
       redirectOnSlugChange<Topic>((doc) => (doc?.slug ? topicPath(doc.slug) : null)),
       auditChange('topics', 'name'),
+      refreshAfterChange,
     ],
-    afterDelete: [auditDelete('topics', 'name')],
+    afterDelete: [auditDelete('topics', 'name'), refreshAfterDelete],
   },
   fields: [
     names[0],

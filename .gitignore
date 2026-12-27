@@ -19,3 +19,6 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
+
+# Pictures of the design, for looking at only
+/previews/

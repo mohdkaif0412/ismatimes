@@ -5,6 +5,7 @@ import { env } from '../env'
 import { auditDelete } from '../lib/audit-hooks'
 import { idOf } from '../lib/relation'
 import { checkPdf, checkPhoto } from '../lib/upload-safety'
+import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 
 const widths = [480, 800, 1200] as const
 const size = (width: number, format: 'avif' | 'webp', quality: number): ImageSize => ({
@@ -38,7 +39,9 @@ const readPhotos: Access = ({ req, isReadingStaticFile, data }) => {
   if (isReadingStaticFile) {
     const filename = (data as { filename?: string })?.filename
     return {
-      or: IMAGE_SIZES.map(({ name }): Where => ({ [`sizes.${name}.filename`]: { equals: filename } })),
+      or: IMAGE_SIZES.map(({ name }): Where => ({
+        [`sizes.${name}.filename`]: { equals: filename },
+      })),
     }
   }
   return req.payloadAPI === 'local'
@@ -85,7 +88,11 @@ const uploadedBy = {
   relationTo: 'users',
   label: 'किसने अपलोड किया',
   index: true,
-  access: { read: ({ req }) => roleOf(req.user) !== null, create: () => false, update: () => false },
+  access: {
+    read: ({ req }) => roleOf(req.user) !== null,
+    create: () => false,
+    update: () => false,
+  },
   admin: { readOnly: true, position: 'sidebar', allowCreate: false, allowEdit: false },
   hooks: {
     beforeChange: [
@@ -110,7 +117,11 @@ export const Media: CollectionConfig = {
     update: updateFiles('media'),
     delete: allow('editor'),
   },
-  hooks: { beforeOperation: [checkPhoto], afterDelete: [auditDelete('media', 'alt')] },
+  hooks: {
+    beforeOperation: [checkPhoto],
+    afterChange: [refreshAfterChange],
+    afterDelete: [auditDelete('media', 'alt'), refreshAfterDelete],
+  },
   upload: {
     staticDir: `${env.UPLOAD_DIR}/media`,
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],

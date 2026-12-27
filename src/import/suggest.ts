@@ -34,7 +34,12 @@ export function suggestReporters(posts: OldPost[]) {
     for (const name of byline.names) {
       const key = nameKey(name)
       if (key === 'desk' || !key) continue
-      const person: Person = people.get(key) ?? { spellings: new Map<string, number>(), stories: 0, sender: 0, links: [] as string[] }
+      const person: Person = people.get(key) ?? {
+        spellings: new Map<string, number>(),
+        stories: 0,
+        sender: 0,
+        links: [] as string[],
+      }
       add(person.spellings, name)
       person.stories++
       if (byline.sender) person.sender++
@@ -77,7 +82,18 @@ export function suggestSections(posts: OldPost[]) {
     if (facts.section !== 'india') return []
     const place = suggestPlace(facts.headline, plainText(post.content.rendered))
     return place
-      ? [['', post.id, facts.headline, 'india', place.section, place.district ?? '', place.because, post.link]]
+      ? [
+          [
+            '',
+            post.id,
+            facts.headline,
+            'india',
+            place.section,
+            place.district ?? '',
+            place.because,
+            post.link,
+          ],
+        ]
       : []
   })
 }
@@ -105,12 +121,29 @@ export async function writeSuggestions(folder: string, posts: OldPost[], tags: O
   const files = [
     {
       name: 'reporters.csv',
-      header: ['approve', 'name_hindi', 'name_english', 'stories', 'spellings', 'please_check', 'examples'],
+      header: [
+        'approve',
+        'name_hindi',
+        'name_english',
+        'stories',
+        'spellings',
+        'please_check',
+        'examples',
+      ],
       rows: reporters.rows,
     },
     {
       name: 'sections.csv',
-      header: ['approve', 'old_id', 'headline', 'section_now', 'new_section', 'new_district', 'why', 'link'],
+      header: [
+        'approve',
+        'old_id',
+        'headline',
+        'section_now',
+        'new_section',
+        'new_district',
+        'why',
+        'link',
+      ],
       rows: suggestSections(posts),
     },
     {
@@ -121,7 +154,9 @@ export async function writeSuggestions(folder: string, posts: OldPost[], tags: O
   ]
   for (const { name, header, rows } of files) {
     const written = await writeNewCsv(path.join(folder, name), header, rows)
-    console.log(written ? `Wrote ${name}: ${rows.length} rows` : `Kept your ${name}: it already exists`)
+    console.log(
+      written ? `Wrote ${name}: ${rows.length} rows` : `Kept your ${name}: it already exists`,
+    )
   }
   console.log(
     `Of ${posts.length} stories on ${OLD_SITE}: ${reporters.named} name a person, ${reporters.desk} name the desk, ` +

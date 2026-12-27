@@ -1,0 +1,97 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+
+const headers = { Origin: 'http://localhost:3401' }
+
+test('the homepage updates as soon as an editor changes something', async ({ page, browser }) => {
+  const editor = await browser.newContext({ baseURL: headers.Origin })
+  await editor.request.post('/api/users/login', {
+    data: { email: 'editor@example.com', password: 'Correct-Horse-27' },
+    headers,
+  })
+  await page.goto('/')
+  await expect(page.getByText('अभी-अभी की बड़ी खबर')).toHaveCount(0)
+  const save = (data: object) =>
+    editor.request.post('/api/globals/breaking-news', { headers, data })
+  const expiresAt = new Date(Date.now() + 600_000).toISOString()
+  expect((await save({ enabled: true, text: 'अभी-अभी की बड़ी खबर', expiresAt })).status()).toBe(200)
+  await expect(async () => {
+    await page.reload()
+    await expect(page.getByText('अभी-अभी की बड़ी खबर')).toBeVisible({ timeout: 500 })
+    // The story published by the scheduler in the earlier test is here too.
+    await expect(page.getByRole('link', { name: 'अपने आप छपने वाली खबर' }).first()).toBeVisible({
+      timeout: 500,
+    })
+  }).toPass({ timeout: 10_000 })
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const path of ['/', '/en/', '/does-not-exist/']) {
+    test(`${path} has no accessibility faults in ${scheme}`, async ({ browser }) => {
+      const context = await browser.newContext({ baseURL: headers.Origin, colorScheme: scheme })
+      const page = await context.newPage()
+      await page.goto(path)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+        .analyze()
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
+    })
+  }
+}
+
+for (const width of [320, 390, 768, 1440]) {
+  test(`nothing sticks out sideways at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['/', '/en/', '/does-not-exist/']) {
+      await page.goto(path)
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      expect(extra, path).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+test('the phone menu works with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'सीधे खबरों पर जाएँ' })).toBeInViewport()
+  const button = page.getByRole('button', { name: 'मेन्यू' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('dialog', { name: 'मेन्यू' })
+  await expect(menu).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(button).toBeFocused()
+})
+
+test('the chosen theme stays after a reload', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'गहरा या हल्का रंग चुनें' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('the page asks nothing from other websites', async ({ page }) => {
+  const others = new Set<string>()
+  page.on('request', (request) => {
+    const { host, protocol } = new URL(request.url())
+    if (protocol.startsWith('http') && host !== 'localhost:3401') others.add(host)
+  })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  expect([...others]).toEqual([])
+})
+
+test('each language loads only its own fonts early', async ({ request }) => {
+  const early = async (path: string) =>
+    [
+      ...(await (await request.get(path)).text()).matchAll(
+        /<link rel="preload"[^>]*href="([^"]+woff2)"/g,
+      ),
+    ].map((match) => match[1])
+  const [hindi, english] = [await early('/'), await early('/en/')]
+  expect(hindi).toHaveLength(2)
+  expect(english).toHaveLength(2)
+  expect(english.filter((file) => hindi.includes(file))).toEqual([])
+})

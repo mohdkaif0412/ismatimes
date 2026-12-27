@@ -1,21 +1,15 @@
-import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
-import { env } from '@/env'
-import { robots } from '@/lib/robots'
+import { siteMetadata, SiteShell } from '@/components/site/Shell'
+import { hindiFonts } from '@/site/fonts-hi'
 import '@/styles/globals.css'
 
-export const metadata: Metadata = {
-  metadataBase: new URL(env.SITE_URL),
-  title: 'ISMA TIMES',
-  description: 'The Voice of the Oppressed and Deprived',
-  robots,
-}
+export const metadata = siteMetadata('hi')
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="hi">
-      <body>{children}</body>
-    </html>
+    <SiteShell language="hi" fonts={hindiFonts}>
+      {children}
+    </SiteShell>
   )
 }

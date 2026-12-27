@@ -10,7 +10,10 @@ const cleanName = (name: string) =>
     .replace(/\([^)]*\)/g, ' ')
     .replace(/,.*$/, '')
     // "ब्यूरो चीफ: नाम", "औरंगाबाद से नाम", "By नाम", "ITN- Name", "Name-ITN"
-    .replace(/^ब्यूरो (?:चीफ़|चीफ|प्रमुख)\s*:?\s*|^\S+ से (?=\S+ \S)|^By\s+|^ITN\s*[-–]\s*|\s*[-–]\s*ITN\.?$/giu, '')
+    .replace(
+      /^ब्यूरो (?:चीफ़|चीफ|प्रमुख)\s*:?\s*|^\S+ से (?=\S+ \S)|^By\s+|^ITN\s*[-–]\s*|\s*[-–]\s*ITN\.?$/giu,
+      '',
+    )
     .replace(/^[\s\-–—*]+|[\s.*।:\-–—]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -41,7 +44,8 @@ export function findByline(lines: string[], known: ReadonlySet<string> = new Set
   for (const text of edges) {
     const match = text.match(LABELLED)
     // "By 2027 the plan…" or a full sentence is not a name.
-    if (!match || /\d/.test(match[2]) || (/^by$/i.test(match[1]) && !/^\p{Lu}/u.test(match[2]))) continue
+    if (!match || /\d/.test(match[2]) || (/^by$/i.test(match[1]) && !/^\p{Lu}/u.test(match[2])))
+      continue
     const names = split(match[2])
     if (names.length) return { names, text, sender: match[1] === 'प्रेषक' }
   }

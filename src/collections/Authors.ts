@@ -5,6 +5,7 @@ import { slugField } from '../fields/slug'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { authorPath } from '../lib/paths'
 import { redirectOnSlugChange } from '../lib/redirects'
+import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 import type { Author } from '../payload-types'
 
 export const Authors: CollectionConfig = {
@@ -28,8 +29,9 @@ export const Authors: CollectionConfig = {
     afterChange: [
       redirectOnSlugChange<Author>((doc) => (doc?.slug ? authorPath(doc.slug) : null)),
       auditChange('authors', 'name'),
+      refreshAfterChange,
     ],
-    afterDelete: [auditDelete('authors', 'name')],
+    afterDelete: [auditDelete('authors', 'name'), refreshAfterDelete],
   },
   fields: [
     { name: 'name', type: 'text', label: 'नाम (हिन्दी)', required: true, maxLength: 100 },

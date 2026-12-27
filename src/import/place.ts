@@ -20,7 +20,8 @@ export function suggestPlace(headline: string, text: string): Place | null {
     for (const [slug, names] of BIHAR_DISTRICT_NAMES) {
       const found = where.match(word(names))
       if (!found) continue
-      if (inKashmir) return { section: 'jammu-kashmir', district: null, because: 'J&K in the opening' }
+      if (inKashmir)
+        return { section: 'jammu-kashmir', district: null, because: 'J&K in the opening' }
       // These names also exist outside Bihar, so they need the word Bihar nearby.
       if (/aurangabad|east-|west-/.test(slug) && !saysBihar && where !== dateline) continue
       return { section: 'bihar', district: slug, because: `"${found[0]}" in the opening` }

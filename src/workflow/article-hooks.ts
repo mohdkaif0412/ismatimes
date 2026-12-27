@@ -14,10 +14,12 @@ import {
 import { atLeast } from '../access/roles'
 import { audit } from '../lib/audit'
 import { articlePath } from '../lib/paths'
+import { firstVideo } from '../lib/embeds'
 import { addRedirect } from '../lib/redirects'
 import { idOf, idsOf } from '../lib/relation'
 import { cleanSlug, slugFromHeadline, slugProblem } from '../lib/slug'
 import type { Article } from '../payload-types'
+import { refreshSite } from '../site/refresh'
 import { fingerprint } from './fingerprint'
 import { actionProblem, canEditStory, isSensitive, stageOf, type Action } from './rules'
 
@@ -403,6 +405,8 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
     })
   }
 
+  data.videoId = firstVideo(story.body)
+
   // Read req.context again: every database call above may have replaced the object.
   Object.assign(req.context, {
     articleEvents: events,
@@ -431,6 +435,8 @@ export const afterArticleChange: CollectionAfterChangeHook<Article> = async ({ d
     const to = articlePath({ slug: doc.slug, language: doc.language })
     await addRedirect(req, before ? articlePath(before) : null, to, doc.id)
   }
+  // A draft that readers cannot see changes nothing on the website.
+  if (doc._status === 'published' || doc.workflow === 'removed') refreshSite()
   return doc
 }
 

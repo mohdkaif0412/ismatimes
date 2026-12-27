@@ -1,0 +1,177 @@
+import type { Payload, Where } from 'payload'
+
+import { idOf, idsOf } from '../lib/relation'
+import { cardFields, toCard, type Card } from './cards'
+import type { Language } from './text'
+
+export type District = { slug: string; name: string }
+export type HomeBlock =
+  | { kind: 'latest' | 'ground_reports' | 'opinion' | 'videos'; cards: Card[] }
+  | {
+      kind: 'section'
+      section: { slug: string; name: string }
+      districts: District[]
+      cards: Card[]
+    }
+  | { kind: 'sign_up' }
+export type Home = { lead: Card | null; related: Card[]; secondary: Card[]; blocks: HomeBlock[] }
+
+const HOW_MANY = { latest: 9, section: 5, ground_reports: 3, opinion: 4, videos: 4 }
+/** A section with one or two stories looks abandoned, so it waits until there are three. */
+const LEAST = { latest: 1, section: 3, ground_reports: 1, opinion: 2, videos: 1 }
+/** A smaller photo looks blurred as the main one. */
+const LEAD_PHOTO_WIDTH = 1000
+
+/** Opinion has its own block. Press releases and paid stories reach the top only by an editor's choice. */
+const isNews: Where = { label: { not_in: ['press_release', 'sponsored', 'opinion'] } }
+const hasVideo: Where = { and: [{ videoId: { exists: true } }, isNews] }
+const isOpinion: Where = {
+  or: [{ label: { equals: 'opinion' } }, { 'section.slug': { equals: 'opinion' } }],
+}
+
+/**
+ * Puts the homepage together. Editors' choices come first, the newest stories fill the rest.
+ * Every story goes through take(), which never gives out the same story twice.
+ */
+export async function readHome(payload: Payload, language: Language): Promise<Home> {
+  const [settings, { docs: sections }, { docs: districts }] = await Promise.all([
+    payload.findGlobal({ slug: 'homepage', depth: 0, overrideAccess: false }),
+    payload.find({ collection: 'sections', pagination: false, depth: 0, overrideAccess: false }),
+    payload.find({
+      collection: 'districts',
+      pagination: false,
+      depth: 0,
+      sort: 'order',
+      overrideAccess: false,
+    }),
+  ])
+  // Editors arrange the Hindi homepage. The English one uses the same order, filled with the newest.
+  const isHindi = language === 'hi'
+  const blocks = (settings.blocks ?? []).filter((block) => !block.hidden)
+  const picks = (value: unknown) => (isHindi ? idsOf(value) : [])
+
+  // A story chosen for one place must not be used up earlier by an automatic place.
+  const reserved = new Set([
+    ...picks(settings.lead ? [settings.lead] : []),
+    ...picks(settings.leadRelated),
+    ...picks(settings.secondary),
+    ...blocks.flatMap((block) => picks(block.picks)),
+  ])
+  const used = new Set<number>()
+
+  const read = async (where: Where, limit: number) => {
+    const { docs } = await payload.find({
+      collection: 'articles',
+      where: {
+        and: [{ _status: { equals: 'published' } }, { language: { equals: language } }, where],
+      },
+      sort: '-firstPublishedAt',
+      limit,
+      depth: 2,
+      pagination: false,
+      select: cardFields,
+      overrideAccess: false,
+    })
+    return docs.map((story) => toCard(story, language))
+  }
+
+  async function take(count: number, where: Where, chosen: number[] = []): Promise<Card[]> {
+    const fresh = chosen.filter((id) => !used.has(id))
+    const found = fresh.length ? await read({ id: { in: fresh } }, fresh.length) : []
+    // In the order the editor chose. A story that was removed since then is simply missing.
+    const cards = fresh.flatMap((id) => found.find((card) => card.id === id) ?? []).slice(0, count)
+    if (cards.length < count) {
+      const taken = [...used, ...reserved]
+      const free: Where = taken.length ? { id: { not_in: taken } } : {}
+      cards.push(...(await read({ and: [where, free] }, count - cards.length)))
+    }
+    for (const card of cards) used.add(card.id)
+    return cards
+  }
+
+  const chosenLead = picks(settings.lead ? [settings.lead] : [])
+  const [lead = null] = chosenLead.length
+    ? await take(1, {}, chosenLead)
+    : [
+        ...(await take(1, {
+          and: [{ 'leadImage.width': { greater_than_equal: LEAD_PHOTO_WIDTH } }, isNews],
+        })),
+        ...(used.size ? [] : await take(1, {})),
+      ]
+  const related = lead
+    ? await take(
+        2,
+        lead.section
+          ? { and: [isNews, { 'section.slug': { equals: lead.section.slug } }] }
+          : isNews,
+        picks(settings.leadRelated),
+      )
+    : []
+  const secondary = await take(4, isNews, picks(settings.secondary))
+
+  const ready: HomeBlock[] = []
+  for (const { kind, section: sectionId, picks: chosen } of blocks) {
+    if (kind === 'sign_up') {
+      ready.push({ kind })
+      continue
+    }
+    // Real reader numbers arrive in step 8. Until then there is nothing honest to show.
+    if (kind === 'most_read') continue
+
+    if (kind === 'section') {
+      const section = sections.find((item) => item.id === idOf(sectionId))
+      if (!section) continue
+      const where: Where = { section: { equals: section.id } }
+      if (!(await isEnough(LEAST.section, where, picks(chosen)))) continue
+      const here = districts.filter((district) => idOf(district.section) === section.id)
+      ready.push({
+        kind,
+        section: { slug: section.slug, name: isHindi ? section.name : section.nameEnglish },
+        districts: here.map(({ slug, name, nameEnglish }) => ({
+          slug,
+          name: isHindi ? name : nameEnglish,
+        })),
+        cards: await take(here.length ? 7 : HOW_MANY.section, where, picks(chosen)),
+      })
+      continue
+    }
+
+    const where: Where = {
+      latest: { label: { not_in: ['sponsored', 'opinion'] } },
+      ground_reports: { label: { equals: 'ground_report' } },
+      opinion: isOpinion,
+      videos: hasVideo,
+    }[kind]
+    if (!(await isEnough(LEAST[kind], where, picks(chosen)))) continue
+    ready.push({ kind, cards: await take(HOW_MANY[kind], where, picks(chosen)) })
+  }
+  return { lead, related, secondary, blocks: ready }
+
+  async function isEnough(least: number, where: Where, chosen: number[]) {
+    const taken = [...used, ...reserved].filter((id) => !chosen.includes(id))
+    const { totalDocs } = await payload.count({
+      collection: 'articles',
+      where: {
+        and: [
+          { _status: { equals: 'published' } },
+          { language: { equals: language } },
+          chosen.length ? { or: [where, { id: { in: chosen } }] } : where,
+          ...(taken.length ? [{ id: { not_in: taken } }] : []),
+        ],
+      },
+      overrideAccess: false,
+    })
+    return totalDocs >= least
+  }
+}
+
+export type Breaking = { text: string; href: string | null }
+
+/** The breaking bar disappears by itself when its time is over. */
+export async function readBreaking(payload: Payload, now = new Date()): Promise<Breaking | null> {
+  const bar = await payload.findGlobal({ slug: 'breaking-news', depth: 1, overrideAccess: false })
+  if (!bar.enabled || !bar.text || !bar.expiresAt || new Date(bar.expiresAt) <= now) return null
+  const story = bar.article && typeof bar.article === 'object' ? bar.article : null
+  const isLive = story?._status === 'published' && story.slug
+  return { text: bar.text, href: isLive ? toCard(story, story.language).href : null }
+}
