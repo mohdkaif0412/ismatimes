@@ -135,6 +135,25 @@ test('files for Google are complete', async ({ request }) => {
   const live = await text('/namuna-live/')
   expect(live).toContain('"@type":"LiveBlogPosting"')
   expect(await text('/')).toContain('"@type":"NewsMediaOrganization"')
+  expect(await text('/')).toContain('"@type":"WebSite"')
+  expect(await text('/en/')).not.toContain('"@type":"WebSite"')
+  // Every page names the feed of its own language, once, in the head, and has a share image.
+  for (const [path, address] of [
+    ['/', '/feed/'],
+    ['/namuna-ground-report/', '/feed/'],
+    ['/contact-us/', '/feed/'],
+    ['/en/', '/en/feed/'],
+  ]) {
+    const [head] = (await text(path)).split('</head>')
+    const feeds = [...head.matchAll(/type="application\/rss\+xml"[^>]*href="([^"]+)"/g)]
+    expect(
+      feeds.map((match) => match[1]),
+      path,
+    ).toEqual([origin + address])
+    expect(head, path).toMatch(/og:image" content="[^"]+(share\.png|1200x630\.jpg)"/)
+  }
+  // No key is set here, so nobody can prove anything in our name.
+  expect((await request.get('/0123456789abcdef.txt')).status()).toBe(404)
   expect(await text('/author/isma-times-desk/')).toContain('"@type":"ProfilePage"')
 })
 
@@ -164,6 +183,12 @@ test('a new story appears in its lists, and a removed one leaves them at once', 
     await request.get('/api/articles?where[slug][equals]=namuna-opinion-1&depth=0', { headers })
   ).json()
   const { summary, body, section, authors, leadImage } = docs[0]
+  body.root.children.push({
+    type: 'block',
+    version: 2,
+    format: '',
+    fields: { blockType: 'embed', url: 'https://youtu.be/dQw4w9WgXcQ' },
+  })
   const made = await request.post('/api/articles?draft=true', {
     headers,
     data: {
@@ -190,7 +215,12 @@ test('a new story appears in its lists, and a removed one leaves them at once', 
   }).toPass({ timeout: 10_000 })
 
   // A plain correction, without a new address, shows at once too.
-  expect((await request.get('/nayi-suchi/')).status()).toBe(200)
+  const page = await request.get('/nayi-suchi/')
+  expect(page.status()).toBe(200)
+  // The video can be reached without JavaScript, and nothing is loaded from YouTube.
+  const html = await page.text()
+  expect(html).toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"')
+  expect(html).not.toContain('<iframe')
   await request.patch(`/api/articles/${id}`, {
     headers,
     data: { summary: 'अभी सुधारा गया', _status: 'published' },
@@ -384,4 +414,54 @@ test('the checklist leads to what is missing, and the preview follows the typing
   await expect(preview.getByRole('heading', { level: 1 })).toHaveText('नई हेडलाइन', {
     timeout: 15_000,
   })
+})
+
+test('an editor changes a policy page in the panel, and it is public only without gaps', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000)
+  const context = await browser.newContext({
+    baseURL: origin,
+    viewport: { width: 1440, height: 900 },
+  })
+  await login(context.request)
+  const find = '/api/pages?where[slug][equals]=terms&draft=true&depth=0'
+  const [{ id }] = (await (await context.request.get(find, { headers })).json()).docs
+  const page = await context.newPage()
+  await page.goto(`/admin/collections/pages/${id}`)
+  const text = page.locator('[data-field-path="body"] [contenteditable="true"]').first()
+
+  await text.locator('h2').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' (बदला शीर्षक)')
+  await text.locator('li').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' (बदली सूची)')
+  // The editor lets a click fall through the link, so that it is edited and not followed.
+  await text.locator('a').first().click({ force: true })
+  await page.locator('.link-editor .link-edit').click()
+  const drawer = page.getByRole('dialog').filter({ has: page.locator('input[name="url"]') })
+  await drawer.locator('input[name="url"]').fill('/team/')
+  await drawer.locator('button[type="submit"]').click()
+  await expect(drawer).toBeHidden()
+
+  // One fact is still missing: the panel says which, and readers keep the draft notice.
+  await page.locator('#action-save').click()
+  await expect(
+    page.getByText('This page cannot be published yet. First fill in:').first(),
+  ).toBeVisible()
+  const main = async () => (await (await context.request.get('/terms/')).text()).split('</main>')[0]
+  expect(await main()).not.toContain('बदला शीर्षक')
+
+  await text.locator('p', { hasText: 'NEEDS INPUT' }).click({ clickCount: 3 })
+  await page.keyboard.type('ये नियम जाँच के दिन से लागू हैं।')
+  await expect(text).not.toContainText('NEEDS INPUT')
+  await page.locator('#action-save').click()
+  await expect(async () => {
+    const html = await main()
+    for (const part of ['बदला शीर्षक', 'बदली सूची', 'href="/team/"', 'जाँच के दिन से']) {
+      expect(html).toContain(part)
+    }
+    expect(html).not.toContain('NEEDS INPUT')
+  }).toPass({ timeout: 15_000 })
 })

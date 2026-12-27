@@ -343,7 +343,21 @@ export const SiteSettings: GlobalConfig = {
       type: 'checkbox',
       label: 'AI कंपनियों को ट्रेनिंग के लिए खबरें पढ़ने दें',
       defaultValue: false,
-      admin: { description: 'Google Search और दूसरे सर्च इंजन पर इसका असर नहीं पड़ता।' },
+      admin: {
+        description:
+          'OpenAI, Anthropic, Apple, Meta और Common Crawl के लिए। बंद रहे तो हम उनसे कहते हैं कि हमारी खबरों से AI न सिखाएँ। उनकी खोज (जैसे ChatGPT में सर्च) फिर भी हमारी खबरें दिखा सकती है।',
+      },
+    },
+    {
+      name: 'allowGemini',
+      type: 'checkbox',
+      label: 'Google के Gemini को हमारी खबरें इस्तेमाल करने दें',
+      // The owner said yes on 27 December 2026.
+      defaultValue: true,
+      admin: {
+        description:
+          'चालू करने पर Gemini अपने जवाबों में हमारी खबरें दिखा सकता है, और Google उनसे अपना AI भी सिखा सकता है। दोनों साथ आते हैं। Google Search पर कोई असर नहीं पड़ता।',
+      },
     },
     {
       name: 'loadTagManager',

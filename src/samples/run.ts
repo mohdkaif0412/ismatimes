@@ -180,6 +180,9 @@ export async function addSamples(payload: Payload, samples: Sample[] = SAMPLES) 
         _status: 'published',
       },
     })
+    if (sample.label === 'explainer') {
+      await payload.update({ collection: 'topics', id: topics[0], data: { mainExplainer: id } })
+    }
     if (sample.label === 'live') {
       const bar = await payload.findGlobal({ slug: 'breaking-news', depth: 0 })
       if (!bar.enabled) {

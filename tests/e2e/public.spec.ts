@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('Hindi and English pages have the right language', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
-  await expect(page.getByRole('link', { name: 'ISMA TIMES' })).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: 'ISMA TIMES' })).toBeVisible()
   await page.goto('/en/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })

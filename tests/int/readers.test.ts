@@ -275,6 +275,21 @@ describe('view counts', () => {
         sourceOf,
       ),
     ).toEqual(['google', 'facebook', 'x', 'direct', 'other', 'other'])
+    for (const host of [
+      'chatgpt.com',
+      'chat.openai.com',
+      'www.perplexity.ai',
+      'gemini.google.com',
+      'copilot.microsoft.com',
+      'claude.ai',
+    ]) {
+      expect(sourceOf(host), host).toBe('ai')
+    }
+    expect(['notclaude.ai', 'news.google.com', 'www.microsoft.com'].map(sourceOf)).toEqual([
+      'other',
+      'google',
+      'other',
+    ])
   })
 })
 

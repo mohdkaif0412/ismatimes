@@ -84,6 +84,17 @@ export function Footer({ shell, language }: Props) {
               </a>
             </li>
             <li>
+              {/* Google's own address for its favourites. A plain link, without a Google script. */}
+              <a
+                href="https://www.google.com/preferences/favorites?q=ismatimes.com"
+                rel="noopener"
+                target="_blank"
+                className="hover:text-accent inline-flex min-h-11 items-center"
+              >
+                {t.favourite}
+              </a>
+            </li>
+            <li>
               <a href="/sitemap.xml" className={contact}>
                 {t.sitemap}
               </a>

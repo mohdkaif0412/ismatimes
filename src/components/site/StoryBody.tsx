@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { bodyBlocks } from '@/blocks'
 import { parseEmbed } from '@/lib/embeds'
+import { fullTime } from '@/lib/time'
 import type { Article, Document, Media } from '@/payload-types'
 import { toCard } from '@/site/cards'
 import { tableRows, toShot, type BodyNode, type Shot } from '@/site/story'
@@ -193,6 +194,15 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
               <span className="text-ui absolute inset-x-4 top-4">{caption || 'YouTube'}</span>
             </VideoPlayer>
             <Caption caption={caption} credit="" />
+            {/* Works without JavaScript too. Nothing comes from YouTube until somebody presses it. */}
+            <a
+              href={`https://www.youtube.com/watch?v=${embed.id}`}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="link text-ui inline-flex min-h-11 items-center"
+            >
+              {t.seeOn('YouTube')}
+            </a>
           </figure>
         )
       }
@@ -208,6 +218,47 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
           {caption && <span className="mb-1 block">{caption}</span>}
           <span className="text-accent strong text-ui">{t.seeOn(names[embed.platform])}</span>
         </a>
+      )
+    }
+    case 'questions':
+      return (
+        <section>
+          <h2 className="text-h3">{t.questions}</h2>
+          {list<{ question: string; answer: string }>(fields.items).map((item, index) => (
+            <div key={index} className="border-line border-b py-4 last:border-b-0 last:pb-0">
+              <h3 className="text-h4">{item.question}</h3>
+              <p className="mt-1 whitespace-pre-line">{item.answer}</p>
+            </div>
+          ))}
+        </section>
+      )
+    case 'confirmed': {
+      const time = text(fields.asOf)
+      const lists = [
+        { title: t.confirmed, points: list<{ text: string }>(fields.confirmed) },
+        { title: t.notConfirmed, points: list<{ text: string }>(fields.unconfirmed) },
+      ]
+      return (
+        <section className="border-line rounded-card border-t-highlight border border-t-4 p-5 md:p-6">
+          <h2 className="text-h3">{t.confirmedTitle}</h2>
+          {time && (
+            <p className="text-small text-soft mt-1">
+              {t.asOf}: <time dateTime={time}>{fullTime(time, language)}</time>
+            </p>
+          )}
+          <div className="mt-3 grid gap-x-8 gap-y-5 md:grid-cols-2">
+            {lists.map(({ title, points }) => (
+              <div key={title}>
+                <h3 className="text-h4 border-line border-b pb-1.5">{title}</h3>
+                <ul className="mt-2 list-disc space-y-2 pl-5">
+                  {points.map((point, index) => (
+                    <li key={index}>{point.text}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
       )
     }
     case 'relatedStory': {

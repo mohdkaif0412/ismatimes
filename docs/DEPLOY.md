@@ -83,6 +83,23 @@ docker compose cp web:/app/import-reports/compare-sites.csv .
 
 Every row with text in the last column, `check_this`, needs a look.
 
+### The policy pages
+
+A new website creates the six policy pages by itself, as drafts with the present text. If the website was
+installed before this text existed, bring the drafts up to date:
+
+```sh
+docker compose exec web node_modules/.bin/payload policy-pages          # only shows what would happen
+docker compose exec web node_modules/.bin/payload policy-pages --go     # saves the new drafts
+```
+
+It replaces a page only while it is the untouched first draft. A page that somebody changed, or that was
+ever published, is left alone. Running it twice is safe. It never publishes anything.
+
+Then in the newsroom, under Website → Pages: fill in every `[NEEDS INPUT: …]`, let the owner and a lawyer
+read the text, and publish **all six together**, because they link to each other. The panel refuses to
+publish a page while a fact is missing.
+
 ## 6. Check before the switch
 
 - [ ] Home, a section, a story, search, /en/, /contact-us/ on a phone
@@ -103,28 +120,63 @@ the switch: afterwards ismatimes.com is the new website and the old one can no l
 3. Wait until https://ismatimes.com opens without a warning. Then turn both clouds **orange**.
 4. SSL/TLS → **Full (strict)**. Turn on "Always Use HTTPS".
 5. **Caching → Cache Rules**, in this order:
-   - *Newsroom*: path starts with `/admin`, or starts with `/api/` but not `/api/media/file/`, or is
+   - _Newsroom_: path starts with `/admin`, or starts with `/api/` but not `/api/media/file/`, or is
      `/healthz`, or starts with `/preview` or `/search` → **Bypass cache**
-   - *Pages*: everything else → **Eligible for cache**, Edge TTL "Use cache-control header if present,
+   - _Pages_: everything else → **Eligible for cache**, Edge TTL "Use cache-control header if present,
      bypass cache if not", Browser TTL "Respect origin"
 6. Speed → turn **off** Rocket Loader and Email Obfuscation. They change the pages.
-7. Security → Bots: do not block search engines. If Cloudflare offers to block AI robots, note that
-   this website has its own switch for AI training (Site settings).
+7. **AI robots:** follow the next part, "Cloudflare and AI robots".
 8. Google Search Console: hand in `/sitemap.xml` and `/news-sitemap.xml`.
-9. Remove the line from `/etc/hosts`.
+9. Bing Webmaster Tools: hand in the same two sitemaps. If `INDEXNOW_KEY` is set in `.env`, open
+   `https://ismatimes.com/YOUR-KEY.txt`: it must show the key. Bing then hears about every new, moved
+   or removed story by itself. Google does not use this.
+10. Remove the line from `/etc/hosts`.
 
 Google Analytics and ads start by themselves now, because the site runs with `APP_ENV=production`.
 Check in Google Analytics → Realtime that one visit counts as one view, not two.
 For readers in Europe, Google asks for a consent message: AdSense → Privacy & messaging.
 
+### Cloudflare and AI robots
+
+Our website has its own two switches (Newsroom → Site settings): one for AI training, one for Gemini.
+Cloudflare has switches too, and they are stronger: Cloudflare can block a robot before it reaches us.
+
+1. Cloudflare → **Security → Settings** → filter by _Bot traffic_ → **AI Crawler and Agent access
+   policies**.
+2. **Search: Allow (do not block).** Otherwise ChatGPT search, Perplexity and others cannot show our
+   stories.
+3. **Agents: Allow (do not block).** These open one page because a person asked.
+4. **Training: Allow (do not block).** This sounds wrong, but it is the safe choice. Cloudflare writes
+   that its Training rules also apply to robots that do both search and training, and it does not say
+   what this means for Googlebot and Bingbot. Our own robots.txt already asks the training robots to
+   stay away.
+5. Never choose **Block on pages with ads** for Search or Training: our pages carry ads, so it would
+   mean nearly every page.
+6. **Bot Preference Sync: off.** When it is on and a policy above blocks something, Cloudflare writes its
+   own lines on top of our robots.txt.
+7. Check: open `https://ismatimes.com/robots.txt`. The first line must be `User-agent: *`, and
+   `Google-Extended` and `GPTBot` must stand there exactly as our switches say. Nothing about
+   "Content-Signal" or "Cloudflare" may be in it.
+8. Google Search Console → **URL Inspection** → paste the address of a story → **Test live URL**. It must
+   say that the page is available to Google. Do the same in Bing Webmaster Tools.
+
+Names checked on 27 December 2026 in Cloudflare's documents:
+[AI crawler policies](https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/),
+[managed robots.txt](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/).
+
+### After two or three weeks
+
+Search Console → Core Web Vitals shows how quickly the pages react for real visitors (INP: 200 ms or
+less). This cannot be measured before people visit.
+
 ## 8. If something goes wrong
 
-| Problem | What to do |
-|---|---|
-| A new version is broken | `./rollback.sh` (about a minute, content stays) |
-| Content was destroyed | `./restore.sh live FILE.dump` |
-| The whole move failed | Put the old DNS entries from step 1 back. The old site is still there |
-| The site is slow or down | `docker compose ps`, then `docker compose logs --tail 100 web` |
+| Problem                  | What to do                                                            |
+| ------------------------ | --------------------------------------------------------------------- |
+| A new version is broken  | `./rollback.sh` (about a minute, content stays)                       |
+| Content was destroyed    | `./restore.sh live FILE.dump`                                         |
+| The whole move failed    | Put the old DNS entries from step 1 back. The old site is still there |
+| The site is slow or down | `docker compose ps`, then `docker compose logs --tail 100 web`        |
 
 Keep the old hosting for at least one month after the switch.
 

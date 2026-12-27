@@ -8,6 +8,7 @@ import { PreviewRefresh } from '@/components/admin/PreviewRefresh'
 import { StoryPage } from '@/components/site/StoryPage'
 import { env } from '@/env'
 import { readDraft, readMore, toStory } from '@/site/story'
+import { readTranslation } from '@/site/translation'
 import { STAGE_LABELS, stageOf } from '@/workflow/rules'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ export default async function Preview({ params }: { params: Promise<{ id: string
 
   const article = await readDraft(payload, id, user)
   if (!article) notFound()
-  const story = toStory(article)
+  const story = toStory(article, await readTranslation(payload, id))
 
   return (
     <main lang={story.language}>

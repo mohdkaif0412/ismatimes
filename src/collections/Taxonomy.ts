@@ -19,6 +19,13 @@ const description: Field = {
   maxLength: 300,
   admin: { description: 'पेज के ऊपर और Google में दिखेगा।' },
 }
+const descriptionEnglish: Field = {
+  name: 'descriptionEnglish',
+  type: 'textarea',
+  label: 'विवरण (English)',
+  maxLength: 300,
+  admin: { description: 'अंग्रेज़ी पेज के ऊपर और Google में दिखेगा। खाली छोड़ सकते हैं।' },
+}
 const order: Field = {
   name: 'order',
   type: 'number',
@@ -72,7 +79,7 @@ export const Sections: CollectionConfig = {
     ],
     afterDelete: [auditDelete('sections', 'name'), refreshAfterDelete],
   },
-  fields: [...names, description, slugField('nameEnglish'), order],
+  fields: [...names, description, descriptionEnglish, slugField('nameEnglish'), order],
 }
 
 export const Districts: CollectionConfig = {
@@ -110,6 +117,7 @@ export const Districts: CollectionConfig = {
       index: true,
     },
     description,
+    descriptionEnglish,
     slugField('nameEnglish'),
     order,
   ],
@@ -133,5 +141,21 @@ export const Topics: CollectionConfig = {
     ],
     afterDelete: [auditDelete('topics', 'name'), refreshAfterDelete],
   },
-  fields: [names[0], { ...names[1], required: false } as Field, description, slugField('name')],
+  fields: [
+    names[0],
+    { ...names[1], required: false } as Field,
+    description,
+    {
+      name: 'mainExplainer',
+      type: 'relationship',
+      relationTo: 'articles',
+      label: 'मुख्य एक्सप्लेनर',
+      filterOptions: { _status: { equals: 'published' } },
+      admin: {
+        description: 'इस विषय को सबसे अच्छे से समझाने वाली खबर। विषय के पेज पर सबसे ऊपर दिखेगी।',
+        components: { Field: '/components/admin/StoryPicker#StoryPicker' },
+      },
+    },
+    slugField('name'),
+  ],
 }
