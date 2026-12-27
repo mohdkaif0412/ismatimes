@@ -12,7 +12,7 @@ import { readLink, signLink } from '@/lib/server/signed'
 import { forgetUnconfirmed } from '@/lib/server/subscribers'
 import { readHome } from '@/site/home'
 import { isRobot, mostRead, saveViews, sourceOf } from '@/site/views'
-import { newsletterMail, sendNewsletters } from '@/workflow/send-newsletters'
+import { newsletterMail, sendNewsletters, whatFailed } from '@/workflow/send-newsletters'
 import { openNewsroom, type Newsroom } from './newsroom'
 
 const SITE = 'http://localhost:3401'
@@ -162,6 +162,179 @@ describe('newsletter', () => {
       expect((await room.api(who, 'GET', '/subscribers')).status, String(who)).toBe(403)
     }
     expect((await room.api('reporter', 'POST', '/newsletters', { subject: 'x' })).status).toBe(403)
+  })
+})
+
+describe('newsletter, when emails fail', () => {
+  const start = new Date('2026-12-28T06:00:00Z').getTime()
+  const at = (minutes: number) => new Date(start + minutes * 60_000)
+  const refused = (code: number, response: string) =>
+    Object.assign(new Error('no'), { code: 'EENVELOPE', command: 'RCPT TO', responseCode: code, response }) // prettier-ignore
+  const down = Object.assign(new Error('down'), { code: 'ESOCKET', syscall: 'connect' })
+  /** A mock mail service. It keeps what arrived, and fails for whom the test says. */
+  let arrived: string[] = []
+  let fails: (to: string) => unknown = () => null
+  let letter = 0
+  let tried = 0
+
+  beforeEach(async () => {
+    arrived = []
+    tried = 0
+    fails = () => null
+    vi.spyOn(room.payload, 'sendEmail').mockImplementation(async (mail) => {
+      const to = String((mail as { to: string }).to)
+      tried++
+      const error = fails(to)
+      if (error) throw error
+      arrived.push(to)
+    })
+    const all = { id: { exists: true } }
+    for (const collection of ['newsletters', 'subscribers'] as const) {
+      expect((await room.payload.delete({ collection, where: all })).errors).toEqual([])
+    }
+    for (const name of ['a', 'b', 'c', 'd']) {
+      await room.payload.create({
+        collection: 'subscribers',
+        data: {
+          email: `${name}@example.com`,
+          status: 'active',
+          language: 'hi',
+          consentAt: at(0).toISOString(),
+        },
+      })
+    }
+    const { id } = await room.draft('editor')
+    await room.publish('editor', id)
+    const made = await room.api('editor', 'POST', '/newsletters', {
+      subject: 'जाँच', stories: [id], language: 'hi', send: true,
+    }) // prettier-ignore
+    expect(made.status, made.text).toBe(201)
+    letter = made.json.doc.id
+  })
+  const send = (minutes: number, most?: number) => sendNewsletters(room.payload, most, at(minutes))
+  const saved = () =>
+    room.payload.findByID({
+      collection: 'newsletters',
+      id: letter,
+      depth: 0,
+      showHiddenFields: true,
+    })
+  const everybody = ['a', 'b', 'c', 'd'].map((name) => `${name}@example.com`)
+
+  it('waits while the mail service is down, then reaches everybody once', async () => {
+    fails = (to) => (to >= 'c' ? down : null)
+    await send(0)
+    expect(arrived).toEqual(everybody.slice(0, 2))
+    expect(await saved()).toMatchObject({ status: 'sending', sentCount: 2, failedCount: 0 })
+    fails = () => null
+    await send(1)
+    expect(arrived, 'too early to try again').toHaveLength(2)
+    await send(6)
+    await send(7)
+    expect(arrived).toEqual(everybody)
+    expect(await saved()).toMatchObject({ status: 'sent', sentCount: 4, failedCount: 0 })
+  })
+
+  it('waits longer each time, and never marks a newsletter as sent that nobody got', async () => {
+    fails = () => down
+    for (const minute of [0, 5, 14]) await send(minute)
+    expect((await saved()).pauses).toBe(2)
+    await send(15)
+    expect(await saved()).toMatchObject({ status: 'sending', pauses: 3, sentCount: 0 })
+  })
+
+  it('tries one bad address three times, counts it, and does not hold up the others', async () => {
+    fails = (to) => (to.startsWith('b') ? refused(550, '550 5.1.1 no such user') : null)
+    await send(0)
+    expect(arrived).toEqual(['a@example.com', 'c@example.com', 'd@example.com'])
+    expect((await saved()).status).toBe('sending')
+    await send(11)
+    await send(12)
+    expect(tried).toBe(5)
+    await send(72)
+    await send(73)
+    const end = await saved()
+    expect(end).toMatchObject({ status: 'sent', sentCount: 3, failedCount: 1 })
+    expect(end.failedReaders).toHaveLength(1)
+    expect(arrived).toHaveLength(3)
+    expect(tried).toBe(6)
+    // The panel shows the number to editors, and the people only to admins.
+    const seen = async (who: 'editor' | 'admin') =>
+      (await room.api(who, 'GET', `/newsletters/${letter}?depth=0`)).json
+    expect((await seen('editor')).failedCount).toBe(1)
+    expect((await seen('editor')).failedReaders).toBeUndefined()
+    expect((await seen('admin')).failedReaders).toHaveLength(1)
+  })
+
+  it('a busy mailbox gets it on the second try', async () => {
+    let first = true
+    fails = (to) => {
+      if (!to.startsWith('b') || !first) return null
+      first = false
+      return refused(450, '450 4.2.1 mailbox busy')
+    }
+    await send(0)
+    await send(11)
+    await send(12)
+    expect([...arrived].sort()).toEqual(everybody)
+    expect(await saved()).toMatchObject({ status: 'sent', sentCount: 4, failedCount: 0 })
+  })
+
+  it('never repeats an email that may have arrived', async () => {
+    fails = (to) =>
+      to.startsWith('b') ? Object.assign(new Error('closed'), { code: 'ECONNECTION' }) : null
+    await send(0)
+    fails = () => null
+    await send(6)
+    await send(7)
+    expect(arrived).toEqual(['a@example.com', 'c@example.com', 'd@example.com'])
+    expect(await saved()).toMatchObject({ status: 'sent', sentCount: 3, failedCount: 1 })
+  })
+
+  it('sends a long list in parts, and nobody twice', async () => {
+    for (const minute of [0, 1, 2]) await send(minute, 2)
+    expect(arrived).toEqual(everybody)
+    expect((await saved()).status).toBe('sent')
+  })
+
+  it('two senders at the same moment still send once', async () => {
+    await Promise.all([send(0), send(0), send(0)])
+    await send(1)
+    expect([...arrived].sort()).toEqual(everybody)
+  })
+
+  it('a reader who stopped it while waiting is not tried again', async () => {
+    fails = (to) => (to.startsWith('b') ? refused(450, '450 busy') : null)
+    await send(0)
+    fails = () => null
+    await room.payload.update({
+      collection: 'subscribers',
+      where: { email: { equals: 'b@example.com' } },
+      data: { status: 'unsubscribed' },
+    })
+    await send(11)
+    expect(arrived).not.toContain('b@example.com')
+    expect((await saved()).status).toBe('sent')
+  })
+
+  it('knows a bad address from a mail service that does not work', () => {
+    const cases: [object, string][] = [
+      [refused(550, '550 5.1.1 unknown'), 'address'],
+      [refused(552, '552 5.2.2 mailbox over quota'), 'address'],
+      [refused(550, '550 <limit@example.com> unknown'), 'address'],
+      [refused(550, '550 daily sending quota exceeded'), 'service'],
+      [refused(421, '421 try later'), 'service'],
+      [{ code: 'EENVELOPE', command: 'MAIL FROM', responseCode: 550 }, 'service'],
+      [{ code: 'EAUTH', responseCode: 535 }, 'service'],
+      [{ code: 'EDNS' }, 'service'],
+      [{ code: 'ETIMEDOUT', timeoutType: 'CONNECT_TIMEOUT' }, 'service'],
+      [{ code: 'EMESSAGE', responseCode: 451 }, 'service'],
+      [{ code: 'EMESSAGE', responseCode: 550 }, 'address'],
+      [{ code: 'ETIMEDOUT', timeoutType: 'SOCKET_TIMEOUT' }, 'unclear'],
+      [{ code: 'ECONNECTION' }, 'unclear'],
+      [new Error('?'), 'unclear'],
+    ]
+    for (const [error, kind] of cases) expect(whatFailed(error), JSON.stringify(error)).toBe(kind)
   })
 })
 

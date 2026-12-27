@@ -10,6 +10,7 @@ import * as migration_20261227_154348_english_descriptions from './20261227_1543
 import * as migration_20261227_154740_topic_explainer from './20261227_154740_topic_explainer';
 import * as migration_20261227_155219_gemini_switch from './20261227_155219_gemini_switch';
 import * as migration_20261227_160832_photo_shapes from './20261227_160832_photo_shapes';
+import * as migration_20261227_194427_newsletter_failures from './20261227_194427_newsletter_failures';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261227_160832_photo_shapes.up,
     down: migration_20261227_160832_photo_shapes.down,
-    name: '20261227_160832_photo_shapes'
+    name: '20261227_160832_photo_shapes',
+  },
+  {
+    up: migration_20261227_194427_newsletter_failures.up,
+    down: migration_20261227_194427_newsletter_failures.down,
+    name: '20261227_194427_newsletter_failures'
   },
 ];

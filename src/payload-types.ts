@@ -647,6 +647,22 @@ export interface Newsletter {
   send?: boolean | null;
   status?: ('draft' | 'sending' | 'sent') | null;
   sentCount?: number | null;
+  /**
+   * These addresses were tried three times, or the line broke while sending.
+   */
+  failedCount?: number | null;
+  failedReaders?: (number | Subscriber)[] | null;
+  pausedUntil?: string | null;
+  pauses?: number | null;
+  retries?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   lastSubscriber?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -1332,6 +1348,11 @@ export interface NewslettersSelect<T extends boolean = true> {
   send?: T;
   status?: T;
   sentCount?: T;
+  failedCount?: T;
+  failedReaders?: T;
+  pausedUntil?: T;
+  pauses?: T;
+  retries?: T;
   lastSubscriber?: T;
   updatedAt?: T;
   createdAt?: T;

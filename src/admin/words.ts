@@ -325,6 +325,11 @@ const ENGLISH: Record<string, string> = {
   'जा रहा है': 'Being sent',
   'भेज दिया': 'Sent',
   'कितनों को गया': 'Sent to how many',
+  'कितनों को नहीं जा सका': 'Could not be sent to',
+  'इन पतों पर तीन बार कोशिश हुई, या बीच में लाइन टूट गई।':
+    'These addresses were tried three times, or the line broke while sending.',
+  'किन पाठकों को नहीं जा सका': 'Readers who did not get it',
+  'ईमेल सेवा नहीं चल रही। अगली कोशिश': 'The email service is not working. Next try',
   ईमेल: 'Email',
   'पुष्टि बाकी': 'Not confirmed yet',
   'बंद किया': 'Unsubscribed',
