@@ -87,6 +87,16 @@ export function storyData(story: Story, image: Media | null) {
     ...(pictures.length && { image: pictures }),
     ...(card.time && { datePublished: indianTime(card.time), dateModified: indianTime(changed) }),
     ...(card.section && { articleSection: card.section.name }),
+    ...(story.district && {
+      contentLocation: { '@type': 'Place', name: story.district.name },
+    }),
+    ...(story.corrections.length && {
+      correction: story.corrections.map((note) => ({
+        '@type': 'CorrectionComment',
+        text: note.text,
+        ...(note.date && { datePublished: indianTime(note.date) }),
+      })),
+    }),
     ...(story.topics.length && { keywords: story.topics.map((topic) => topic.name) }),
     author: story.authors.map((author) => ({
       // The news desk is not a person.
@@ -127,11 +137,24 @@ export const crumbData = (crumbs: { name: string; href: string }[], here: string
   })),
 })
 
+/** "बिहार की राजनीति, शिक्षा" -> two subjects. */
+const subjects = (beat: string) =>
+  beat
+    .split(/[,;|]/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+
 export const profileData = (head: Head) => ({
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
   mainEntity: {
-    '@type': /desk/.test(head.base) ? 'Organization' : 'Person',
+    ...(/desk/.test(head.base)
+      ? { '@type': 'Organization' }
+      : {
+          '@type': 'Person',
+          worksFor: { '@type': 'NewsMediaOrganization', '@id': PUBLISHER_ID, name: 'ISMA TIMES' },
+          ...(head.person?.beat && { knowsAbout: subjects(head.person.beat) }),
+        }),
     name: head.title,
     url: absolute(head.base),
     ...(head.person?.jobTitle && { jobTitle: head.person.jobTitle }),
@@ -277,20 +300,43 @@ export async function feed(payload: Payload, language: Language) {
 
 /**
  * Robots that collect text to train AI models. Names checked on 27 December 2026 in the official
- * documents of OpenAI, Anthropic, Google, Common Crawl, Apple and Meta. Search robots, also those of
- * AI companies (OAI-SearchBot, Claude-SearchBot), are not on this list: they send readers here.
+ * documents of OpenAI, Anthropic, Common Crawl, Apple and Meta: see docs/seo-audit.md.
  */
 export const AI_TRAINING_ROBOTS = [
   'GPTBot',
   'ClaudeBot',
-  'Google-Extended',
   'CCBot',
   'Applebot-Extended',
   'meta-externalagent',
 ]
 
-export function robotsText(isLiveSite: boolean, allowAiTraining: boolean): string {
+/**
+ * These stay allowed, because they bring readers: search robots, and robots that open one page because
+ * a person asked. They need no line of their own. A test makes sure that none is ever blocked.
+ */
+export const WELCOME_ROBOTS = [
+  'Googlebot',
+  'Bingbot',
+  'OAI-SearchBot',
+  'Claude-SearchBot',
+  'PerplexityBot',
+  'ChatGPT-User',
+  'Claude-User',
+  'Perplexity-User',
+]
+
+/**
+ * Not a robot but a sign for Google: may Gemini train on our stories and use them in its answers?
+ * It changes nothing in Google Search.
+ */
+const GEMINI = 'Google-Extended'
+
+export function robotsText(
+  isLiveSite: boolean,
+  { training, gemini }: { training: boolean; gemini: boolean },
+): string {
   if (!isLiveSite) return 'User-agent: *\nDisallow: /\n'
+  const blocked = [...(training ? [] : AI_TRAINING_ROBOTS), ...(gemini ? [] : [GEMINI])]
   return [
     'User-agent: *',
     'Allow: /api/media/file/',
@@ -299,9 +345,7 @@ export function robotsText(isLiveSite: boolean, allowAiTraining: boolean): strin
     'Disallow: /preview/',
     'Disallow: /form/',
     '',
-    ...(allowAiTraining
-      ? []
-      : [...AI_TRAINING_ROBOTS.map((name) => `User-agent: ${name}`), 'Disallow: /', '']),
+    ...(blocked.length ? [...blocked.map((name) => `User-agent: ${name}`), 'Disallow: /', ''] : []),
     `Sitemap: ${env.SITE_URL}/sitemap.xml`,
     `Sitemap: ${env.SITE_URL}/news-sitemap.xml`,
     '',

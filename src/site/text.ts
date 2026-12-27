@@ -164,6 +164,8 @@ const hi = {
   trust: 'भरोसा और नीति',
   paper: 'ISMA TIMES',
   sitemap: 'साइटमैप',
+  favourite: 'Google पर ISMA TIMES को पसंदीदा बनाएँ',
+  ourWriters: 'हमारे रिपोर्टर और लेखक',
   reportMistake: 'गलती बताएँ',
   footerPromise: 'दबे-कुचले और वंचित लोगों की आवाज़। बिहार के ज़िलों से लेकर देश और दुनिया तक की खबरें।',
   bandTitle: 'ज़रूरी खबरें, सीधे आप तक',
@@ -366,6 +368,8 @@ const en: typeof hi = {
   trust: 'Trust and policies',
   paper: 'ISMA TIMES',
   sitemap: 'Sitemap',
+  favourite: 'Make ISMA TIMES a favorite on Google',
+  ourWriters: 'Our reporters and writers',
   reportMistake: 'Report a mistake',
   footerPromise:
     'The voice of the oppressed and deprived. News from the districts of Bihar, India and the world.',

@@ -101,6 +101,7 @@ async function Numbers({ payload, user, language, t, period }: Part & { period: 
     return (language === 'en' ? section?.nameEnglish : section?.name) ?? slug
   }
   const names: Record<string, string> = {
+    ai: t('AI टूल (ChatGPT, Gemini आदि)'),
     google: 'Google',
     whatsapp: 'WhatsApp',
     facebook: 'Facebook',
@@ -197,6 +198,9 @@ async function Numbers({ payload, user, language, t, period }: Part & { period: 
         <section className="it-card">
           <h2>{t('पाठक कहाँ से आए')}</h2>
           <Bars rows={reading.sources} name={(key) => names[key] ?? key} t={t} />
+          <p className="it-note">
+            {t('कई AI टूल अपना पता नहीं बताते। इसलिए AI की असली संख्या इससे ज़्यादा हो सकती है।')}
+          </p>
           <h2>{t('किस पर पढ़ा')}</h2>
           <Bars rows={reading.devices} name={(key) => names[key] ?? key} t={t} />
         </section>

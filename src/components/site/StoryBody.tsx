@@ -194,6 +194,15 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
               <span className="text-ui absolute inset-x-4 top-4">{caption || 'YouTube'}</span>
             </VideoPlayer>
             <Caption caption={caption} credit="" />
+            {/* Works without JavaScript too. Nothing comes from YouTube until somebody presses it. */}
+            <a
+              href={`https://www.youtube.com/watch?v=${embed.id}`}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="link text-ui inline-flex min-h-11 items-center"
+            >
+              {t.seeOn('YouTube')}
+            </a>
           </figure>
         )
       }

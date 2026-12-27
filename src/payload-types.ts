@@ -1586,9 +1586,13 @@ export interface SiteSetting {
   x?: string | null;
   youtube?: string | null;
   /**
-   * This does not affect Google Search or other search engines.
+   * For OpenAI, Anthropic, Apple, Meta and Common Crawl. While this is off, we ask them not to train AI on our stories. Their search (for example in ChatGPT) can still show our stories.
    */
   allowAiTraining?: boolean | null;
+  /**
+   * When on, Gemini may use our stories in its answers, and Google may also train its AI on them. The two come together. Google Search is not affected.
+   */
+  allowGemini?: boolean | null;
   /**
    * Google Analytics works without it. If both send counts, readers are counted twice.
    */
@@ -1714,6 +1718,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   x?: T;
   youtube?: T;
   allowAiTraining?: T;
+  allowGemini?: T;
   loadTagManager?: T;
   showAds?: T;
   updatedAt?: T;

@@ -8,7 +8,8 @@ import { savedState } from '@/import/importer'
 import type { Article } from '@/payload-types'
 import { readExplainer } from '@/site/lists'
 import { searchStories } from '@/site/search'
-import { publisherData, siteData, sitemap } from '@/site/seo'
+import { readWriters } from '@/site/page-route'
+import { profileData, publisherData, siteData, sitemap, storyData } from '@/site/seo'
 import { readStory, toStory } from '@/site/story'
 import { readTranslation } from '@/site/translation'
 import type { ArticleContext } from '@/workflow/article-hooks'
@@ -329,5 +330,54 @@ describe('the main explainer of a topic', () => {
     await room.step('editor', id, 'remove', { note: 'x' })
     expect(await read()).toBeNull()
     expect(await readExplainer(room.payload, null, 'hi')).toBeNull()
+  })
+})
+
+describe('people and places', () => {
+  it('describes a reporter with what the page shows, and the desk as an organisation', () => {
+    const head = (base: string, beat: string | null) => ({
+      kind: 'author' as const,
+      title: 'नाम',
+      text: null,
+      base,
+      crumbs: [],
+      person: { jobTitle: 'रिपोर्टर', beat, photo: null, links: [] },
+    })
+    expect(profileData(head('/author/salma/', 'शिक्षा, बिहार की राजनीति')).mainEntity).toMatchObject(
+      {
+        '@type': 'Person',
+        worksFor: { '@id': `${env.SITE_URL}/#publisher` },
+        knowsAbout: ['शिक्षा', 'बिहार की राजनीति'],
+      },
+    )
+    expect(profileData(head('/author/salma/', null)).mainEntity).not.toHaveProperty('knowsAbout')
+    const desk = profileData(head('/author/isma-times-desk/', 'सब')).mainEntity
+    expect(desk).toMatchObject({ '@type': 'Organization' })
+    expect(desk).not.toHaveProperty('worksFor')
+  })
+
+  it('adds the district and every public correction to a story, and keeps names clean', async () => {
+    const id = await publish('corrected-place', { district: room.gaya.id })
+    await room.publish('editor', id, { correctionNotes: [{ text: 'नाम सुधारा गया।' }] })
+    const story = toStory((await readStory(room.payload, 'hi', 'corrected-place'))!)
+    const data = storyData(story, null)
+    expect(data).toMatchObject({
+      contentLocation: { '@type': 'Place', name: 'गया' },
+      correction: [{ '@type': 'CorrectionComment', text: 'नाम सुधारा गया।' }],
+      author: [{ name: 'डेस्क' }],
+    })
+    expect(data.correction![0].datePublished).toMatch(/\+05:30$/)
+  })
+
+  it('lists only people with a real profile on the team page', async () => {
+    const add = (slug: string, more: object = {}) =>
+      room.payload.create({
+        collection: 'authors',
+        data: { name: slug, nameEnglish: slug, slug, ...more },
+      })
+    await add('no-details')
+    await add('with-title', { jobTitle: 'रिपोर्टर' })
+    await add('isma-times-desk', { bio: 'डेस्क' })
+    expect((await readWriters(room.payload)).map(({ slug }) => slug)).toEqual(['with-title'])
   })
 })

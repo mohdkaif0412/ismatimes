@@ -15,7 +15,9 @@ export async function GET() {
     depth: 0,
     overrideAccess: false,
   })
-  return new Response(robotsText(env.APP_ENV === 'production', Boolean(settings.allowAiTraining)), {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  const text = robotsText(env.APP_ENV === 'production', {
+    training: Boolean(settings.allowAiTraining),
+    gemini: Boolean(settings.allowGemini),
   })
+  return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
 }

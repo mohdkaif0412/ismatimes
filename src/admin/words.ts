@@ -7,6 +7,14 @@ export const adminLanguage = (value: unknown): AdminLanguage => (value === 'hi' 
 
 const ENGLISH: Record<string, string> = {
   // The redesigned panel
+  'AI टूल (ChatGPT, Gemini आदि)': 'AI tools (ChatGPT, Gemini and others)',
+  'कई AI टूल अपना पता नहीं बताते। इसलिए AI की असली संख्या इससे ज़्यादा हो सकती है।':
+    'Many AI tools hide where a visit comes from, so the real number for AI is at least this.',
+  'OpenAI, Anthropic, Apple, Meta और Common Crawl के लिए। बंद रहे तो हम उनसे कहते हैं कि हमारी खबरों से AI न सिखाएँ। उनकी खोज (जैसे ChatGPT में सर्च) फिर भी हमारी खबरें दिखा सकती है।':
+    'For OpenAI, Anthropic, Apple, Meta and Common Crawl. While this is off, we ask them not to train AI on our stories. Their search (for example in ChatGPT) can still show our stories.',
+  'Google के Gemini को हमारी खबरें इस्तेमाल करने दें': 'Let Google’s Gemini use our stories',
+  'चालू करने पर Gemini अपने जवाबों में हमारी खबरें दिखा सकता है, और Google उनसे अपना AI भी सिखा सकता है। दोनों साथ आते हैं। Google Search पर कोई असर नहीं पड़ता।':
+    'When on, Gemini may use our stories in its answers, and Google may also train its AI on them. The two come together. Google Search is not affected.',
   'सवाल-जवाब': 'Questions and answers',
   सवाल: 'Question',
   जवाब: 'Answer',

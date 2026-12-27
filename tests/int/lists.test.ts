@@ -5,6 +5,7 @@ import { readList, readListPath, sectionWhere } from '@/site/lists'
 import { openPages, readPage } from '@/site/pages'
 import {
   AI_TRAINING_ROBOTS,
+  WELCOME_ROBOTS,
   feed,
   indianTime,
   newsSitemap,
@@ -158,15 +159,26 @@ describe('lists, feeds and sitemaps', () => {
 
 describe('robots.txt', () => {
   it('blocks everything off the live site', () => {
-    expect(robotsText(false, true)).toBe('User-agent: *\nDisallow: /\n')
+    expect(robotsText(false, { training: true, gemini: true })).toBe('User-agent: *\nDisallow: /\n')
   })
   it('lets search in, and AI training only when the owner allows it', () => {
-    const closed = robotsText(true, false)
+    const closed = robotsText(true, { training: false, gemini: false })
     expect(closed).toContain('Sitemap: http://localhost:3401/sitemap.xml')
     expect(closed).toContain('Allow: /api/media/file/')
     expect(closed).not.toContain('Disallow: /search')
     for (const name of AI_TRAINING_ROBOTS) expect(closed).toContain(`User-agent: ${name}`)
-    expect(robotsText(true, true)).not.toContain('GPTBot')
+    expect(closed).toContain('User-agent: Google-Extended')
+    for (const name of WELCOME_ROBOTS) expect(closed).not.toContain(`User-agent: ${name}\n`)
+  })
+  it('has one switch for training and one for Gemini', () => {
+    const training = robotsText(true, { training: true, gemini: false })
+    expect(training).not.toContain('GPTBot')
+    expect(training).toContain('User-agent: Google-Extended\nDisallow: /')
+    const gemini = robotsText(true, { training: false, gemini: true })
+    expect(gemini).toContain('User-agent: GPTBot')
+    expect(gemini).not.toContain('Google-Extended')
+    // With both open there must be no empty rule that blocks everybody.
+    expect(robotsText(true, { training: true, gemini: true })).not.toContain('Disallow: /\n')
   })
   it('writes times as a clock in India shows them', () => {
     expect(indianTime('2026-12-26T20:00:00.000Z')).toBe('2026-12-27T01:30:00+05:30')
