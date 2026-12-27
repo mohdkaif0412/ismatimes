@@ -9,6 +9,7 @@ import type { Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 import { Ad } from './Ad'
 import { BlockTitle } from './BlockTitle'
+import { NewsletterBox } from './forms'
 import { HeadlineLink, Kicker, PhotoLink, RowCard, TallCard, Time } from './cards'
 import { buttonStyle, Notice } from './Notice'
 import { Photo } from './Photo'
@@ -54,10 +55,17 @@ export function HomePage({ home, shell, language }: Props & { home: Home; shell:
             return <Videos key={index} cards={block.cards} language={language} />
           case 'sponsored':
             return <Sponsored key={index} cards={block.cards} language={language} />
+          case 'most_read':
+            return <MostRead key={index} cards={block.cards} language={language} />
           case 'sign_up':
-            return shell.whatsapp ? (
-              <WhatsApp key={index} link={shell.whatsapp} language={language} />
-            ) : null
+            return (
+              <Fragment key={index}>
+                {shell.whatsapp && <WhatsApp link={shell.whatsapp} language={language} />}
+                <div className="wrap mt-12 empty:hidden">
+                  <NewsletterBox language={language} />
+                </div>
+              </Fragment>
+            )
         }
       })}
     </>
@@ -166,14 +174,18 @@ function SectionBlock({ block, turn, language }: SectionProps & { turn: number }
   const Layout = districts.length ? MainLayout : LAYOUTS[turn % LAYOUTS.length]
   return (
     <Block>
-      <BlockTitle title={section.name} href={sectionPath(section.slug)} language={language} />
+      <BlockTitle
+        title={section.name}
+        href={sectionPath(section.slug, language)}
+        language={language}
+      />
       {districts.length > 0 && (
         <nav aria-label={`${section.name}: ${TEXT[language].districts}`} className="-mt-3 mb-5">
           <ul className="flex flex-wrap gap-x-6">
             {districts.map(({ slug, name }) => (
               <li key={slug}>
                 <Link
-                  href={districtPath(section.slug, slug)}
+                  href={districtPath(section.slug, slug, language)}
                   prefetch={false}
                   className="strong text-ui hover:text-accent flex min-h-11 items-center"
                 >
@@ -369,7 +381,7 @@ function Opinion({ cards, language }: LayoutProps) {
     <Block>
       <BlockTitle
         title={TEXT[language].opinion}
-        href={sectionPath('opinion')}
+        href={sectionPath('opinion', language)}
         language={language}
       />
       <ul className="divide-line grid gap-x-8 divide-y md:grid-cols-2 md:gap-y-8 md:divide-y-0 lg:grid-cols-4">
@@ -410,7 +422,7 @@ function Videos({ cards: [first, ...rest], language }: LayoutProps) {
   return (
     <section className="border-line bg-paper mt-12 border-y py-8 lg:mt-16 lg:py-10">
       <div className="wrap">
-        <BlockTitle title={t.videos} language={language} />
+        <BlockTitle title={t.videos} href={sectionPath('video', language)} language={language} />
         <article className="grid items-center gap-x-10 gap-y-4 lg:grid-cols-12">
           <div className="lg:col-span-7">
             {first.videoId && (
@@ -465,6 +477,33 @@ function Sponsored({ cards, language }: LayoutProps) {
       <BlockTitle title={t.sponsored} language={language} />
       <p className="text-small text-soft -mt-3 mb-5">{t.sponsoredNote}</p>
       <ColumnsLayout cards={cards} language={language} />
+    </Block>
+  )
+}
+
+/** Our own count of the last seven days. The number shows the place in the list. */
+function MostRead({ cards, language }: LayoutProps) {
+  return (
+    <Block>
+      <BlockTitle title={TEXT[language].mostRead} language={language} />
+      <ol className="grid gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-5">
+        {cards.map((card, index) => (
+          <li key={card.id} className="flex gap-4 lg:block">
+            <span
+              aria-hidden="true"
+              className="text-accent w-8 shrink-0 font-serif text-[2.25rem] leading-none font-semibold"
+            >
+              {index + 1}
+            </span>
+            <div className="lg:mt-3">
+              <Kicker card={card} language={language} />
+              <h3 className="text-h4">
+                <HeadlineLink card={card} />
+              </h3>
+            </div>
+          </li>
+        ))}
+      </ol>
     </Block>
   )
 }

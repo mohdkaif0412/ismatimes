@@ -19,7 +19,8 @@ import { addRedirect } from '../lib/redirects'
 import { idOf, idsOf } from '../lib/relation'
 import { cleanSlug, slugFromHeadline, slugProblem } from '../lib/slug'
 import type { Article } from '../payload-types'
-import { refreshSite } from '../site/refresh'
+import { refreshSite, storyChange } from '../site/refresh'
+import { updateSearch } from '../site/search-index'
 import { fingerprint } from './fingerprint'
 import { actionProblem, canEditStory, isSensitive, stageOf, type Action } from './rules'
 
@@ -137,7 +138,14 @@ export async function publishProblems(
 async function slugIsTaken(slug: string, id: number | undefined, req: PayloadRequest) {
   const where: Where = { slug: { equals: slug } }
   if (id !== undefined) where.id = { not_equals: id }
-  const base = { collection: 'articles', where, limit: 1, depth: 0, pagination: false, req } as const
+  const base = {
+    collection: 'articles',
+    where,
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    req,
+  } as const
   const live = await req.payload.find(base)
   const drafts = await req.payload.find({ ...base, draft: true })
   if (live.docs.length || drafts.docs.length) return true
@@ -397,7 +405,13 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
     }
     data.majorUpdate = false
     events.push({
-      action: imported ? 'import' : !isLive ? 'publish' : newNotes.length ? 'correct' : 'update_live',
+      action: imported
+        ? 'import'
+        : !isLive
+          ? 'publish'
+          : newNotes.length
+            ? 'correct'
+            : 'update_live',
       details: {
         ...(byScheduler && { byScheduler: true, scheduledBy: idOf(before?.scheduledBy) }),
         ...(newNotes.length && { notes: newNotes.map((item: Note) => item.text) }),
@@ -436,7 +450,12 @@ export const afterArticleChange: CollectionAfterChangeHook<Article> = async ({ d
     await addRedirect(req, before ? articlePath(before) : null, to, doc.id)
   }
   // A draft that readers cannot see changes nothing on the website.
-  if (doc._status === 'published' || doc.workflow === 'removed') refreshSite()
+  if (doc._status === 'published' || doc.workflow === 'removed') {
+    await updateSearch(req.payload, doc.id, req)
+    const moved = before && (before.slug !== doc.slug || before.language !== doc.language)
+    const isNew = doc._status === 'published' && doc.slug && !moved
+    refreshSite(isNew ? storyChange({ slug: doc.slug!, language: doc.language }) : 'all')
+  }
   return doc
 }
 

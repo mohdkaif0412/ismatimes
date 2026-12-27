@@ -27,7 +27,7 @@ export function Time({ card, language, className = '' }: Base & { className?: st
 
 export function HeadlineLink({ card }: { card: Card }) {
   return (
-    <Link href={card.href} prefetch={false} className="headline-link">
+    <Link href={card.href} prefetch={false} lang={card.language} className="headline-link">
       {card.headline}
     </Link>
   )
@@ -69,16 +69,18 @@ export function TallCard({
   sizes = '(width >= 64rem) 300px, (width >= 48rem) 45vw, 92vw',
   size = 'text-h3',
   summary = true,
+  first,
 }: Base & {
   hideSection?: boolean
   shape?: 'wide' | 'classic'
   sizes?: string
   size?: string
   summary?: boolean
+  first?: boolean
 }) {
   return (
     <article>
-      <PhotoLink card={card} shape={shape} sizes={sizes} className="mb-4" />
+      <PhotoLink card={card} shape={shape} sizes={sizes} first={first} className="mb-4" />
       <Kicker card={card} language={language} hideSection={hideSection} />
       <h3 className={size}>
         <HeadlineLink card={card} />
@@ -87,6 +89,34 @@ export function TallCard({
         <p className="text-soft text-ui mt-1 line-clamp-2 max-w-[60ch]">{card.summary}</p>
       )}
       <Time card={card} language={language} className="mt-2" />
+    </article>
+  )
+}
+
+/** A row in a long list: a wide photo and summary on computers, a small photo on phones. */
+export function WideRow({ card, language, hideSection }: Base & { hideSection?: boolean }) {
+  return (
+    <article className="flex items-start justify-between gap-4 md:flex-row-reverse md:justify-end md:gap-6">
+      <div className="min-w-0 md:grow">
+        <Kicker card={card} language={language} hideSection={hideSection} />
+        <h3 className="text-h4 md:text-h3">
+          <HeadlineLink card={card} />
+        </h3>
+        {card.summary && (
+          <p
+            lang={card.language}
+            className="text-soft text-ui mt-1 line-clamp-2 max-w-[60ch] max-md:hidden"
+          >
+            {card.summary}
+          </p>
+        )}
+        <Time card={card} language={language} className="mt-1 md:mt-2" />
+      </div>
+      {card.picture && (
+        <div className="w-28 shrink-0 pt-1 md:w-64">
+          <PhotoLink card={card} shape="classic" sizes="(width >= 48rem) 256px, 112px" />
+        </div>
+      )}
     </article>
   )
 }

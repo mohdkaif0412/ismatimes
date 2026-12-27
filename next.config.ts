@@ -3,10 +3,34 @@ import type { NextConfig } from 'next'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { securityHeaders } from './src/lib/security-headers'
+
 const nextConfig: NextConfig = {
   // Public pages end in "/", /admin and /api do not. src/proxy.ts applies that rule.
   skipTrailingSlashRedirect: true,
   poweredByHeader: false,
+  // A copy older than a minute may be shown for four more minutes while a new one is made.
+  expireTime: 300,
+  headers: async () => {
+    const site = {
+      isLiveSite: process.env.APP_ENV === 'production',
+      isDev: process.env.NODE_ENV === 'development',
+    }
+    return [
+      { source: '/:path*', headers: securityHeaders({ ...site, area: 'public' }) },
+      {
+        source: '/admin/:path*',
+        headers: [
+          ...securityHeaders({ ...site, area: 'newsroom' }),
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
+      {
+        source: '/brand/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
+      },
+    ]
+  },
   experimental: {
     // Without this the Hindi font rules are merged into the stylesheet of English pages, which then
     // download 100 KB of Hindi fonts they do not use. A test in home.spec.ts guards it.

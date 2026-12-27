@@ -23,7 +23,9 @@ describe('Hindi in Roman letters', () => {
   ])('%s -> %s', (hindi, roman) => expect(transliterate(hindi)).toBe(roman))
 
   it('treats both ways of typing a nukta letter the same', () => {
-    expect(transliterate('\u095B\u092E\u0940\u0928')).toBe(transliterate('\u091C\u093C\u092E\u0940\u0928'))
+    expect(transliterate('\u095B\u092E\u0940\u0928')).toBe(
+      transliterate('\u091C\u093C\u092E\u0940\u0928'),
+    )
   })
 })
 
@@ -58,11 +60,20 @@ describe('story addresses', () => {
 describe('embeds', () => {
   it.each([
     ['https://youtu.be/dQw4w9WgXcQ?si=abc', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
-    ['https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=5', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+    [
+      'https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=5',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    ],
     ['https://www.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
     ['https://twitter.com/ismatimes/status/123456?s=20', 'https://x.com/ismatimes/status/123456'],
-    ['https://www.instagram.com/reel/AbCdEfGh12/?igsh=x', 'https://www.instagram.com/reel/AbCdEfGh12/'],
-    ['https://www.facebook.com/ismatimes/posts/123', 'https://www.facebook.com/ismatimes/posts/123'],
+    [
+      'https://www.instagram.com/reel/AbCdEfGh12/?igsh=x',
+      'https://www.instagram.com/reel/AbCdEfGh12/',
+    ],
+    [
+      'https://www.facebook.com/ismatimes/posts/123',
+      'https://www.facebook.com/ismatimes/posts/123',
+    ],
   ])('accepts %s', (link, clean) => expect(parseEmbed(link)?.url).toBe(clean))
 
   it.each([

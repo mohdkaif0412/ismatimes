@@ -79,7 +79,9 @@ export function WorkflowPanel() {
       }
       const body = await response.json().catch(() => null)
       const error = body?.errors?.[0]
-      const messages: string[] = error?.data?.errors?.map((item: { message: string }) => item.message)
+      const messages: string[] = error?.data?.errors?.map(
+        (item: { message: string }) => item.message,
+      )
       for (const message of messages?.length ? messages : [error?.message ?? 'काम नहीं हुआ।']) {
         toast.error(message, { duration: 10_000 })
       }

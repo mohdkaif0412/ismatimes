@@ -39,7 +39,8 @@ const isEmpty = (value: unknown) =>
 export function fingerprint(story: Partial<Article>): string {
   const content = APPROVED_FIELDS.map((field) => {
     const value: unknown = story[field]
-    if (field === 'leadImage' && value && typeof value === 'object' && 'id' in value) return value.id
+    if (field === 'leadImage' && value && typeof value === 'object' && 'id' in value)
+      return value.id
     return isEmpty(value) ? null : tidy(value)
   })
   return createHash('sha256').update(JSON.stringify(content)).digest('hex')

@@ -142,8 +142,7 @@ export const Articles: CollectionConfig = {
               relationTo: 'media',
               label: 'मुख्य फ़ोटो',
               admin: {
-                description:
-                  'कम से कम 1200px चौड़ी। फ़ोटो में विवरण (alt text) और क्रेडिट ज़रूर भरें।',
+                description: 'कम से कम 1200px चौड़ी। फ़ोटो में विवरण (alt text) और क्रेडिट ज़रूर भरें।',
               },
             },
             { name: 'body', type: 'richText', label: 'पूरी खबर', editor: storyEditor },
@@ -250,8 +249,7 @@ export const Articles: CollectionConfig = {
                 { value: 'elections', label: 'चुनाव' },
               ],
               admin: {
-                description:
-                  'कोई भी एक चुनने पर नीचे की जाँच और दूसरे व्यक्ति की मंज़ूरी ज़रूरी हो जाती है।',
+                description: 'कोई भी एक चुनने पर नीचे की जाँच और दूसरे व्यक्ति की मंज़ूरी ज़रूरी हो जाती है।',
               },
             },
             {
@@ -260,7 +258,8 @@ export const Articles: CollectionConfig = {
               label: 'जाँच सूची',
               access: { read: staffOnly },
               admin: {
-                condition: (data) => Array.isArray(data?.sensitiveKinds) && !!data.sensitiveKinds.length,
+                condition: (data) =>
+                  Array.isArray(data?.sensitiveKinds) && !!data.sensitiveKinds.length,
               },
               fields: [
                 {
@@ -297,7 +296,12 @@ export const Articles: CollectionConfig = {
               },
               fields: [
                 { name: 'text', type: 'textarea', label: 'क्या सुधारा गया', required: true },
-                { name: 'date', type: 'date', label: 'तारीख', admin: { readOnly: true, ...dateTime } },
+                {
+                  name: 'date',
+                  type: 'date',
+                  label: 'तारीख',
+                  admin: { readOnly: true, ...dateTime },
+                },
                 {
                   name: 'by',
                   type: 'relationship',
@@ -320,7 +324,11 @@ export const Articles: CollectionConfig = {
               type: 'checkbox',
               label: 'इस बार बड़ा अपडेट है: "अपडेट किया गया" समय दिखाएँ',
               defaultValue: false,
-              access: { read: staffOnly, create: allowField('editor'), update: allowField('editor') },
+              access: {
+                read: staffOnly,
+                create: allowField('editor'),
+                update: allowField('editor'),
+              },
               admin: { description: 'नई जानकारी जुड़ने पर ही चुनें, वर्तनी सुधारने पर नहीं।' },
             },
           ],
@@ -399,23 +407,28 @@ export const Articles: CollectionConfig = {
       maxLength: 200,
       admin: {
         position: 'sidebar',
-        description:
-          'खाली छोड़ें तो हेडलाइन से अपने आप बनेगा। छपने के बाद बदलने पर पुराना पता नए पर भेज देगा।',
+        description: 'खाली छोड़ें तो हेडलाइन से अपने आप बनेगा। छपने के बाद बदलने पर पुराना पता नए पर भेज देगा।',
       },
     },
-    serverField({
-      name: 'firstPublishedAt',
-      type: 'date',
-      label: 'पहली बार छपी',
-      index: true,
-      admin: { ...dateTime, condition: (data) => Boolean(data?.firstPublishedAt) },
-    }, true),
-    serverField({
-      name: 'meaningfullyUpdatedAt',
-      type: 'date',
-      label: 'अपडेट किया गया',
-      admin: { ...dateTime, condition: (data) => Boolean(data?.meaningfullyUpdatedAt) },
-    }, true),
+    serverField(
+      {
+        name: 'firstPublishedAt',
+        type: 'date',
+        label: 'पहली बार छपी',
+        index: true,
+        admin: { ...dateTime, condition: (data) => Boolean(data?.firstPublishedAt) },
+      },
+      true,
+    ),
+    serverField(
+      {
+        name: 'meaningfullyUpdatedAt',
+        type: 'date',
+        label: 'अपडेट किया गया',
+        admin: { ...dateTime, condition: (data) => Boolean(data?.meaningfullyUpdatedAt) },
+      },
+      true,
+    ),
     serverField({
       name: 'createdBy',
       type: 'relationship',
@@ -436,7 +449,11 @@ export const Articles: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       label: 'संवेदनशील खबर की मंज़ूरी',
-      admin: { allowCreate: false, allowEdit: false, condition: (data) => Boolean(data?.approvedBy) },
+      admin: {
+        allowCreate: false,
+        allowEdit: false,
+        condition: (data) => Boolean(data?.approvedBy),
+      },
     }),
     serverField({
       name: 'approvedAt',
@@ -451,7 +468,11 @@ export const Articles: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       label: 'समय किसने तय किया',
-      admin: { allowCreate: false, allowEdit: false, condition: (data) => Boolean(data?.scheduledBy) },
+      admin: {
+        allowCreate: false,
+        allowEdit: false,
+        condition: (data) => Boolean(data?.scheduledBy),
+      },
     }),
   ],
 }

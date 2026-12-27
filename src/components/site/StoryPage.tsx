@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { sectionPath, districtPath } from '@/lib/paths'
+import { districtPath, homePath } from '@/lib/paths'
 import { clock, fullTime, storyTime } from '@/lib/time'
 import type { Card } from '@/site/cards'
 import type { LiveUpdate, Story } from '@/site/story'
@@ -8,6 +8,7 @@ import { TEXT, type Language } from '@/site/text'
 import { Ad } from './Ad'
 import { BlockTitle } from './BlockTitle'
 import { RowCard, TallCard } from './cards'
+import { Crumbs } from './Crumbs'
 import { LiveRefresh } from './LiveRefresh'
 import { Photo } from './Photo'
 import { Caption, Figure, StoryBody } from './StoryBody'
@@ -102,42 +103,28 @@ export function StoryPage({
   )
 }
 
+/** Home / section / district */
+export function storyCrumbs({ card, language, district }: Story) {
+  const t = TEXT[language]
+  return [
+    { name: t.home, href: homePath(language) },
+    ...(card.section ? [{ name: card.section.name, href: card.section.href }] : []),
+    ...(card.section && district
+      ? [{ name: district.name, href: districtPath(card.section.slug, district.slug, language) }]
+      : []),
+  ]
+}
+
 function StoryHead({ story, url }: { story: Story; url: string }) {
-  const { card, language, district, authors, lead } = story
+  const { card, language, authors, lead } = story
   const t = TEXT[language]
   const special = t.labels[card.label]
   const note = t.labelNotes[card.label]
-  const crumbs = [
-    { name: t.home, href: language === 'hi' ? '/' : '/en/' },
-    ...(card.section ? [{ name: card.section.name, href: sectionPath(card.section.slug) }] : []),
-    ...(card.section && district
-      ? [{ name: district.name, href: districtPath(card.section.slug, district.slug) }]
-      : []),
-  ]
   const faces = authors.filter((author) => author.photo)
 
   return (
     <header>
-      <nav aria-label={t.breadcrumb}>
-        <ol className="text-small text-soft flex flex-wrap items-center">
-          {crumbs.map(({ name, href }, index) => (
-            <li key={href} className="flex items-center">
-              {index > 0 && (
-                <span aria-hidden="true" className="px-2">
-                  /
-                </span>
-              )}
-              <Link
-                href={href}
-                prefetch={false}
-                className="hover:text-accent flex min-h-11 items-center hover:underline"
-              >
-                {name}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <Crumbs crumbs={storyCrumbs(story)} language={language} />
 
       {special && (
         <p className="bg-accent text-on-accent strong text-small mb-2 inline-flex items-center gap-2 px-3 py-0.5">

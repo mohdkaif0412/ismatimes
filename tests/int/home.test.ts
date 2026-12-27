@@ -168,10 +168,8 @@ it('the menu shows only what editors switched on', async () => {
   expect(hindi.nav.map((link) => link.href)).toEqual(['/', '/category/bihar/', '/en/'])
   expect(hindi.whatsapp).toBeNull()
   const english = await readShell(room.payload, 'en')
-  expect(english.nav).toEqual([
-    { label: 'Home', href: '/en/' },
-    { label: 'Bihar', href: '/category/bihar/' },
-  ])
+  // Bihar has no English stories yet, so its English link waits.
+  expect(english.nav).toEqual([{ label: 'Home', href: '/en/' }])
 })
 
 describe('dates', () => {

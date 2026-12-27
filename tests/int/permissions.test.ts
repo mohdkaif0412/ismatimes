@@ -19,7 +19,11 @@ describe('who may create what', () => {
     ['topics', { name: 'विषय' }, 'editor'],
     ['authors', { name: 'न', nameEnglish: 'New Author' }, 'editor'],
     ['redirects', { from: '/purana/', to: '/naya/' }, 'admin'],
-    ['ad-slots', { name: 'a', placement: 'home_middle', adsenseSlot: '1234567', height: 90 }, 'admin'],
+    [
+      'ad-slots',
+      { name: 'a', placement: 'home_middle', adsenseSlot: '1234567', height: 90 },
+      'admin',
+    ],
     ['users', { name: 'New', email: 'new@example.com', password: 'Correct-Horse-27' }, 'admin'],
   ]
   for (const [collection, data, minimum] of samples) {
@@ -168,7 +172,9 @@ describe('photos and files', () => {
   const jpeg = async () => (await photoFile()).data
 
   it('reporters can upload, visitors cannot', async () => {
-    expect((await upload('reporter', 'media', 'a.jpg', 'image/jpeg', await jpeg())).status).toBe(201)
+    expect((await upload('reporter', 'media', 'a.jpg', 'image/jpeg', await jpeg())).status).toBe(
+      201,
+    )
     expect((await upload(null, 'media', 'a.jpg', 'image/jpeg', await jpeg())).status).toBe(403)
   })
 
@@ -195,7 +201,9 @@ describe('photos and files', () => {
     const small = sizes?.webp480?.filename
     expect(small).toBeTruthy()
     expect((await room.api(null, 'GET', `/media/file/${small}`)).status).toBe(200)
-    expect((await room.api(null, 'GET', `/media/file/${sizes?.avif1200?.filename}`)).status).toBe(200)
+    expect((await room.api(null, 'GET', `/media/file/${sizes?.avif1200?.filename}`)).status).toBe(
+      200,
+    )
     expect((await room.api(null, 'GET', `/media/file/${filename}`)).status).toBe(403)
     expect((await room.api('reporter', 'GET', `/media/file/${filename}`)).status).toBe(200)
     expect((await room.api(null, 'GET', '/media')).status).toBe(403)
@@ -224,7 +232,8 @@ describe('photos and files', () => {
     const [lead, inBody, inGallery, other] = [await add(), await add(), await add(), await add()]
     const body = bodyWithBlock({ id: 'a', blockType: 'image', image: inBody })
     body.root.children.push(
-      ...bodyWithBlock({ id: 'b', blockType: 'gallery', images: [inGallery, inBody] }).root.children,
+      ...bodyWithBlock({ id: 'b', blockType: 'gallery', images: [inGallery, inBody] }).root
+        .children,
     )
     const story = await room.draft('editor', { leadImage: lead, body })
     for (const id of [lead, inBody, inGallery]) expect(await change(id)).toBe(200)

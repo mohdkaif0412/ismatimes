@@ -58,7 +58,11 @@ export const Sections: CollectionConfig = {
             req,
           })
           for (const { slug } of docs) {
-            await addRedirect(req, districtPath(previousDoc.slug, slug), districtPath(doc.slug, slug))
+            await addRedirect(
+              req,
+              districtPath(previousDoc.slug, slug),
+              districtPath(doc.slug, slug),
+            )
           }
         }
         return doc
@@ -129,10 +133,5 @@ export const Topics: CollectionConfig = {
     ],
     afterDelete: [auditDelete('topics', 'name'), refreshAfterDelete],
   },
-  fields: [
-    names[0],
-    { ...names[1], required: false } as Field,
-    description,
-    slugField('name'),
-  ],
+  fields: [names[0], { ...names[1], required: false } as Field, description, slugField('name')],
 }

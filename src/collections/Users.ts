@@ -7,9 +7,18 @@ import {
   type PayloadRequest,
 } from 'payload'
 
-import { allow, allowField, atLeast, hiddenBelow, ROLE_LABELS, roleOf, ROLES } from '../access/roles'
+import {
+  allow,
+  allowField,
+  atLeast,
+  hiddenBelow,
+  ROLE_LABELS,
+  roleOf,
+  ROLES,
+} from '../access/roles'
 import { env } from '../env'
 import { audit } from '../lib/audit'
+import { isAllowed } from '../lib/server/limit'
 import { passwordProblem } from '../lib/password'
 import type { User } from '../payload-types'
 
@@ -37,7 +46,12 @@ async function requireAnotherAdmin(id: number | string, req: PayloadRequest) {
   if (totalDocs === 0) throw refuse('यह आख़िरी एडमिन है। पहले किसी और को एडमिन बनाएँ।')
 }
 
-const guardUser: CollectionBeforeChangeHook<User> = async ({ data, operation, originalDoc, req }) => {
+const guardUser: CollectionBeforeChangeHook<User> = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
   if (operation === 'create') {
     // The very first account runs the newsroom.
     const { totalDocs } = await req.payload.count({ collection: 'users', req })
@@ -79,6 +93,21 @@ export const Users: CollectionConfig = {
     admin: ({ req }) => roleOf(req.user) !== null,
   },
   hooks: {
+    beforeOperation: [
+      // One visitor gets a limited number of tries, however many accounts they try.
+      ({ args, operation, req }) => {
+        const [most, minutes] = operation === 'forgotPassword' ? [5, 60] : [20, 15]
+        const isGuarded = ['login', 'forgotPassword', 'resetPassword'].includes(operation)
+        if (
+          isGuarded &&
+          req.payloadAPI === 'REST' &&
+          !isAllowed(operation, req.headers, most, minutes)
+        ) {
+          throw refuse('बहुत ज़्यादा कोशिशें हुईं। थोड़ी देर बाद फिर कोशिश करें।', 429)
+        }
+        return args
+      },
+    ],
     beforeLogin: [
       ({ user }) => {
         if (user.disabled) throw refuse('यह अकाउंट बंद है। एडमिन से बात करें।', 403)

@@ -121,7 +121,8 @@ export async function openNewsroom() {
   /** The newest saved version, as the server sees it. */
   const latest = (id: number) =>
     payload.findByID({ collection: 'articles', id, draft: true, depth: 0 })
-  const visitorSees = async (id: number) => (await api(null, 'GET', `/articles/${id}`)).status === 200
+  const visitorSees = async (id: number) =>
+    (await api(null, 'GET', `/articles/${id}`)).status === 200
 
   return {
     payload, people, api, complete, draft, step, save, publish, latest, visitorSees,

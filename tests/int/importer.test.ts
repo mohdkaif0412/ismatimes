@@ -42,11 +42,11 @@ const run = (posts: OldPost[], options = {}) => importStories(room.payload, post
 const count = async (collection: 'articles' | 'media' | 'old-site') =>
   (await room.payload.count({ collection })).totalDocs
 const bySlug = async (slug: string) =>
-  (
-    await room.payload.find({ collection: 'articles', where: { slug: { equals: slug } }, depth: 0 })
-  ).docs[0]
+  (await room.payload.find({ collection: 'articles', where: { slug: { equals: slug } }, depth: 0 }))
+    .docs[0]
 const redirectFrom = async (from: string) =>
-  (await room.payload.find({ collection: 'redirects', where: { from: { equals: from } } })).docs[0]?.to
+  (await room.payload.find({ collection: 'redirects', where: { from: { equals: from } } })).docs[0]
+    ?.to
 
 beforeAll(async () => {
   room = await openNewsroom()
@@ -60,7 +60,12 @@ afterAll(() => room.payload.destroy())
 
 it('a dry run saves nothing and downloads nothing', async () => {
   const [line] = await run([post(1)], { dryRun: true })
-  expect(line).toMatchObject({ outcome: 'new', newAddress: '/old-story-1/', oldWords: 2, newWords: 2 })
+  expect(line).toMatchObject({
+    outcome: 'new',
+    newAddress: '/old-story-1/',
+    oldWords: 2,
+    newWords: 2,
+  })
   expect([await count('articles'), await count('old-site'), downloads]).toEqual([0, 0, 0])
 })
 
@@ -83,7 +88,10 @@ it('copies a story with its old date, even without alt text or credit', async ()
 
 it('running again changes nothing and makes no copies', async () => {
   const before = [await count('articles'), await count('media'), downloads]
-  expect((await run([post(1), post(1)])).map((line) => line.outcome)).toEqual(['unchanged', 'unchanged'])
+  expect((await run([post(1), post(1)])).map((line) => line.outcome)).toEqual([
+    'unchanged',
+    'unchanged',
+  ])
   expect([await count('articles'), await count('media'), downloads]).toEqual(before)
 })
 
@@ -108,7 +116,10 @@ it('never brings back a story that an editor removed', async () => {
 })
 
 it('moves English stories to /en/ and keeps old Hindi, number and empty addresses working', async () => {
-  const english = { title: { rendered: 'Old news' }, content: { rendered: '<p>English text here</p>' } }
+  const english = {
+    title: { rendered: 'Old news' },
+    content: { rendered: '<p>English text here</p>' },
+  }
   const lines = await run([
     post(3, { ...english, slug: 'english-story' }),
     post(4, { slug: encodeURIComponent('गया-की-खबर').toLowerCase() }),
@@ -123,7 +134,9 @@ it('moves English stories to /en/ and keeps old Hindi, number and empty addresse
   expect(await redirectFrom('/english-story/')).toBe('/en/english-story/')
   expect(await redirectFrom('/seizes-₹10-crore/')).toBe('/en/seizes-10-crore/')
   expect(await redirectFrom('/2025/')).toBeUndefined()
-  expect((await run([post(7, { slug: '', link: 'https://ismatimes.com/' })]))[0].outcome).toBe('unchanged')
+  expect((await run([post(7, { slug: '', link: 'https://ismatimes.com/' })]))[0].outcome).toBe(
+    'unchanged',
+  )
 })
 
 it('a broken story is reported, leaves nothing half-saved, and does not stop the others', async () => {
@@ -143,7 +156,9 @@ it('old photo addresses, in every WordPress size, lead to our copy', async () =>
   for (const name of ['lead-scaled.jpg', 'lead.jpg', 'lead-300x200.jpg', 'body-1024x576.jpg']) {
     const response = await open(`/wp-content/uploads/2025/06/${name}`)
     expect(response.status, name).toBe(301)
-    expect(response.headers.get('Location')).toMatch(/^http:\/\/localhost:3401\/api\/media\/file\/.+\.webp$/)
+    expect(response.headers.get('Location')).toMatch(
+      /^http:\/\/localhost:3401\/api\/media\/file\/.+\.webp$/,
+    )
   }
   expect((await open('/wp-content/uploads/2025/06/unknown.jpg')).status).toBe(404)
 })

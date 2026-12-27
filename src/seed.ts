@@ -1,6 +1,8 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { pageBody, PAGE_SEEDS } from './seed-pages'
+
 /**
  * The starting structure: sections, first districts, menu and homepage order.
  * Runs on every start, but only fills in what does not exist, and never overwrites your changes.
@@ -106,6 +108,17 @@ if (!homepage.blocks?.length) {
     },
   })
   payload.logger.info('Created the homepage order')
+}
+
+const { docs: pages } = await payload.find({ collection: 'pages', draft: true, pagination: false })
+for (const { slug, title, language, ready, text } of PAGE_SEEDS) {
+  if (pages.some((page) => page.slug === slug)) continue
+  await payload.create({
+    collection: 'pages',
+    draft: !ready,
+    data: { slug, title, language, body: pageBody(text), _status: ready ? 'published' : 'draft' },
+  })
+  payload.logger.info(`Created the page /${slug}/${ready ? '' : ' as a draft'}`)
 }
 await payload.destroy()
 process.exit(0)

@@ -53,7 +53,12 @@ const QuoteBlock: Block = {
   labels: { singular: 'कथन', plural: 'कथन' },
   fields: [
     { name: 'text', type: 'textarea', label: 'कथन', required: true },
-    { name: 'speaker', type: 'text', label: 'किसने कहा', validate: neededFromStaff('किसने कहा, यह लिखें।') },
+    {
+      name: 'speaker',
+      type: 'text',
+      label: 'किसने कहा',
+      validate: neededFromStaff('किसने कहा, यह लिखें।'),
+    },
     { name: 'speakerRole', type: 'text', label: 'पद या परिचय' },
   ],
 }
@@ -99,7 +104,12 @@ const TableBlock: Block = {
   slug: 'table',
   labels: { singular: 'तालिका', plural: 'तालिका' },
   fields: [
-    { name: 'caption', type: 'text', label: 'तालिका का शीर्षक', validate: neededFromStaff('तालिका का शीर्षक लिखें।') },
+    {
+      name: 'caption',
+      type: 'text',
+      label: 'तालिका का शीर्षक',
+      validate: neededFromStaff('तालिका का शीर्षक लिखें।'),
+    },
     {
       name: 'rows',
       type: 'textarea',
@@ -117,9 +127,7 @@ const TableBlock: Block = {
 const DocumentBlock: Block = {
   slug: 'document',
   labels: { singular: 'दस्तावेज़ (PDF)', plural: 'दस्तावेज़ (PDF)' },
-  fields: [
-    { name: 'file', type: 'upload', relationTo: 'documents', label: 'PDF', required: true },
-  ],
+  fields: [{ name: 'file', type: 'upload', relationTo: 'documents', label: 'PDF', required: true }],
 }
 
 const EmbedBlock: Block = {

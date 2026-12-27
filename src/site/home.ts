@@ -3,10 +3,14 @@ import type { Payload, Where } from 'payload'
 import { idOf, idsOf } from '../lib/relation'
 import { cardFields, toCard, type Card } from './cards'
 import type { Language } from './text'
+import { MOST_READ, mostRead } from './views'
 
 export type District = { slug: string; name: string }
 export type HomeBlock =
-  | { kind: 'latest' | 'ground_reports' | 'opinion' | 'videos' | 'sponsored'; cards: Card[] }
+  | {
+      kind: 'latest' | 'ground_reports' | 'opinion' | 'videos' | 'sponsored' | 'most_read'
+      cards: Card[]
+    }
   | {
       kind: 'section'
       section: { slug: string; name: string }
@@ -57,6 +61,11 @@ export async function readHome(payload: Payload, language: Language): Promise<Ho
     ...picks(settings.secondary),
     ...blocks.flatMap((block) => picks(block.picks)),
   ])
+  // The most read stories keep their place in their own list, so other lists do not use them up.
+  const popular = blocks.some((block) => block.kind === 'most_read')
+    ? await mostRead(payload, language)
+    : []
+  for (const id of popular) reserved.add(id)
   const used = new Set<number>()
 
   const read = async (where: Where, limit: number) => {
@@ -115,8 +124,15 @@ export async function readHome(payload: Payload, language: Language): Promise<Ho
       ready.push({ kind })
       continue
     }
-    // Real reader numbers arrive in step 8. Until then there is nothing honest to show.
-    if (kind === 'most_read') continue
+    if (kind === 'most_read') {
+      const cards = popular.length ? await read({ id: { in: popular } }, MOST_READ) : []
+      const free = popular.flatMap(
+        (id) => cards.find((card) => card.id === id && !used.has(id)) ?? [],
+      )
+      for (const card of free) used.add(card.id)
+      if (free.length >= 3) ready.push({ kind, cards: free })
+      continue
+    }
 
     if (kind === 'section') {
       const section = sections.find((item) => item.id === idOf(sectionId))

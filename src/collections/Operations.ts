@@ -4,6 +4,7 @@ import { allow, atLeast, hiddenBelow, nobody } from '../access/roles'
 import { pageEditor } from '../fields/editor'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { cleanPath } from '../lib/paths'
+import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 
 /** The fixed trust pages. Their addresses never change, so they are a list and not free text. */
 export const TRUST_PAGES = [
@@ -37,11 +38,23 @@ export const Pages: CollectionConfig = {
   },
   versions: { drafts: true, maxPerDoc: 50 },
   hooks: {
-    afterChange: [auditChange('pages', 'title')],
-    afterDelete: [auditDelete('pages', 'title')],
+    afterChange: [auditChange('pages', 'title'), refreshAfterChange],
+    afterDelete: [auditDelete('pages', 'title'), refreshAfterDelete],
   },
   fields: [
     { name: 'title', type: 'text', label: 'शीर्षक', required: true, maxLength: 150 },
+    {
+      name: 'language',
+      type: 'select',
+      label: 'भाषा',
+      required: true,
+      defaultValue: 'hi',
+      options: [
+        { value: 'hi', label: 'हिन्दी' },
+        { value: 'en', label: 'English' },
+      ],
+      admin: { position: 'sidebar' },
+    },
     { name: 'body', type: 'richText', label: 'पेज', editor: pageEditor, required: true },
     {
       name: 'slug',
@@ -161,7 +174,6 @@ export const Subscribers: CollectionConfig = {
     { name: 'consentAt', type: 'date', label: 'सहमति का समय', required: true },
     { name: 'confirmedAt', type: 'date', label: 'पुष्टि का समय' },
     { name: 'unsubscribedAt', type: 'date', label: 'बंद करने का समय' },
-    { name: 'tokenHash', type: 'text', index: true, hidden: true },
   ],
 }
 
@@ -175,7 +187,12 @@ export const ContactMessages: CollectionConfig = {
     defaultColumns: ['subject', 'name', 'handled', 'createdAt'],
     hidden: hiddenBelow('editor'),
   },
-  access: { read: allow('editor'), create: nobody, update: allow('editor'), delete: allow('admin') },
+  access: {
+    read: allow('editor'),
+    create: nobody,
+    update: allow('editor'),
+    delete: allow('admin'),
+  },
   hooks: { afterDelete: [auditDelete('contact-messages', '')] },
   fields: [
     ...(['name', 'email', 'subject'] as const).map((name) => ({

@@ -16,6 +16,7 @@ export type Picture = {
 export type Writer = { name: string; href: string; photo: Picture | null }
 export type Card = {
   id: number
+  language: Language
   href: string
   headline: string
   summary: string
@@ -83,6 +84,7 @@ export function toCard(story: CardStory, language: Language): Card {
     language === 'hi' ? item.name : item.nameEnglish
   return {
     id: story.id,
+    language: story.language,
     href: articlePath({ slug: story.slug ?? '', language: story.language }),
     headline: story.shortHeadline || story.headline || '',
     summary: story.summary ?? '',
@@ -90,7 +92,7 @@ export function toCard(story: CardStory, language: Language): Card {
     section: section && {
       slug: section.slug,
       name: name(section),
-      href: sectionPath(section.slug),
+      href: sectionPath(section.slug, language),
     },
     time: story.firstPublishedAt ?? '',
     picture: toPicture(story.leadImage),

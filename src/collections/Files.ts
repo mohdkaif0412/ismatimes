@@ -35,6 +35,17 @@ export const IMAGE_SIZES: ImageSize[] = [
  * The public list of photos is closed too, because it would show photos of unpublished stories.
  */
 const readPhotos: Access = ({ req, isReadingStaticFile, data }) => {
+  if (isReadingStaticFile) {
+    // Resized copies may be kept by phones and by Cloudflare. Anything that only the newsroom can
+    // open must never be kept for others.
+    const name = String((data as { filename?: string })?.filename)
+    const isPublic = !roleOf(req.user) && /-\d+x\d+\.(avif|webp|jpe?g)$/.test(name)
+    req.responseHeaders ??= new Headers()
+    req.responseHeaders.set(
+      'Cache-Control',
+      isPublic ? 'public, max-age=86400, stale-while-revalidate=604800' : 'private, no-store',
+    )
+  }
   if (roleOf(req.user)) return true
   if (isReadingStaticFile) {
     const filename = (data as { filename?: string })?.filename

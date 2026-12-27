@@ -3,7 +3,7 @@ import { transliterate } from './transliterate'
 /** Words that belong to fixed pages. A story can never take one of these addresses. */
 export const RESERVED_SLUGS = new Set([
   'about-us', 'admin', 'ads.txt', 'advertise', 'api', 'author', 'brand', 'category', 'contact-us',
-  'corrections', 'editorial-policy', 'en', 'fact-check-policy', 'feed', 'healthz', 'hi', 'home',
+  'corrections', 'editorial-policy', 'en', 'fact-check-policy', 'feed', 'form', 'healthz', 'hi', 'home',
   'live', 'media', 'news-sitemap.xml', 'newsletter', 'ownership', 'page', 'preview',
   'privacy-policy', 'robots.txt', 'search', 'sitemap.xml', 'sitemap', 'tag', 'team', 'terms',
   'wp-admin', 'wp-content', 'wp-includes', 'wp-json', 'wp-login',

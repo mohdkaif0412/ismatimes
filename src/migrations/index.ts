@@ -1,8 +1,9 @@
-import * as migration_20261227_065009_initial from './20261227_065009_initial';
-import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom';
-import * as migration_20261227_073459_old_site from './20261227_073459_old_site';
-import * as migration_20261227_074810_story_video from './20261227_074810_story_video';
-import * as migration_20261227_082702_income from './20261227_082702_income';
+import * as migration_20261227_065009_initial from './20261227_065009_initial'
+import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom'
+import * as migration_20261227_073459_old_site from './20261227_073459_old_site'
+import * as migration_20261227_074810_story_video from './20261227_074810_story_video'
+import * as migration_20261227_082702_income from './20261227_082702_income'
+import * as migration_20261227_091128_reader_tools from './20261227_091128_reader_tools'
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261227_082702_income.up,
     down: migration_20261227_082702_income.down,
-    name: '20261227_082702_income'
+    name: '20261227_082702_income',
   },
-];
+  {
+    up: migration_20261227_091128_reader_tools.up,
+    down: migration_20261227_091128_reader_tools.down,
+    name: '20261227_091128_reader_tools',
+  },
+]

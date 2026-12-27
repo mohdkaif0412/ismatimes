@@ -1,0 +1,81 @@
+import type { Payload } from 'payload'
+
+import { searchText } from '../lib/search-text'
+import { cardFields, toCard, type Card } from './cards'
+import type { Language } from './text'
+
+export const SEARCH_PAGE = 20
+export const PERIODS = { day: 1, week: 7, month: 31, year: 366 } as const
+export type Period = keyof typeof PERIODS
+export type Search = { text: string; section?: string; period?: Period; page: number }
+export type SearchResult = {
+  cards: Card[]
+  total: number
+  pages: number
+  /** Nothing matched exactly, so these headlines only look similar. */
+  isGuess: boolean
+}
+
+/**
+ * Finds published stories. Works for Hindi, English and Hindi typed in Roman letters.
+ * The search list gives only the numbers. The stories are then read with a visitor's rights.
+ */
+export async function searchStories(
+  payload: Payload,
+  { text, section, period, page }: Search,
+  language: Language,
+): Promise<SearchResult> {
+  const words = searchText(text.slice(0, 100)).split(' ').filter(Boolean).slice(0, 8)
+  if (!words.length) return { cards: [], total: 0, pages: 0, isGuess: false }
+
+  const from = `from article_search s join articles a on a.id = s.article_id
+    left join sections on sections.id = a.section_id
+    where a._status = 'published'
+      and ($2::text is null or sections.slug = $2)
+      and ($3::int is null or a.first_published_at > now() - make_interval(days => $3))`
+  const run = async (match: string, order: string, value: string) => {
+    const { rows } = await payload.db.pool.query<{ id: number; total: number }>(
+      `select a.id, count(*) over()::int as total ${from} and ${match}
+       order by ${order}, a.first_published_at desc
+       limit ${SEARCH_PAGE} offset $4`,
+      [value, section ?? null, period ? PERIODS[period] : null, (page - 1) * SEARCH_PAGE],
+    )
+    return rows
+  }
+
+  // The last letters may still be missing, so longer words match from the start.
+  const query = words.map((word) => (word.length > 2 ? `${word}:*` : word)).join(' & ')
+  let rows = await run(
+    `s.document @@ to_tsquery('simple', $1)`,
+    // Good matches first, and among equals the newer story.
+    `ts_rank(s.document, to_tsquery('simple', $1), 1)
+       * (1 + 1 / (1 + extract(epoch from now() - a.first_published_at) / 2592000)) desc`,
+    query,
+  )
+  let isGuess = false
+  if (!rows.length && page === 1 && words.join('').length > 3) {
+    rows = await run(
+      `word_similarity($1, s.headline) > 0.45`,
+      `word_similarity($1, s.headline) desc`,
+      words.join(' '),
+    )
+    isGuess = rows.length > 0
+  }
+  if (!rows.length) return { cards: [], total: 0, pages: 0, isGuess }
+
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: { id: { in: rows.map((row) => row.id) } },
+    limit: SEARCH_PAGE,
+    depth: 2,
+    pagination: false,
+    select: cardFields,
+    overrideAccess: false,
+  })
+  const cards = rows.flatMap(({ id }) => {
+    const story = docs.find((doc) => doc.id === id)
+    return story ? [toCard(story, language)] : []
+  })
+  const total = isGuess ? rows.length : rows[0].total
+  return { cards, total, pages: Math.ceil(total / SEARCH_PAGE), isGuess }
+}

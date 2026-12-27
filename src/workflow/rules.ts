@@ -5,7 +5,14 @@ import { idOf } from '../lib/relation'
  * The newsroom rules, with no database access, so the server and the admin screen share them.
  * The server always has the final word.
  */
-export const STAGES = ['draft', 'in_review', 'scheduled', 'published', 'corrected', 'removed'] as const
+export const STAGES = [
+  'draft',
+  'in_review',
+  'scheduled',
+  'published',
+  'corrected',
+  'removed',
+] as const
 export type Stage = (typeof STAGES)[number]
 
 export const STAGE_LABELS: Record<Stage, string> = {
@@ -17,7 +24,14 @@ export const STAGE_LABELS: Record<Stage, string> = {
   removed: 'हटाई गई',
 }
 
-export const ACTIONS = ['submit', 'send_back', 'approve', 'schedule', 'remove', 'reinstate'] as const
+export const ACTIONS = [
+  'submit',
+  'send_back',
+  'approve',
+  'schedule',
+  'remove',
+  'reinstate',
+] as const
 export type Action = (typeof ACTIONS)[number]
 
 type ActionRule = { label: string; from: readonly Stage[]; role: Role; ownDraft?: true }

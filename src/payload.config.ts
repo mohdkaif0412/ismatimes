@@ -12,11 +12,13 @@ import { Authors } from './collections/Authors'
 import { Documents, Media } from './collections/Files'
 import { AuditLog, ContactMessages, Pages, Redirects, Subscribers } from './collections/Operations'
 import { OldSite } from './collections/OldSite'
+import { Newsletters } from './collections/Newsletters'
 import { Districts, Sections, Topics } from './collections/Taxonomy'
 import { Users } from './collections/Users'
 import { env } from './env'
 import { storyEditor } from './fields/editor'
 import { BreakingNews, Footer, Homepage, Menu, ReaderSupport, SiteSettings } from './globals'
+import { mailAdapter } from './lib/server/mail'
 import { NEWSROOM_QUEUE, publishScheduledTask } from './workflow/publish-scheduled'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -44,6 +46,7 @@ export default buildConfig({
     Documents,
     Pages,
     Subscribers,
+    Newsletters,
     ContactMessages,
     Users,
     Redirects,
@@ -54,10 +57,12 @@ export default buildConfig({
   ],
   bin: [
     { key: 'old-site', scriptPath: path.resolve(dirname, 'import/run.ts') },
+    { key: 'search-list', scriptPath: path.resolve(dirname, 'site/search-list.ts') },
     { key: 'sample-data', scriptPath: path.resolve(dirname, 'samples/run.ts') },
   ],
   globals: [Homepage, BreakingNews, Menu, Footer, ReaderSupport, SiteSettings],
   editor: storyEditor,
+  ...(mailAdapter && { email: mailAdapter }),
   db: postgresAdapter({
     pool: { connectionString: env.DATABASE_URL },
     migrationDir: path.resolve(dirname, 'migrations'),

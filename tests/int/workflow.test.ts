@@ -28,7 +28,9 @@ describe('reporters', () => {
 
   it('cannot see, change or submit the draft of another reporter', async () => {
     const story = await room.draft('reporter')
-    expect((await room.api('reporter2', 'GET', `/articles/${story.id}?draft=true`)).status).toBe(404)
+    expect((await room.api('reporter2', 'GET', `/articles/${story.id}?draft=true`)).status).toBe(
+      404,
+    )
     expect((await room.save('reporter2', story.id, { headline: 'x' })).status).toBe(403)
     expect([403, 404]).toContain((await room.step('reporter2', story.id, 'submit')).status)
     const list = await room.api('reporter2', 'GET', '/articles?draft=true&limit=0')
@@ -89,7 +91,12 @@ describe('reporters', () => {
     const { user } = room.people.reporter2
     const author = await room.payload.create({
       collection: 'authors',
-      data: { name: 'रिपोर्टर दो', nameEnglish: 'Reporter Two', slug: 'reporter-two', user: user.id },
+      data: {
+        name: 'रिपोर्टर दो',
+        nameEnglish: 'Reporter Two',
+        slug: 'reporter-two',
+        user: user.id,
+      },
     })
     const story = await room.draft('reporter2', { authors: undefined })
     expect(story.authors).toEqual([author.id])
@@ -129,7 +136,14 @@ describe('publishing', () => {
     const { status, json } = await room.publish('editor', empty.json.doc.id)
     expect(status).toBe(400)
     const paths = json.errors[0].data.errors.map((error: { path: string }) => error.path)
-    expect(paths.sort()).toEqual(['authors', 'headline', 'label', 'leadImage', 'section', 'summary'])
+    expect(paths.sort()).toEqual([
+      'authors',
+      'headline',
+      'label',
+      'leadImage',
+      'section',
+      'summary',
+    ])
   })
 
   it.each(['headline', 'summary', 'label', 'authors', 'section', 'leadImage'])(
@@ -219,7 +233,9 @@ describe('publishing', () => {
 describe('scheduling', () => {
   it('really publishes when the time comes, and not before', async () => {
     const story = await room.draft('editor')
-    const past = await room.step('editor', story.id, 'schedule', { publishAt: '2020-01-01T00:00:00Z' })
+    const past = await room.step('editor', story.id, 'schedule', {
+      publishAt: '2020-01-01T00:00:00Z',
+    })
     expect(past.status).toBe(400)
     await room.step('editor', story.id, 'schedule', { publishAt: inOneHour() })
     expect((await room.latest(story.id)).workflow).toBe('scheduled')
@@ -318,7 +334,9 @@ describe('corrections and removal', () => {
 
     expect((await room.publish('editor', story.id, { correctionNotes: [] })).status).toBe(400)
     const { id } = corrected.correctionNotes![0]
-    const changed = await room.publish('editor', story.id, { correctionNotes: [{ id, text: 'कुछ नहीं' }] })
+    const changed = await room.publish('editor', story.id, {
+      correctionNotes: [{ id, text: 'कुछ नहीं' }],
+    })
     expect(changed.status).toBe(400)
   })
 
@@ -327,7 +345,9 @@ describe('corrections and removal', () => {
     await room.publish('editor', story.id)
     expect((await room.step('editor', story.id, 'remove')).status).toBe(400)
     expect(await room.visitorSees(story.id)).toBe(true)
-    expect((await room.step('editor', story.id, 'remove', { note: 'गलत जानकारी' })).status).toBe(200)
+    expect((await room.step('editor', story.id, 'remove', { note: 'गलत जानकारी' })).status).toBe(
+      200,
+    )
     expect(await room.visitorSees(story.id)).toBe(false)
     expect((await room.publish('editor', story.id)).status).not.toBe(200)
 
@@ -343,7 +363,10 @@ describe('corrections and removal', () => {
     const attempts = [
       () => room.api('editor', 'PATCH', path, { _status: 'draft' }),
       () => room.api('editor', 'PATCH', `${path}?unpublishAllLocales=true`, {}),
-      () => room.api('editor', 'PATCH', `/articles?where[id][equals]=${story.id}`, { _status: 'draft' }),
+      () =>
+        room.api('editor', 'PATCH', `/articles?where[id][equals]=${story.id}`, {
+          _status: 'draft',
+        }),
       () => room.api('editor', 'DELETE', path),
       () => room.api('admin', 'DELETE', path),
     ]
@@ -384,7 +407,8 @@ describe('corrections and removal', () => {
 
 describe('addresses', () => {
   const redirect = async (from: string) =>
-    (await room.payload.find({ collection: 'redirects', where: { from: { equals: from } } })).docs[0]?.to
+    (await room.payload.find({ collection: 'redirects', where: { from: { equals: from } } }))
+      .docs[0]?.to
 
   it('two stories with the same headline get different addresses', async () => {
     const slugs = []

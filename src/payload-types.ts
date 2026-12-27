@@ -76,6 +76,7 @@ export interface Config {
     documents: Document;
     pages: Page;
     subscribers: Subscriber;
+    newsletters: Newsletter;
     'contact-messages': ContactMessage;
     users: User;
     redirects: Redirect;
@@ -100,6 +101,7 @@ export interface Config {
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
     'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
@@ -541,6 +543,7 @@ export interface Document {
 export interface Page {
   id: number;
   title: string;
+  language: 'hi' | 'en';
   body: {
     root: {
       type: string;
@@ -584,7 +587,26 @@ export interface Subscriber {
   consentAt: string;
   confirmedAt?: string | null;
   unsubscribedAt?: string | null;
-  tokenHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters".
+ */
+export interface Newsletter {
+  id: number;
+  subject: string;
+  intro?: string | null;
+  stories: (number | Article)[];
+  language: 'hi' | 'en';
+  /**
+   * भेजने के बाद इसे रोका या बदला नहीं जा सकता।
+   */
+  send?: boolean | null;
+  status?: ('draft' | 'sending' | 'sent') | null;
+  sentCount?: number | null;
+  lastSubscriber?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -879,6 +901,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'subscribers';
         value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'newsletters';
+        value: number | Newsletter;
       } | null)
     | ({
         relationTo: 'contact-messages';
@@ -1194,6 +1220,7 @@ export interface DocumentsSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
+  language?: T;
   body?: T;
   slug?: T;
   seoDescription?: T;
@@ -1212,7 +1239,22 @@ export interface SubscribersSelect<T extends boolean = true> {
   consentAt?: T;
   confirmedAt?: T;
   unsubscribedAt?: T;
-  tokenHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters_select".
+ */
+export interface NewslettersSelect<T extends boolean = true> {
+  subject?: T;
+  intro?: T;
+  stories?: T;
+  language?: T;
+  send?: T;
+  status?: T;
+  sentCount?: T;
+  lastSubscriber?: T;
   updatedAt?: T;
   createdAt?: T;
 }

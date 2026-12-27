@@ -10,7 +10,8 @@ const convert = (html: string, lead?: number) => {
   const { body, notes } = convertBody(html, (id) => (id === 404 ? null : id + 1000), lead)
   return { nodes: (body?.root.children ?? []) as unknown as Loose[], notes, text: bodyText(body) }
 }
-const kinds = (nodes: Loose[]) => nodes.map((node) => node.fields?.blockType ?? node.tag ?? node.type)
+const kinds = (nodes: Loose[]) =>
+  nodes.map((node) => node.fields?.blockType ?? node.tag ?? node.type)
 
 describe('old stories in the new format', () => {
   it('keeps headings, bold, lists, line breaks and links', () => {
@@ -79,10 +80,11 @@ describe('suggestions for approval', () => {
     expect(findByline(['कुछ खबर', line])?.names).toEqual(names)
   })
 
-  it.each(['By 2027 the plan will be ready', 'रिपोर्ट में कहा गया कि सब ठीक है और काम जारी रहेगा', 'संवाददाता ने पूछा'])(
-    'does not take a sentence for a name: %s',
-    (line) => expect(findByline([line])).toBeNull(),
-  )
+  it.each([
+    'By 2027 the plan will be ready',
+    'रिपोर्ट में कहा गया कि सब ठीक है और काम जारी रहेगा',
+    'संवाददाता ने पूछा',
+  ])('does not take a sentence for a name: %s', (line) => expect(findByline([line])).toBeNull())
 
   it('groups the spellings of one person, but not two people', () => {
     expect(nameKey('अजय कुमार पांडेय.')).toBe(nameKey('Ajay Kumar Pandey'))

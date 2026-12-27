@@ -4,9 +4,10 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
-import { StoryPage } from '@/components/site/StoryPage'
-import { env } from '@/env'
+import { JsonLd } from '@/components/site/JsonLd'
+import { storyCrumbs, StoryPage } from '@/components/site/StoryPage'
 import { cleanPath } from '@/lib/paths'
+import { absolute, crumbData, indianTime, storyData } from './seo'
 import { findRedirect, readMore, readStory, toStory } from './story'
 import type { Language } from './text'
 
@@ -35,7 +36,16 @@ export async function storyMetadata(language: Language, slug: string): Promise<M
   return {
     title: story.seoTitle,
     description: story.description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      // Only for true translations, which an editor has linked by hand.
+      ...(story.translation && {
+        languages: {
+          [language]: path,
+          [language === 'hi' ? 'en' : 'hi']: encodeURI(story.translation),
+        },
+      }),
+    },
     openGraph: {
       type: 'article',
       title: story.seoTitle,
@@ -43,7 +53,10 @@ export async function storyMetadata(language: Language, slug: string): Promise<M
       url: path,
       siteName: 'ISMA TIMES',
       locale: language === 'hi' ? 'hi_IN' : 'en_IN',
-      publishedTime: story.card.time || undefined,
+      publishedTime: story.card.time ? indianTime(story.card.time) : undefined,
+      modifiedTime: story.updatedAt ? indianTime(story.updatedAt) : undefined,
+      authors: story.authors.map((author) => absolute(author.href)),
+      section: story.card.section?.name,
       ...(image?.url && {
         images: [
           { url: image.url, width: image.width ?? undefined, height: image.height ?? undefined },
@@ -66,11 +79,13 @@ export async function StoryRoute({ language, slug }: { language: Language; slug:
     notFound()
   }
   const story = toStory(article)
+  const { related, newest } = await readMore(payload, article)
+  const image = typeof article.leadImage === 'object' ? article.leadImage : null
   return (
-    <StoryPage
-      story={story}
-      url={`${env.SITE_URL}${encodeURI(story.card.href)}`}
-      {...await readMore(payload, article)}
-    />
+    <>
+      <JsonLd data={storyData(story, image ?? null)} />
+      <JsonLd data={crumbData(storyCrumbs(story), story.headline)} />
+      <StoryPage story={story} url={absolute(story.card.href)} related={related} newest={newest} />
+    </>
   )
 }

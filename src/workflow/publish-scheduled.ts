@@ -1,7 +1,9 @@
 import type { Payload, TaskConfig } from 'payload'
 import { ValidationError } from 'payload'
 
+import { forgetUnconfirmed } from '../lib/server/subscribers'
 import type { ArticleContext } from './article-hooks'
+import { sendNewsletters } from './send-newsletters'
 
 const reasonOf = (error: unknown) => {
   if (error instanceof ValidationError) {
@@ -63,6 +65,8 @@ export const publishScheduledTask: TaskConfig = {
   schedule: [{ cron: '* * * * *', queue: NEWSROOM_QUEUE }],
   handler: async ({ req }) => {
     await publishDueStories(req.payload)
+    await sendNewsletters(req.payload)
+    await forgetUnconfirmed(req.payload)
     return { output: {} }
   },
 }
