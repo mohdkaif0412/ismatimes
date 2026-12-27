@@ -71,11 +71,23 @@ Scheduled stories are published by the running website, which checks three times
 
 ## Sample content
 
-`corepack pnpm sample-data` adds sample stories, ads, a breaking news line and a reader support box, so
-you can see every part of the design. All of it says "नमूना" (sample). It works only on your own
-computer, never on the live site.
+`corepack pnpm sample-data` fills your own computer with invented content, so you can see and try every
+part: about 90 stories for every section, district and label, in Hindi and English; topics and writers;
+stories at every step in the newsroom; reader messages, newsletter readers and an unsent newsletter; ads,
+a support box and 30 days of page views. All of it says "नमूना" or "Sample". It refuses to run on a server.
 
-`corepack pnpm sample-data remove` takes all of it away.
+It also makes four logins, one for each role, and shows their new passwords once on the screen.
+
+`corepack pnpm sample-data remove` takes all of it away and puts the homepage and settings back. What you
+changed or wrote yourself meanwhile stays, and the command tells you about it. Only the record of work
+keeps its lines, because nobody can erase it.
+
+- Running it again gives the same content, no copies. Only the passwords are new.
+- The breaking news line and the "Trending" strip never show sample words on the website, on purpose:
+  nobody should ever read an invented line as breaking news. In the panel both have sample entries.
+- To add a YouTube video from your own channel, put its link into `SAMPLE_VIDEO` in
+  `src/samples/stories.ts` and run the command again.
+- The texts are in `src/samples/texts/`.
 
 ## Ways to earn money
 

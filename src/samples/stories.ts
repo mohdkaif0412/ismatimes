@@ -1,28 +1,54 @@
-import type { Drawing } from './pictures'
+import type { Drawing, Shape } from './pictures'
+import { BIHAR_TEXTS } from './texts/bihar'
+import { ENGLISH_TEXTS } from './texts/english'
+import { MORE_TEXTS } from './texts/more'
+import { PLACE_TEXTS } from './texts/places'
 
 /**
- * Sample stories that show what the design can do. Every headline starts with "नमूना", the places
- * and people do not exist, and nothing here can be mistaken for news.
+ * Sample stories that show what the design can do. Every headline starts with "नमूना" (or "Sample"),
+ * the places and people do not exist, and nothing here can be mistaken for news.
  */
-type Part = string | { h2: string } | { list: string[] } | { block: Record<string, unknown> }
+export type Part = string | { h2: string } | { list: string[] } | { block: Record<string, unknown> }
+export type Writer = 'one' | 'two' | 'three' | 'four' | 'desk'
+export type TopicKey = 'one' | 'two' | 'three' | 'four'
 export type Sample = {
   key: string
-  label: 'live' | 'ground_report' | 'opinion' | 'explainer' | 'sponsored' | 'news'
+  language?: 'hi' | 'en'
+  label:
+    | 'live'
+    | 'ground_report'
+    | 'opinion'
+    | 'explainer'
+    | 'sponsored'
+    | 'news'
+    | 'exclusive'
+    | 'press_release'
   section: string
+  district?: string
   headline: string
-  summary: string
-  drawing: Drawing
+  summary: string | null
+  /** Null: a story without a main photo, as many old ones are. */
+  drawing: Drawing | null
+  shape?: Shape
   palette: number
-  author: 'one' | 'two' | 'desk'
+  authors: Writer[]
   /** All are a few days old, so that real stories stay at the top. */
   hoursAgo: number
-  topics?: boolean
+  topics?: TopicKey[]
   sources?: { name: string; url?: string }[]
   corrections?: string[]
   isUpdated?: boolean
-  /** "photo" in a block is replaced with a drawn picture. */
+  /** The key of the same story in the other language. Set on one side only. */
+  translationOf?: string
+  /**
+   * In a block, "photo" becomes a drawn picture, "tall photo" and "small photo" the special ones,
+   * "sample document" the PDF, and "story:key" the sample story with that key.
+   */
   body: (minutesAgo: (minutes: number) => string) => Part[]
 }
+
+/** The owner chooses a video from the paper's own channel. Until then no story carries one. */
+export const SAMPLE_VIDEO: string | null = null
 
 const FILLER = [
   'यह सिर्फ़ नमूने का पैराग्राफ़ है। इसे इसलिए लिखा गया है कि आप देख सकें कि असली खबर छपने पर पेज कैसा दिखेगा, अक्षर कितने बड़े होंगे और लाइनों के बीच कितनी जगह रहेगी।',
@@ -31,7 +57,7 @@ const FILLER = [
   'खबर के बीच में फ़ोटो, कथन, तालिका या घटनाक्रम जोड़े जा सकते हैं। संपादक इन्हें admin में एक बटन से लगाते हैं, इसके लिए किसी कोड की ज़रूरत नहीं है।',
 ]
 
-export const SAMPLES: Sample[] = [
+const FIRST_SAMPLES: Sample[] = [
   {
     key: 'live',
     label: 'live',
@@ -40,9 +66,9 @@ export const SAMPLES: Sample[] = [
     summary: 'यह नमूना है, असली खबर नहीं। चुनाव या बड़े कार्यक्रम के दिन नई बात सबसे ऊपर जुड़ती जाएगी।',
     drawing: 'city',
     palette: 0,
-    author: 'desk',
+    authors: ['desk'],
     hoursAgo: 75,
-    topics: true,
+    topics: ['one'],
     isUpdated: true,
     body: (ago) => [
       FILLER[0],
@@ -91,9 +117,9 @@ export const SAMPLES: Sample[] = [
     summary: 'यह नमूना है, असली खबर नहीं। इस एक पेज पर वे सारे हिस्से हैं जो रिपोर्टर अपनी खबर में लगा सकते हैं।',
     drawing: 'river',
     palette: 1,
-    author: 'one',
+    authors: ['one'],
     hoursAgo: 77,
-    topics: true,
+    topics: ['one'],
     sources: [
       { name: 'नमूना स्रोत: सरकारी दस्तावेज़ का नाम यहाँ आएगा' },
       { name: 'नमूना स्रोत: जिनसे बात हुई, उनका नाम और पद' },
@@ -157,9 +183,9 @@ export const SAMPLES: Sample[] = [
       'यह नमूना है, असली खबर नहीं। नमूना गाँव में 1 जनवरी 2020 को क्या बदला, किसने बदला और किस पर असर हुआ।',
     drawing: 'page',
     palette: 4,
-    author: 'two',
+    authors: ['two'],
     hoursAgo: 80,
-    topics: true,
+    topics: ['one'],
     sources: [{ name: 'नमूना स्रोत: आदेश का नाम, दफ़्तर और तारीख यहाँ आएगी' }],
     body: (ago) => [
       'नमूना जवाब: पहले पैराग्राफ़ में ही सीधा जवाब आता है। पाठक को पूरी बात एक बार में समझ आ जाए, इसलिए यहाँ कौन, क्या, कहाँ और कब लिखा जाता है।',
@@ -225,7 +251,7 @@ export const SAMPLES: Sample[] = [
     summary: 'यह नमूना है। असली लेख आने पर इसे हटा दें।',
     drawing: 'hills',
     palette,
-    author,
+    authors: [author],
     hoursAgo,
     body: () => FILLER,
   })),
@@ -244,8 +270,228 @@ export const SAMPLES: Sample[] = [
     summary: 'यह नमूना है। पैसे लेकर छपी सामग्री पर हमेशा "प्रायोजित" लिखा रहता है।',
     drawing,
     palette,
-    author: 'desk',
+    authors: ['desk'],
     hoursAgo: 100 + index,
     body: () => FILLER.slice(0, 3),
   })),
 ]
+
+type Plan = [
+  key: string,
+  section: string,
+  options?: Partial<Sample> & { after?: number; add?: Block[] },
+]
+type Block = Record<string, unknown>
+
+const PLANS: Plan[] = [
+  // Bihar, with every district
+  ['school-library', 'bihar', { district: 'aurangabad', topics: ['one', 'two'] }],
+  ['pond-cleaning', 'bihar', { district: 'aurangabad', label: 'ground_report', topics: ['one'] }],
+  [
+    'bus-timings',
+    'bihar',
+    {
+      district: 'aurangabad',
+      corrections: ['नमूना सुधार: पहले बस का समय गलत लिखा था। अब सही समय लिख दिया गया है।'],
+    },
+  ],
+  ['seed-fair', 'bihar', { district: 'aurangabad' }],
+  ['handpump-repair', 'bihar', { district: 'gaya' }],
+  ['weaver-market', 'bihar', { district: 'gaya', label: 'exclusive' }],
+  ['night-school', 'bihar', { district: 'gaya', topics: ['one', 'two'] }],
+  ['bridge-paint', 'bihar', { district: 'gaya' }],
+  ['reading-room', 'bihar', { district: 'patna', topics: ['two'] }],
+  ['footpath-trees', 'bihar', { district: 'patna' }],
+  ['boat-race', 'bihar', { district: 'patna', topics: ['four'] }],
+  ['museum-day', 'bihar', { district: 'patna', hoursAgo: 400 * 24 }],
+  ['potter-wheel', 'bihar', { district: 'arwal' }],
+  ['solar-lamps', 'bihar', { district: 'arwal' }],
+  ['girls-football', 'bihar', { district: 'arwal', topics: ['four'] }],
+  ['road-repair', 'bihar', { district: 'arwal' }],
+  ['rain-forecast', 'bihar', { isUpdated: true }],
+  ['mango-orchard', 'bihar'],
+  ['folk-songs', 'bihar', { authors: ['one', 'two', 'three'] }],
+  [
+    'milk-cooperative',
+    'bihar',
+    { add: [{ blockType: 'relatedStory', article: 'story:seed-fair' }] },
+  ],
+  ['old-letters', 'bihar', { drawing: null }],
+  ['weekly-market', 'bihar', { summary: null }],
+
+  ['metro-art', 'delhi-ncr'],
+  ['terrace-garden', 'delhi-ncr'],
+  ['book-fair', 'delhi-ncr'],
+  [
+    'water-tank',
+    'delhi-ncr',
+    {
+      sources: [{ name: 'नमूना स्रोत: कॉलोनी की बैठक का काल्पनिक रजिस्टर' }],
+      add: [{ blockType: 'document', file: 'sample document' }],
+    },
+  ],
+  ['cycle-lane', 'delhi-ncr', { label: 'exclusive' }],
+  [
+    'street-food',
+    'delhi-ncr',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo', 'photo'] }] },
+  ],
+
+  ['apple-harvest', 'jammu-kashmir', { label: 'ground_report' }],
+  ['snow-road', 'jammu-kashmir'],
+  ['wood-carving', 'jammu-kashmir'],
+  ['lake-boats', 'jammu-kashmir'],
+  ['saffron-field', 'jammu-kashmir'],
+  ['winter-school', 'jammu-kashmir'],
+
+  ['train-canteen', 'india'],
+  [
+    'wildlife-count',
+    'india',
+    {
+      add: [
+        {
+          blockType: 'table',
+          caption: 'नमूना तालिका: बहुत चौड़ी तालिका फ़ोन पर भी पढ़ी जा सके',
+          rows: `जगह\t${Array.from({ length: 11 }, (_, i) => `साल ${i + 1}`).join('\t')}\n${[
+            'पहली झील',
+            'दूसरी झील',
+            'घास का मैदान',
+            'नदी का किनारा',
+          ]
+            .map((name, row) =>
+              [name, ...Array.from({ length: 11 }, (_, i) => 120 + row * 45 + i * 13)].join('\t'),
+            )
+            .join('\n')}`,
+          hasHeader: true,
+        },
+      ],
+    },
+  ],
+  ['postal-van', 'india', { shape: 'small' }],
+  ['sea-beach', 'india'],
+
+  ['island-ferry', 'world'],
+  ['desert-train', 'world'],
+  ['lighthouse', 'world', { shape: 'tall' }],
+  ['kite-day', 'world'],
+  [
+    'mountain-bakery',
+    'world',
+    {
+      add: [{ blockType: 'image', image: 'small photo', caption: 'नमूना: छोटी फ़ोटो', small: true }],
+    },
+  ],
+  ['river-museum', 'world'],
+
+  ['calligraphy-class', 'muslim-world', { topics: ['three'] }],
+  ['carpet-school', 'muslim-world', { topics: ['three'] }],
+  ['oasis-library', 'muslim-world'],
+  ['spice-market', 'muslim-world'],
+  ['old-observatory', 'muslim-world'],
+  ['football-cup', 'muslim-world', { topics: ['four'] }],
+
+  ['reading-habit', 'opinion', { label: 'opinion', authors: ['one'] }],
+  ['village-pond', 'opinion', { label: 'opinion', authors: ['two'] }],
+  ['phone-children', 'opinion', { label: 'opinion', authors: ['three'] }],
+  ['slow-news', 'opinion', { label: 'opinion', authors: ['four'] }],
+
+  ['making-kite', 'video'],
+  ['clay-toys', 'video'],
+  ['river-morning', 'video'],
+
+  ['grandmother-recipe', 'articles'],
+  ['letter-writing', 'articles'],
+
+  ['tree-drive', 'press-release', { label: 'press_release', authors: ['four'] }],
+  ['computer-course', 'press-release', { label: 'press_release', authors: ['four'] }],
+  ['health-walk', 'press-release', { label: 'press_release', authors: ['four'] }],
+
+  ['village-kabaddi', 'sports'],
+  [
+    'marathon',
+    'sports',
+    {
+      add: [
+        {
+          blockType: 'embed',
+          // The paper's own account, and a post number that does not exist.
+          url: 'https://x.com/ismatimes/status/1',
+          caption: 'नमूना: सोशल मीडिया पोस्ट का लिंक ऐसा दिखेगा। इसके पीछे कोई असली पोस्ट नहीं है।',
+        },
+      ],
+    },
+  ],
+  ['chess-class', 'sports'],
+
+  ['weather-app', 'tech'],
+  ['school-robot', 'tech'],
+  ['radio-club', 'tech'],
+
+  ['en-pond-cleaning', 'bihar', { district: 'aurangabad', translationOf: 'pond-cleaning' }],
+  ['en-apple-harvest', 'jammu-kashmir', { translationOf: 'apple-harvest' }],
+  ['en-tea-garden', 'india', { label: 'exclusive' }],
+  ['en-night-market', 'delhi-ncr'],
+  ['en-mountain-radio', 'world'],
+  ['en-toy-lab', 'tech'],
+  ['en-craft-fair', 'muslim-world'],
+  ['en-lake-school', 'world', { label: 'ground_report' }],
+  ['en-reading-essay', 'opinion', { label: 'opinion', authors: ['one'] }],
+]
+
+const TEXTS = { ...BIHAR_TEXTS, ...PLACE_TEXTS, ...MORE_TEXTS, ...ENGLISH_TEXTS }
+const DRAWINGS: Drawing[] = ['hills', 'river', 'city', 'page']
+const WRITERS: Writer[] = ['one', 'two', 'three', 'four']
+
+/** The parts of a text. Extra blocks come after the third part, where a reporter would put them. */
+function partsOf(key: string, add: Block[], after = 3): Part[] {
+  const parts: Part[] = []
+  for (const line of TEXTS[key].text.split('\n')) {
+    const last = parts.at(-1)
+    if (line.startsWith('## ')) parts.push({ h2: line.slice(3) })
+    else if (!line.startsWith('- ')) parts.push(line)
+    else if (last && typeof last === 'object' && 'list' in last) last.list.push(line.slice(2))
+    else parts.push({ list: [line.slice(2)] })
+  }
+  parts.splice(after, 0, ...add.map((block) => ({ block })))
+  return parts
+}
+
+function fromText(
+  [key, section, { add = [], after, ...options } = {}]: Plan,
+  index: number,
+): Sample {
+  if (!TEXTS[key]) throw new Error(`No sample text for "${key}"`)
+  const { headline, summary } = TEXTS[key]
+  const isEnglish = key.startsWith('en-')
+  const blocks = [...add]
+  // Every third story also has a photo in the text.
+  if (index % 3 === 0) blocks.push({ blockType: 'image', image: 'photo' })
+  if (section === 'video' && SAMPLE_VIDEO) {
+    blocks.push({ blockType: 'embed', url: SAMPLE_VIDEO, caption: 'नमूना: वीडियो ऐसा दिखेगा' })
+  }
+  return {
+    key,
+    language: isEnglish ? 'en' : 'hi',
+    label: 'news',
+    section,
+    headline,
+    summary,
+    drawing: DRAWINGS[index % DRAWINGS.length],
+    palette: Math.floor(index / 4) % 5,
+    authors: [WRITERS[index % WRITERS.length]],
+    // From four days to about a month ago, evenly.
+    hoursAgo: 104 + index * 8,
+    ...options,
+    body: () => partsOf(key, blocks, after),
+  }
+}
+
+export const SAMPLES: Sample[] = [...FIRST_SAMPLES, ...PLANS.map(fromText)]
+
+/** One story for every step in the newsroom. Readers see none of them. */
+export const DESK_STEPS = ['draft', 'review', 'back', 'scheduled', 'sensitive', 'removed'] as const
+export const deskStory = (step: (typeof DESK_STEPS)[number]) => {
+  const { headline, summary } = TEXTS[`desk-${step}`]
+  return { headline, summary, parts: partsOf(`desk-${step}`, []) }
+}

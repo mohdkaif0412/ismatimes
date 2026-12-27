@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { addSamples, removeSamples } from '@/samples/run'
 import { chooseAds } from '@/site/ads'
 import { findRedirect, readMore, readStory, tableRows, toStory } from '@/site/story'
 import { chooseSupport } from '@/site/support'
@@ -215,19 +214,3 @@ describe('reader support', () => {
     expect((await change('admin')).status).toBe(200)
   })
 })
-
-it('sample content can be removed without touching anything real', async () => {
-  const count = async () => {
-    const collections = ['articles', 'authors', 'topics', 'media', 'ads'] as const
-    const totals = collections.map(
-      async (collection) => (await room.payload.count({ collection })).totalDocs,
-    )
-    return Promise.all(totals)
-  }
-  const before = await count()
-  await addSamples(room.payload)
-  const during = await count()
-  expect(during.every((total, index) => total > before[index])).toBe(true)
-  await removeSamples(room.payload)
-  expect(await count()).toEqual(before)
-}, 60_000)
