@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { createLocalReq, getPayload } from 'payload'
 
 import { addRedirect } from './lib/redirects'
+import { DESCRIPTIONS } from './seed-descriptions'
 import { pageBody, PAGE_SEEDS } from './seed-pages'
 
 /**
@@ -39,7 +40,7 @@ if (await isEmpty('sections')) {
   for (const [index, [slug, name, nameEnglish]] of SECTIONS.entries()) {
     await payload.create({
       collection: 'sections',
-      data: { slug, name, nameEnglish, order: (index + 1) * 10 },
+      data: { slug, name, nameEnglish, description: DESCRIPTIONS[slug], order: (index + 1) * 10 },
     })
   }
   payload.logger.info('Created the sections')
@@ -53,7 +54,14 @@ if (bihar && (await isEmpty('districts'))) {
   for (const [index, [slug, name, nameEnglish]] of BIHAR_DISTRICTS.entries()) {
     await payload.create({
       collection: 'districts',
-      data: { slug, name, nameEnglish, section: bihar, order: (index + 1) * 10 },
+      data: {
+        slug,
+        name,
+        nameEnglish,
+        section: bihar,
+        description: DESCRIPTIONS[slug],
+        order: (index + 1) * 10,
+      },
     })
   }
   payload.logger.info('Created the first districts')

@@ -1,14 +1,14 @@
-import * as migration_20261227_065009_initial from './20261227_065009_initial';
-import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom';
-import * as migration_20261227_073459_old_site from './20261227_073459_old_site';
-import * as migration_20261227_074810_story_video from './20261227_074810_story_video';
-import * as migration_20261227_082702_income from './20261227_082702_income';
-import * as migration_20261227_091128_reader_tools from './20261227_091128_reader_tools';
-import * as migration_20261227_123819_cloud_storage_fields from './20261227_123819_cloud_storage_fields';
-import * as migration_20261227_140621_exclusive_label from './20261227_140621_exclusive_label';
-import * as migration_20261227_154348_english_descriptions from './20261227_154348_english_descriptions';
-import * as migration_20261227_154740_topic_explainer from './20261227_154740_topic_explainer';
-import * as migration_20261227_155219_gemini_switch from './20261227_155219_gemini_switch';
+import * as migration_20261227_065009_initial from './20261227_065009_initial'
+import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom'
+import * as migration_20261227_073459_old_site from './20261227_073459_old_site'
+import * as migration_20261227_074810_story_video from './20261227_074810_story_video'
+import * as migration_20261227_082702_income from './20261227_082702_income'
+import * as migration_20261227_091128_reader_tools from './20261227_091128_reader_tools'
+import * as migration_20261227_123819_cloud_storage_fields from './20261227_123819_cloud_storage_fields'
+import * as migration_20261227_140621_exclusive_label from './20261227_140621_exclusive_label'
+import * as migration_20261227_154348_english_descriptions from './20261227_154348_english_descriptions'
+import * as migration_20261227_154740_topic_explainer from './20261227_154740_topic_explainer'
+import * as migration_20261227_155219_gemini_switch from './20261227_155219_gemini_switch'
 
 export const migrations = [
   {
@@ -64,6 +64,6 @@ export const migrations = [
   {
     up: migration_20261227_155219_gemini_switch.up,
     down: migration_20261227_155219_gemini_switch.down,
-    name: '20261227_155219_gemini_switch'
+    name: '20261227_155219_gemini_switch',
   },
-];
+]
