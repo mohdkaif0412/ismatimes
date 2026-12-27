@@ -613,6 +613,10 @@ export const sayOne = (text: string) => ONE[say(text, 'en')] ?? say(text, 'en')
 /** Texts with a changing part. */
 const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
   [
+    /^यह पेज अभी नहीं छप सकता। पहले यह जानकारी भरें: ([^]+)$/,
+    (missing) => `This page cannot be published yet. First fill in: ${missing}`,
+  ],
+  [
     /^(.+), (\d+ × \d+)(?:, फ़ोन पर (\d+ × \d+))?$/,
     (place, size, phone) => `${say(place, 'en')}, ${size}${phone ? `, on phones ${phone}` : ''}`,
   ],

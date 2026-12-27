@@ -415,3 +415,53 @@ test('the checklist leads to what is missing, and the preview follows the typing
     timeout: 15_000,
   })
 })
+
+test('an editor changes a policy page in the panel, and it is public only without gaps', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000)
+  const context = await browser.newContext({
+    baseURL: origin,
+    viewport: { width: 1440, height: 900 },
+  })
+  await login(context.request)
+  const find = '/api/pages?where[slug][equals]=terms&draft=true&depth=0'
+  const [{ id }] = (await (await context.request.get(find, { headers })).json()).docs
+  const page = await context.newPage()
+  await page.goto(`/admin/collections/pages/${id}`)
+  const text = page.locator('[data-field-path="body"] [contenteditable="true"]').first()
+
+  await text.locator('h2').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' (बदला शीर्षक)')
+  await text.locator('li').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' (बदली सूची)')
+  // The editor lets a click fall through the link, so that it is edited and not followed.
+  await text.locator('a').first().click({ force: true })
+  await page.locator('.link-editor .link-edit').click()
+  const drawer = page.getByRole('dialog').filter({ has: page.locator('input[name="url"]') })
+  await drawer.locator('input[name="url"]').fill('/team/')
+  await drawer.locator('button[type="submit"]').click()
+  await expect(drawer).toBeHidden()
+
+  // One fact is still missing: the panel says which, and readers keep the draft notice.
+  await page.locator('#action-save').click()
+  await expect(
+    page.getByText('This page cannot be published yet. First fill in:').first(),
+  ).toBeVisible()
+  const main = async () => (await (await context.request.get('/terms/')).text()).split('</main>')[0]
+  expect(await main()).not.toContain('बदला शीर्षक')
+
+  await text.locator('p', { hasText: 'NEEDS INPUT' }).click({ clickCount: 3 })
+  await page.keyboard.type('ये नियम जाँच के दिन से लागू हैं।')
+  await expect(text).not.toContainText('NEEDS INPUT')
+  await page.locator('#action-save').click()
+  await expect(async () => {
+    const html = await main()
+    for (const part of ['बदला शीर्षक', 'बदली सूची', 'href="/team/"', 'जाँच के दिन से']) {
+      expect(html).toContain(part)
+    }
+    expect(html).not.toContain('NEEDS INPUT')
+  }).toPass({ timeout: 15_000 })
+})

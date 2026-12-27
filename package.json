@@ -17,6 +17,8 @@
     "compare-sites": "payload compare-sites",
     "search-list": "payload search-list",
     "photo-shapes": "payload photo-shapes",
+    "policy-pages": "payload policy-pages",
+    "policy-review": "payload run scripts/policy-review.ts",
     "sample-data": "payload sample-data",
     "generate": "payload generate:types && payload generate:importmap",
     "typecheck": "next typegen && tsc --noEmit",

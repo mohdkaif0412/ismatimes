@@ -75,6 +75,7 @@ export default buildConfig({
     { key: 'compare-sites', scriptPath: path.resolve(dirname, 'import/compare.ts') },
     { key: 'search-list', scriptPath: path.resolve(dirname, 'site/search-list.ts') },
     { key: 'photo-shapes', scriptPath: path.resolve(dirname, 'import/photo-shapes.ts') },
+    { key: 'policy-pages', scriptPath: path.resolve(dirname, 'import/policy-pages.ts') },
     { key: 'sample-data', scriptPath: path.resolve(dirname, 'samples/run.ts') },
   ],
   globals: bilingualGlobals([Homepage, BreakingNews, Menu, Footer, ReaderSupport, SiteSettings]),

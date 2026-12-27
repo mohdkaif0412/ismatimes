@@ -87,6 +87,13 @@ All of these are in `/admin`, in the group Income, for admins only.
 - **Sponsored stories:** choose "Sponsored" as the kind of story. The page says at the top that it was
   paid for.
 
+## The policy pages
+
+- The texts are in `src/policy-texts.ts`; `corepack pnpm policy-pages` brings untouched drafts up to date.
+- Change a page in `/admin` under Website → Pages. It cannot be published while it holds `[NEEDS INPUT`.
+- `docs/policy-review.html` is for the meeting with the owner and the lawyer. `corepack pnpm policy-review`
+  writes it again from the texts.
+
 ## Search engines and AI
 
 - `docs/seo-guide.md`: one page in Hindi for reporters. `docs/seo-audit.md`: what was checked, with links.

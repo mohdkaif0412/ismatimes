@@ -1,9 +1,15 @@
 import { exportEndpoint } from '../admin/export'
-import { APIError, type CollectionConfig } from 'payload'
+import {
+  APIError,
+  ValidationError,
+  type CollectionBeforeValidateHook,
+  type CollectionConfig,
+} from 'payload'
 
 import { allow, atLeast, hiddenBelow, nobody } from '../access/roles'
 import { pageEditor } from '../fields/editor'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
+import { missingFacts, plainLines } from '../lib/missing-facts'
 import { cleanPath } from '../lib/paths'
 import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 
@@ -20,6 +26,25 @@ export const TRUST_PAGES = [
   { value: 'terms', label: 'शर्तें (/terms/)' },
   { value: 'advertise', label: 'विज्ञापन दें (/advertise/)' },
 ]
+
+/** Readers must never meet a page with holes in it. Saving a draft always works. */
+const refuseUnfinished: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
+  const page = { ...originalDoc, ...data }
+  if (page._status !== 'published') return data
+  const places = [
+    ['title', missingFacts(page.title ?? '')],
+    ['body', plainLines(page.body).flatMap(missingFacts)],
+    ['seoDescription', missingFacts(page.seoDescription ?? '')],
+  ] as const
+  const errors = places
+    .filter(([, missing]) => missing.length)
+    .map(([path, missing]) => ({
+      path,
+      message: `यह पेज अभी नहीं छप सकता। पहले यह जानकारी भरें: ${[...new Set(missing)].join('; ')}`,
+    }))
+  if (errors.length) throw new ValidationError({ collection: 'pages', errors, req })
+  return data
+}
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -39,6 +64,7 @@ export const Pages: CollectionConfig = {
   },
   versions: { drafts: true, maxPerDoc: 50 },
   hooks: {
+    beforeValidate: [refuseUnfinished],
     afterChange: [auditChange('pages', 'title'), refreshAfterChange],
     afterDelete: [auditDelete('pages', 'title'), refreshAfterDelete],
   },

@@ -83,6 +83,23 @@ docker compose cp web:/app/import-reports/compare-sites.csv .
 
 Every row with text in the last column, `check_this`, needs a look.
 
+### The policy pages
+
+A new website creates the six policy pages by itself, as drafts with the present text. If the website was
+installed before this text existed, bring the drafts up to date:
+
+```sh
+docker compose exec web node_modules/.bin/payload policy-pages          # only shows what would happen
+docker compose exec web node_modules/.bin/payload policy-pages --go     # saves the new drafts
+```
+
+It replaces a page only while it is the untouched first draft. A page that somebody changed, or that was
+ever published, is left alone. Running it twice is safe. It never publishes anything.
+
+Then in the newsroom, under Website → Pages: fill in every `[NEEDS INPUT: …]`, let the owner and a lawyer
+read the text, and publish **all six together**, because they link to each other. The panel refuses to
+publish a page while a fact is missing.
+
 ## 6. Check before the switch
 
 - [ ] Home, a section, a story, search, /en/, /contact-us/ on a phone

@@ -146,12 +146,19 @@ if (!homepage.blocks?.length) {
 }
 
 const { docs: pages } = await payload.find({ collection: 'pages', draft: true, pagination: false })
-for (const { slug, title, language, ready, text } of PAGE_SEEDS) {
+for (const { slug, title, language, ready, text, description } of PAGE_SEEDS) {
   if (pages.some((page) => page.slug === slug)) continue
   await payload.create({
     collection: 'pages',
     draft: !ready,
-    data: { slug, title, language, body: pageBody(text), _status: ready ? 'published' : 'draft' },
+    data: {
+      slug,
+      title,
+      language,
+      body: pageBody(text),
+      seoDescription: description,
+      _status: ready ? 'published' : 'draft',
+    },
   })
   payload.logger.info(`Created the page /${slug}/${ready ? '' : ' as a draft'}`)
 }
