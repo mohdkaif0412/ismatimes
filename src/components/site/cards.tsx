@@ -1,147 +1,386 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
-import { storyTime } from '@/lib/time'
+import { cardTime } from '@/lib/time'
 import type { Card } from '@/site/cards'
+import { markWords } from '@/site/search'
 import { TEXT, type Language } from '@/site/text'
 import { PlayIcon } from './icons'
-import { Photo } from './Photo'
+import { Symbol } from './Logo'
+import { NoPhoto, Photo } from './Photo'
 
-type Base = { card: Card; language: Language }
+/*
+ * The card system. Every card has one real link, the headline, which covers the whole card.
+ * Lead, Overlay, Standard, Horizontal, TextOnly, Numbered, OpinionCard. A card with a video
+ * carries a play mark by itself.
+ */
+type Base = { card: Card; language: Language; hideSection?: boolean }
 
-/** Opinion, press releases and paid stories always say what they are. */
-export function Kicker({ card, language, hideSection }: Base & { hideSection?: boolean }) {
+const CHIP =
+  'strong mb-1 inline-flex w-fit items-center rounded-[4px] px-2 py-0.5 text-[0.8125rem] leading-normal'
+
+/** Paid stories and press releases always say what they are. */
+export function Kicker({ card, language, hideSection }: Base) {
   const special = TEXT[language].labels[card.label]
+  if (card.label === 'live') return <LiveChip text={special} />
+  if (card.label === 'sponsored' || card.label === 'press_release') {
+    return <p className={`${CHIP} text-soft border border-current`}>{special}</p>
+  }
   const text = special ?? (hideSection ? null : card.section?.name)
-  if (!text) return null
-  return <p className="text-accent text-small strong mb-0.5">{text}</p>
+  return text ? <p className="text-accent text-small strong">{text}</p> : null
 }
 
-export function Time({ card, language, className = '' }: Base & { className?: string }) {
+export const LiveChip = ({ text }: { text: string }) => (
+  <p className={`${CHIP} bg-live gap-1.5 text-white`}>
+    <span className="size-2 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+    {text}
+  </p>
+)
+
+/** "गया · 2 घंटे पहले". The browser keeps "ago" right while the page is open: see SiteScripts. */
+export function Meta({ card, language, className = '' }: Base & { className?: string }) {
   if (!card.time) return null
   return (
-    <time dateTime={card.time} className={`text-soft text-small block ${className}`}>
-      {storyTime(card.time, language)}
-    </time>
+    <p className={`text-soft text-small ${className}`}>
+      {card.place && `${card.place} · `}
+      <time dateTime={card.time} data-ago={language} suppressHydrationWarning>
+        {cardTime(card.time, language)}
+      </time>
+    </p>
   )
 }
 
-export function HeadlineLink({ card }: { card: Card }) {
-  return (
-    <Link href={card.href} prefetch={false} lang={card.language} className="headline-link">
-      {card.headline}
-    </Link>
-  )
-}
-
-/** The photo repeats the headline link for people with a mouse; screen readers skip it. */
-export function PhotoLink({
-  card,
-  className = '',
-  ...photo
-}: { card: Card } & Omit<Parameters<typeof Photo>[0], 'picture'>) {
-  if (!card.picture) return null
+export function HeadlineLink({ card, marked }: { card: Card; marked?: string }) {
   return (
     <Link
       href={card.href}
       prefetch={false}
-      tabIndex={-1}
-      aria-hidden="true"
-      className={`block ${className}`}
+      lang={card.language}
+      className="card-link calm group-hover/card:text-accent"
     >
-      <span className="relative block">
-        <Photo picture={card.picture} {...photo} />
-        {card.videoId && (
-          <span className="bg-accent text-on-accent absolute bottom-0 left-0 grid size-8 place-items-center">
-            <PlayIcon className="size-5" />
-          </span>
-        )}
-      </span>
+      {marked
+        ? markWords(card.headline, marked).map(({ part, isMatch }, index) =>
+            isMatch ? (
+              <mark key={index} className="bg-highlight/35 rounded-[3px] text-inherit">
+                {part}
+              </mark>
+            ) : (
+              part
+            ),
+          )
+        : card.headline}
     </Link>
   )
 }
 
-/** Photo on top, headline below. */
-export function TallCard({
+type Shape = 'wide' | 'classic' | 'square'
+
+function CardPhoto({
   card,
-  language,
-  hideSection,
   shape = 'classic',
-  sizes = '(width >= 64rem) 300px, (width >= 48rem) 45vw, 92vw',
-  size = 'text-h3',
-  summary = true,
+  sizes,
   first,
-}: Base & {
-  hideSection?: boolean
-  shape?: 'wide' | 'classic'
-  sizes?: string
-  size?: string
-  summary?: boolean
+  className = '',
+}: {
+  card: Card
+  shape?: Shape
+  sizes: string
   first?: boolean
+  className?: string
 }) {
   return (
-    <article>
-      <PhotoLink card={card} shape={shape} sizes={sizes} first={first} className="mb-4" />
-      <Kicker card={card} language={language} hideSection={hideSection} />
-      <h3 className={size}>
-        <HeadlineLink card={card} />
-      </h3>
-      {summary && card.summary && (
-        <p className="text-soft text-ui mt-1 line-clamp-2 max-w-[60ch]">{card.summary}</p>
+    <div className={`relative overflow-hidden ${className}`}>
+      {card.picture ? (
+        <Photo
+          // The headline says it all. A repeated description would only slow down a screen reader.
+          picture={{ ...card.picture, alt: first ? card.picture.alt : '' }}
+          shape={shape}
+          sizes={sizes}
+          first={first}
+          className="calm group-hover/card:scale-103"
+        />
+      ) : (
+        <NoPhoto shape={shape} />
       )}
-      <Time card={card} language={language} className="mt-2" />
-    </article>
+      {card.videoId && <PlayMark />}
+    </div>
   )
 }
 
-/** A row in a long list: a wide photo and summary on computers, a small photo on phones. */
-export function WideRow({ card, language, hideSection }: Base & { hideSection?: boolean }) {
+const PlayMark = ({ className = 'size-9' }: { className?: string }) => (
+  <span
+    className={`absolute bottom-2 left-2 grid place-items-center rounded-full bg-[#0f1b2d]/85 text-white ${className}`}
+  >
+    <PlayIcon className="size-1/2" />
+  </span>
+)
+
+const Shell = ({ children, className }: { children: ReactNode; className: string }) => (
+  <article className={`group/card relative ${className}`}>{children}</article>
+)
+const BOX = 'rounded-card border-line bg-card calm hover:shadow-card overflow-hidden border'
+
+/** The main story: large photo, large headline, summary, reporter and time. */
+export function LeadCard({
+  card,
+  language,
+  hideSection,
+  sizes,
+  first,
+  size = 'text-lead',
+}: Base & { sizes: string; first?: boolean; size?: string }) {
   return (
-    <article className="flex items-start justify-between gap-4 md:flex-row-reverse md:justify-end md:gap-6">
-      <div className="min-w-0 md:grow">
+    <Shell className="">
+      <CardPhoto
+        card={card}
+        shape="wide"
+        sizes={sizes}
+        first={first}
+        className="md:rounded-card max-md:-mx-4"
+      />
+      <div className="pt-4">
         <Kicker card={card} language={language} hideSection={hideSection} />
-        <h3 className="text-h4 md:text-h3">
+        <h2 className={`${size} mt-1`}>
+          <HeadlineLink card={card} />
+        </h2>
+        {card.summary && (
+          <p lang={card.language} className="text-soft mt-2 line-clamp-3 max-w-[62ch]">
+            {card.summary}
+          </p>
+        )}
+        <div className="text-small mt-3 flex flex-wrap gap-x-3">
+          {card.writers.length > 0 && (
+            <span className="strong">{card.writers.map(({ name }) => name).join(', ')}</span>
+          )}
+          <Meta card={card} language={language} />
+        </div>
+      </div>
+    </Shell>
+  )
+}
+
+/** The headline stands on the photo, over a dark gradient. */
+export function OverlayCard({
+  card,
+  language,
+  hideSection,
+  sizes,
+  size = 'text-h3',
+  className = 'aspect-video',
+}: Base & { sizes: string; size?: string; className?: string }) {
+  return (
+    <Shell className={`rounded-card bg-brand flex items-end overflow-hidden ${className}`}>
+      {card.picture ? (
+        <Photo
+          picture={{ ...card.picture, alt: '' }}
+          shape="own"
+          sizes={sizes}
+          className="calm absolute! inset-0 aspect-auto! h-full group-hover/card:scale-103"
+        />
+      ) : (
+        <Symbol className="absolute top-1/6 left-1/2 h-1/3 -translate-x-1/2" />
+      )}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-t from-[#080d16] from-10% via-[#080d16]/70 via-45% to-transparent"
+      />
+      {card.videoId && <PlayMark className="top-3 bottom-auto left-3 size-11" />}
+      <div className="relative p-4 text-white [--accent:var(--highlight)] [--soft:#d5dce6] lg:p-5">
+        <Kicker card={card} language={language} hideSection={hideSection} />
+        <h3 className={`${size} clamp-4`}>
           <HeadlineLink card={card} />
         </h3>
-        {card.summary && (
+        <Meta card={card} language={language} className="mt-2" />
+      </div>
+    </Shell>
+  )
+}
+
+/** A box with the photo on top. In lists on phones it lies down, so a screen shows more stories. */
+export function StandardCard({
+  card,
+  language,
+  hideSection,
+  sizes = '(width >= 64rem) 300px, (width >= 48rem) 45vw, 120px',
+  shape = 'classic',
+  size = 'text-h4',
+  summary,
+  upright,
+}: Base & {
+  sizes?: string
+  shape?: 'wide' | 'classic'
+  size?: string
+  summary?: boolean
+  /** Stays a box with a large photo on phones too. */
+  upright?: boolean
+}) {
+  const lie =
+    'max-md:flex-row-reverse max-md:gap-4 max-md:rounded-none max-md:border-0 max-md:shadow-none'
+  return (
+    <Shell className={`${BOX} flex h-full flex-col ${upright ? '' : lie}`}>
+      <CardPhoto
+        card={card}
+        shape={shape}
+        sizes={sizes}
+        className={
+          upright ? '' : 'max-md:rounded-card max-md:w-30 max-md:shrink-0 max-md:self-start'
+        }
+      />
+      <div className={`flex min-w-0 grow flex-col ${upright ? 'p-4' : 'md:p-4'}`}>
+        <Kicker card={card} language={language} hideSection={hideSection} />
+        <h3 className={`${size} clamp-3`}>
+          <HeadlineLink card={card} />
+        </h3>
+        {summary && card.summary && (
+          <p lang={card.language} className="text-soft text-ui mt-2 line-clamp-2 max-md:hidden">
+            {card.summary}
+          </p>
+        )}
+        <Meta card={card} language={language} className="mt-auto pt-2" />
+      </div>
+    </Shell>
+  )
+}
+
+/** Text on the left, photo on the right. */
+export function HorizontalCard({
+  card,
+  language,
+  hideSection,
+  wide,
+  marked,
+}: Base & {
+  /** For long lists: a larger photo and a summary on computers. */
+  wide?: boolean
+  /** What the reader searched for. */
+  marked?: string
+}) {
+  return (
+    <Shell className="flex items-start justify-between gap-4 md:gap-5">
+      <div className="min-w-0">
+        <Kicker card={card} language={language} hideSection={hideSection} />
+        <h3 className={`${wide ? 'text-h4 md:text-h3' : 'text-h4'} clamp-3`}>
+          <HeadlineLink card={card} marked={marked} />
+        </h3>
+        {wide && card.summary && (
           <p
             lang={card.language}
-            className="text-soft text-ui mt-1 line-clamp-2 max-w-[60ch] max-md:hidden"
+            className="text-soft text-ui mt-1.5 line-clamp-2 max-w-[60ch] max-md:hidden"
           >
             {card.summary}
           </p>
         )}
-        <Time card={card} language={language} className="mt-1 md:mt-2" />
+        <Meta card={card} language={language} className="mt-1.5" />
       </div>
       {card.picture && (
-        <div className="w-28 shrink-0 pt-1 md:w-64">
-          <PhotoLink card={card} shape="classic" sizes="(width >= 48rem) 256px, 112px" />
-        </div>
+        <CardPhoto
+          card={card}
+          sizes={wide ? '(width >= 48rem) 224px, 120px' : '120px'}
+          className={`rounded-card mt-1 w-30 shrink-0 ${wide ? 'md:w-56' : ''}`}
+        />
       )}
-    </article>
+    </Shell>
   )
 }
 
-/** Headline on the left, small photo on the right: the main shape on phones. */
-export function RowCard({
-  card,
-  language,
-  hideSection,
-  photo = true,
-}: Base & { hideSection?: boolean; photo?: boolean }) {
+/** The time first, then the headline. */
+export function TextCard({ card, language }: Base) {
+  const special = card.label === 'news' ? null : TEXT[language].labels[card.label]
   return (
-    <article className="flex items-start justify-between gap-4">
+    <Shell className="">
+      <p className="text-accent text-small strong">
+        <time dateTime={card.time} data-ago={language} suppressHydrationWarning>
+          {cardTime(card.time, language)}
+        </time>
+        {special && (
+          <span className={card.label === 'live' ? 'text-live-text' : 'text-soft'}>
+            {' '}
+            · {special}
+          </span>
+        )}
+      </p>
+      <h3 className="text-h4 clamp-3">
+        <HeadlineLink card={card} />
+      </h3>
+    </Shell>
+  )
+}
+
+export function NumberedCard({ card, language, number }: Base & { number: number }) {
+  return (
+    <Shell className="flex items-start gap-4">
+      <span
+        aria-hidden="true"
+        className="outline-number w-9 shrink-0 text-center font-serif text-[3rem] leading-[1.05] font-bold"
+      >
+        {number}
+      </span>
       <div className="min-w-0">
-        <Kicker card={card} language={language} hideSection={hideSection} />
-        <h3 className="text-h4">
+        <Kicker card={card} language={language} />
+        <h3 className="text-h4 clamp-3">
           <HeadlineLink card={card} />
         </h3>
-        <Time card={card} language={language} className="mt-1" />
       </div>
-      {photo && card.picture && (
-        <div className="w-28 shrink-0 pt-1">
-          <PhotoLink card={card} shape="classic" sizes="112px" />
+    </Shell>
+  )
+}
+
+/** A round photo of the writer, or the paper's own symbol. */
+export function Face({
+  photo,
+  sizes = '64px',
+  className = 'size-16',
+}: {
+  photo: Card['picture']
+  sizes?: string
+  className?: string
+}) {
+  const round = `shrink-0 overflow-hidden rounded-full ${className}`
+  return photo ? (
+    <Photo picture={{ ...photo, alt: '' }} shape="square" sizes={sizes} className={round} />
+  ) : (
+    <NoPhoto shape="square" className={round} />
+  )
+}
+
+/** The writer comes first: face and name, then the headline. */
+export function OpinionCard({ card, language }: Base) {
+  const writer = card.writers[0]
+  return (
+    <Shell className={`${BOX} flex h-full flex-col p-5`}>
+      <div className="mb-4 flex items-center gap-3">
+        <Face photo={writer?.photo ?? null} />
+        <div>
+          {writer && <p className="text-accent strong text-ui">{writer.name}</p>}
+          <Meta card={{ ...card, place: null }} language={language} />
         </div>
-      )}
-    </article>
+      </div>
+      <h3 className="text-h4 clamp-4">
+        <HeadlineLink card={card} />
+      </h3>
+    </Shell>
+  )
+}
+
+/** Cards under each other with thin lines between them. */
+export function CardList({
+  cards,
+  children,
+  className = '',
+  as: List = 'ul',
+}: {
+  cards: Card[]
+  children: (card: Card, index: number) => ReactNode
+  className?: string
+  as?: 'ul' | 'ol'
+}) {
+  return (
+    <List className={`divide-line divide-y ${className}`}>
+      {cards.map((card, index) => (
+        <li key={card.id} className="py-4 first:pt-0 last:pb-0">
+          {children(card, index)}
+        </li>
+      ))}
+    </List>
   )
 }

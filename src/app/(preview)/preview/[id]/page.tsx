@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { roleOf } from '@/access/roles'
+import { PreviewRefresh } from '@/components/admin/PreviewRefresh'
 import { StoryPage } from '@/components/site/StoryPage'
 import { env } from '@/env'
 import { readDraft, readMore, toStory } from '@/site/story'
@@ -24,7 +25,8 @@ export default async function Preview({ params }: { params: Promise<{ id: string
 
   return (
     <main lang={story.language}>
-      <p lang="hi" className="bg-paper border-accent text-ui border-b-4 px-4 py-3 text-center">
+      <PreviewRefresh />
+      <p lang="hi" className="brand-band text-ui px-4 py-3 text-center">
         प्रीव्यू, पाठकों को नहीं दिखता: {STAGE_LABELS[stageOf(article)]}
       </p>
       <StoryPage

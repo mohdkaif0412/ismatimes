@@ -14,7 +14,9 @@ export async function SupportBox({
   if (!support) return null
   const t = TEXT[language]
   return (
-    <section className={`border-accent bg-paper border-t-4 p-5 print:hidden ${className}`}>
+    <section
+      className={`border-line bg-paper rounded-card border p-5 lg:p-6 print:hidden ${className}`}
+    >
       <h2 className="text-h3">{t.supportTitle}</h2>
       <p className="text-ui mt-2">{support.text ?? t.supportText}</p>
       <a href={support.href} rel="noopener" className={`${buttonStyle} mt-4`}>

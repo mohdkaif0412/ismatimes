@@ -22,6 +22,8 @@ export type Card = {
   summary: string
   label: string
   section: { slug: string; name: string; href: string } | null
+  /** The district, when the story has one. */
+  place: string | null
   time: string
   picture: Picture | null
   writers: Writer[]
@@ -37,6 +39,7 @@ export const cardFields = {
   language: true,
   slug: true,
   section: true,
+  district: true,
   authors: true,
   leadImage: true,
   firstPublishedAt: true,
@@ -80,6 +83,7 @@ export function toPicture(value: Media | number | null | undefined): Picture | n
 
 export function toCard(story: CardStory, language: Language): Card {
   const section = filled(story.section)
+  const district = filled(story.district)
   const name = (item: { name: string; nameEnglish: string }) =>
     language === 'hi' ? item.name : item.nameEnglish
   return {
@@ -94,6 +98,7 @@ export function toCard(story: CardStory, language: Language): Card {
       name: name(section),
       href: sectionPath(section.slug, language),
     },
+    place: district && name(district),
     time: story.firstPublishedAt ?? '',
     picture: toPicture(story.leadImage),
     writers: (story.authors ?? [])

@@ -7,6 +7,8 @@ import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'
 import React from 'react'
 
 import { importMap } from './admin/importMap.js'
+import { PALETTE } from '@/site/palette'
+import '@/styles/colours.css'
 import './custom.scss'
 
 type Args = {
@@ -23,7 +25,13 @@ const serverFunction: ServerFunctionClient = async function (args) {
 }
 
 const Layout = ({ children }: Args) => (
-  <RootLayout config={config} importMap={importMap} serverFunction={serverFunction}>
+  <RootLayout
+    config={config}
+    // Our own line: the newsroom uses the same colours as the website.
+    htmlProps={{ 'data-palette': PALETTE } as React.HtmlHTMLAttributes<HTMLHtmlElement>}
+    importMap={importMap}
+    serverFunction={serverFunction}
+  >
     {children}
   </RootLayout>
 )

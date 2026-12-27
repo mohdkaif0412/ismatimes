@@ -1,107 +1,96 @@
 import Link from 'next/link'
 
 import { fullDate } from '@/lib/time'
-import type { Shell } from '@/site/shell'
+import { canSendMail } from '@/lib/server/mail'
+import type { NavLink, Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
-import { Logo } from './Logo'
-import { SearchIcon } from './icons'
-import { MenuDialog } from './MenuDialog'
+import { SearchForm } from './forms'
+import { CloseIcon, DownIcon, MenuIcon, SearchIcon, SOCIAL_ICONS, ThemeIcon } from './icons'
+import { Brand } from './Logo'
+import { NavHover } from './NavHover'
+import { buttonStyle, chipStyle } from './Notice'
 import { SectionLink } from './SectionLink'
 import { StickyBar } from './StickyBar'
 
-export function Header({ shell, language }: { shell: Shell; language: Language }) {
+type Props = { shell: Shell; language: Language }
+
+/** How many sections fit beside each other: on small and on large computers. The rest go under "और". */
+const FIT = { small: 7, large: 9 }
+const round = 'hover:bg-paper calm grid size-11 shrink-0 place-items-center rounded-full'
+
+export function Header({ shell, language }: Props) {
   const t = TEXT[language]
   const home = language === 'hi' ? '/' : '/en/'
-  const other = language === 'hi' ? '/en/' : '/'
+  // The language has its own switch, so the menu does not repeat it.
+  const nav = shell.nav.filter(({ href }) => href !== (language === 'hi' ? '/en/' : '/'))
 
   return (
     <header className="contents">
-      <div className="border-line text-soft text-small border-b">
-        <div className="wrap flex h-11 items-center justify-between">
-          <p>{fullDate(new Date(), language)}</p>
-          <div className="flex items-center gap-1">
-            <Link
-              href={other}
-              prefetch={false}
-              hrefLang={language === 'hi' ? 'en' : 'hi'}
-              lang={language === 'hi' ? 'en' : 'hi'}
-              className="hover:text-ink flex h-11 items-center px-2 font-system"
-            >
-              {t.otherLanguage}
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      <div className="wrap hidden py-5 lg:block">
-        <Link href={home} prefetch={false} className="mx-auto flex w-fit items-center gap-5">
-          <Logo height={96} />
-          <span>
-            <span className="block pt-1 font-serif text-[2.75rem] leading-tight font-semibold tracking-wide">
-              ISMA TIMES
-            </span>
-            {shell.tagline && (
-              <span lang="en" className="text-soft text-ui block">
-                {shell.tagline}
-              </span>
-            )}
-          </span>
-        </Link>
-      </div>
-
-      <StickyBar>
-        <div className="wrap flex h-14 items-center justify-between gap-3 lg:h-12">
-          <MenuDialog label={t.menu} closeLabel={t.close}>
-            <MobileMenu shell={shell} language={language} />
-          </MenuDialog>
-
-          <Link
-            href={home}
-            prefetch={false}
-            className="flex h-11 items-center gap-2 lg:invisible lg:w-11 lg:group-data-[stuck=true]/bar:visible"
-            aria-label="ISMA TIMES"
-          >
-            <Logo height={40} className="lg:h-9 lg:w-auto" />
-            <span className="pt-1 font-serif text-[1.3125rem] font-semibold tracking-wide lg:hidden">
-              ISMA TIMES
-            </span>
-          </Link>
-
-          <nav aria-label={t.sections} className="hidden min-w-0 grow lg:block">
-            <ul className="flex flex-wrap justify-center gap-x-1">
-              {shell.nav.map(({ label, href }) => (
-                <li key={href}>
-                  <SectionLink
-                    href={href}
-                    className="aria-[current]:bg-page aria-[current]:text-accent hover:bg-page hover:text-accent text-ui strong flex h-12 items-center px-3 whitespace-nowrap"
-                  >
-                    {label}
-                  </SectionLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
+      <div className="wrap hidden h-18 grid-cols-[1fr_auto_1fr] items-center gap-6 lg:grid">
+        <div className="-ml-2.5 flex items-center gap-1">
+          <button type="button" data-open="menu" aria-label={t.menu} className={round}>
+            <MenuIcon />
+          </button>
           <Link
             href="/search/"
             prefetch={false}
+            data-open="search"
             aria-label={t.search}
-            className="max-lg:hover:text-accent -mr-2 grid size-11 shrink-0 place-items-center"
+            className={round}
           >
             <SearchIcon />
           </Link>
+          <p className="text-soft text-small pl-2">{fullDate(new Date(), language)}</p>
         </div>
+        <Link href={home} prefetch={false}>
+          <Brand size="large" tagline={shell.tagline} />
+        </Link>
+        <div className="flex items-center justify-end gap-2">
+          <LanguageLinks language={language} />
+          <ThemeButton language={language} />
+          <JoinButton shell={shell} language={language} />
+        </div>
+      </div>
+
+      <StickyBar>
+        <NavHover language={language} className="relative">
+          <div className="wrap flex h-14 items-center justify-between gap-2">
+            <button
+              type="button"
+              data-open="menu"
+              aria-label={t.menu}
+              className={`${round} -ml-2.5 lg:hidden lg:group-data-[stuck=true]/bar:grid`}
+            >
+              <MenuIcon />
+            </button>
+            <Link
+              href={home}
+              prefetch={false}
+              className="flex h-11 items-center lg:hidden lg:group-data-[stuck=true]/bar:flex"
+            >
+              <Brand />
+            </Link>
+            <SectionNav nav={nav} label={t.sections} more={t.moreSections} />
+            <Link
+              href="/search/"
+              prefetch={false}
+              data-open="search"
+              aria-label={t.search}
+              className={`${round} -mr-2.5 lg:hidden lg:group-data-[stuck=true]/bar:grid`}
+            >
+              <SearchIcon />
+            </Link>
+          </div>
+        </NavHover>
       </StickyBar>
-      {shell.nav.length > 1 && (
+
+      {nav.length > 1 && (
         // On phones the sections slide sideways inside this strip.
-        <nav aria-label={t.quickSections} className="bg-accent text-on-accent lg:hidden">
-          <ul className="flex overflow-x-auto px-2 [scrollbar-width:none]">
-            {shell.nav.map(({ label, href }) => (
+        <nav aria-label={t.quickSections} className="border-line border-b lg:hidden">
+          <ul className="no-bar flex overflow-x-auto px-2">
+            {nav.map(({ label, href }) => (
               <li key={href} className="shrink-0">
-                <SectionLink
-                  href={href}
-                  className="text-ui strong flex h-11 items-center px-3 whitespace-nowrap focus-visible:outline-current focus-visible:-outline-offset-4 aria-[current]:bg-page aria-[current]:text-accent"
-                >
+                <SectionLink href={href} className={`${tab} h-11 px-3`}>
                   {label}
                 </SectionLink>
               </li>
@@ -109,60 +98,251 @@ export function Header({ shell, language }: { shell: Shell; language: Language }
           </ul>
         </nav>
       )}
+      {shell.topics.length >= 3 && <Trending topics={shell.topics} label={t.trending} />}
+
+      <MenuPanel shell={shell} nav={nav} language={language} />
+      <SearchPanel shell={shell} language={language} />
     </header>
   )
 }
 
-function MobileMenu({ shell, language }: { shell: Shell; language: Language }) {
-  const t = TEXT[language]
+const tab =
+  'strong text-nav hover:text-accent flex items-center whitespace-nowrap border-b-3 border-transparent pt-[3px] aria-[current]:border-highlight focus-visible:-outline-offset-4'
+
+function SectionNav({ nav, label, more }: { nav: NavLink[]; label: string; more: string }) {
+  const rest = nav.slice(FIT.small)
   return (
-    <div className="wrap pb-12">
-      <nav aria-label={t.allSections}>
-        <ul>
-          {shell.nav.map(({ label, href }) => (
-            <li key={href} className="border-line border-b">
+    <nav aria-label={label} className="hidden h-full min-w-0 grow justify-center lg:flex">
+      <ul className="flex h-full">
+        {nav.slice(0, FIT.large).map((item, index) => (
+          <li key={item.href} className={index >= FIT.small ? 'hidden xl:block' : ''}>
+            <SectionLink href={item.href} className={`${tab} h-full px-3 xl:px-4`}>
+              {item.label}
+            </SectionLink>
+          </li>
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <details
+          data-drop=""
+          className={`relative h-full ${nav.length <= FIT.large ? 'xl:hidden' : ''}`}
+        >
+          <summary className={`${tab} h-full gap-1 px-3`}>
+            {more} <DownIcon className="size-4" />
+          </summary>
+          <ul className="border-line bg-card rounded-card shadow-card absolute top-full right-0 min-w-48 border py-2">
+            {rest.map((item, index) => (
+              <li key={item.href} className={index < FIT.large - FIT.small ? 'xl:hidden' : ''}>
+                <SectionLink
+                  href={item.href}
+                  className="hover:bg-paper hover:text-accent aria-[current]:text-accent text-nav flex min-h-11 items-center px-4"
+                >
+                  {item.label}
+                </SectionLink>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </nav>
+  )
+}
+
+function Trending({ topics, label }: { topics: NavLink[]; label: string }) {
+  return (
+    <nav aria-label={label} className="border-line bg-paper border-b">
+      <div className="wrap flex h-12 items-center gap-3">
+        <p className="text-accent strong text-small shrink-0">{label}</p>
+        <ul className="no-bar -mr-4 flex gap-2 overflow-x-auto pr-4">
+          {topics.map(({ label: name, href }) => (
+            <li key={href} className="shrink-0">
               <Link
                 href={href}
                 prefetch={false}
-                className="text-h2 flex min-h-14 items-center py-2 font-serif font-semibold"
+                className="border-line bg-card text-small hover:border-accent hover:text-accent flex min-h-8 items-center rounded-full border px-3 whitespace-nowrap focus-visible:-outline-offset-2"
               >
-                {label}
+                {name}
               </Link>
             </li>
           ))}
         </ul>
-      </nav>
-      <ul className="text-ui mt-6 grid grid-cols-2 gap-x-4">
-        {shell.trust.map(({ label, href }) => (
-          <li key={href}>
-            <Link href={href} prefetch={false} className="flex min-h-11 items-center">
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Social shell={shell} language={language} />
-    </div>
+      </div>
+    </nav>
   )
 }
 
-export function Social({ shell, language }: { shell: Shell; language: Language }) {
+function LanguageLinks({ language }: { language: Language }) {
+  const options = [
+    { code: 'hi', href: '/', name: 'हिन्दी' },
+    { code: 'en', href: '/en/', name: 'English' },
+  ]
+  return (
+    <ul
+      aria-label={TEXT[language].language}
+      className="border-line text-small flex rounded-full border p-0.5"
+    >
+      {options.map(({ code, href, name }) => (
+        <li key={code}>
+          <Link
+            href={href}
+            prefetch={false}
+            hrefLang={code}
+            lang={code}
+            aria-current={code === language ? 'true' : undefined}
+            className={`flex h-9 items-center rounded-full px-3 ${code === language ? 'bg-paper strong hang' : 'text-soft hover:text-ink font-system'}`}
+          >
+            {name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const ThemeButton = ({ language }: { language: Language }) => (
+  <button
+    type="button"
+    data-theme=""
+    aria-label={TEXT[language].darkTheme}
+    aria-pressed="false"
+    suppressHydrationWarning
+    className={round}
+  >
+    <ThemeIcon className="size-5" />
+  </button>
+)
+
+/** One button, and only when its link works. */
+function JoinButton({ shell, language }: Props) {
+  const t = TEXT[language]
+  if (shell.whatsapp) {
+    const WhatsApp = SOCIAL_ICONS.WhatsApp
+    return (
+      <a href={shell.whatsapp} className={buttonStyle}>
+        <WhatsApp className="size-5" /> WhatsApp
+      </a>
+    )
+  }
+  if (!canSendMail) return null
+  return (
+    <Link href="/newsletter/" prefetch={false} className={buttonStyle}>
+      {t.forms.newsletter}
+    </Link>
+  )
+}
+
+function MenuPanel({ shell, nav, language }: Props & { nav: NavLink[] }) {
+  const t = TEXT[language]
+  const inMenu = new Set(nav.map(({ href }) => href))
+  const sections = [...nav, ...shell.sections.filter(({ href }) => !inMenu.has(href))]
+  return (
+    <dialog
+      id="menu"
+      aria-label={t.menu}
+      className="bg-page text-ink fixed inset-y-0 left-0 m-0 h-dvh w-full overflow-y-auto overscroll-contain lg:w-104"
+    >
+      <PanelTop title={<Brand />} close={t.close} />
+      <div className="space-y-7 px-4 pt-5 pb-12 md:px-6">
+        <SearchForm language={language} />
+        <nav aria-label={t.allSections}>
+          <h2 className="text-small text-soft font-sans font-normal">{t.sections}</h2>
+          <ul className="grid grid-cols-2 gap-x-6">
+            {sections.map(({ label, href }) => (
+              <li key={href} className="border-line border-b">
+                <SectionLink
+                  href={href}
+                  className="text-h4 hover:text-accent aria-[current]:text-accent flex min-h-12 items-center font-serif font-bold"
+                >
+                  {label}
+                </SectionLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {shell.districts.length > 0 && (
+          <nav aria-label={t.districts}>
+            <h2 className="text-small text-soft mb-2 font-sans font-normal">{t.inBihar}</h2>
+            <Chips links={shell.districts} />
+          </nav>
+        )}
+        <div className="flex items-center justify-between">
+          <LanguageLinks language={language} />
+          <ThemeButton language={language} />
+        </div>
+        <Social shell={shell} language={language} />
+      </div>
+    </dialog>
+  )
+}
+
+function SearchPanel({ shell, language }: Props) {
+  const t = TEXT[language]
+  const topics = shell.topics.length
+    ? shell.topics
+    : [...shell.districts, ...shell.sections].slice(0, 10)
+  return (
+    <dialog
+      id="search"
+      aria-label={t.search}
+      className="bg-page text-ink fixed inset-x-0 top-0 m-0 w-full"
+    >
+      <PanelTop title={<span className="strong">{t.search}</span>} close={t.close} />
+      <div className="mx-auto max-w-[48rem] space-y-6 px-4 pt-6 pb-10">
+        <SearchForm language={language} />
+        {topics.length > 0 && (
+          <nav aria-label={t.topics}>
+            <h2 className="text-small text-soft mb-2 font-sans font-normal">
+              {shell.topics.length ? t.trending : t.usefulLinks}
+            </h2>
+            <Chips links={topics} />
+          </nav>
+        )}
+      </div>
+    </dialog>
+  )
+}
+
+const PanelTop = ({ title, close }: { title: React.ReactNode; close: string }) => (
+  <div className="border-line bg-page sticky top-0 z-10 flex h-14 items-center justify-between border-b px-4 md:px-6">
+    {title}
+    <button type="button" data-close="" aria-label={close} className={`${round} -mr-2.5`}>
+      <CloseIcon />
+    </button>
+  </div>
+)
+
+export function Chips({ links }: { links: NavLink[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {links.map(({ label, href }) => (
+        <li key={href}>
+          <SectionLink href={href} className={chipStyle}>
+            {label}
+          </SectionLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function Social({ shell, language }: Props) {
   if (!shell.social.length) return null
   return (
-    <div className="text-ui mt-6">
-      <h2 className="text-soft text-small font-sans font-normal">{TEXT[language].follow}</h2>
-      <ul className="flex flex-wrap gap-x-5">
-        {shell.social.map(({ label, href }) => (
+    <ul aria-label={TEXT[language].follow} className="flex flex-wrap gap-2">
+      {shell.social.map(({ label, href }) => {
+        const Icon = SOCIAL_ICONS[label]
+        return (
           <li key={href}>
             <a
               href={href}
-              className="hover:text-accent flex min-h-11 items-center underline-offset-4 hover:underline"
+              aria-label={label}
+              className="border-line hover:border-accent hover:text-accent calm grid size-11 place-items-center rounded-full border"
             >
-              {label}
+              <Icon className="size-5" />
             </a>
           </li>
-        ))}
-      </ul>
-    </div>
+        )
+      })}
+    </ul>
   )
 }

@@ -1,19 +1,17 @@
 import { Fragment } from 'react'
 
 import { pagePath } from '@/lib/paths'
-import type { Card, Picture } from '@/site/cards'
+import type { Picture } from '@/site/cards'
 import type { List } from '@/site/lists'
 import type { NavLink } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 import { Ad } from './Ad'
-import { BlockTitle } from './BlockTitle'
-import { RowCard, TallCard, WideRow } from './cards'
+import { Aside, type Side } from './Aside'
+import { Face, HorizontalCard, LeadCard, StandardCard } from './cards'
 import { Crumbs, type Crumb } from './Crumbs'
-import { NewsletterBox } from './forms'
+import { Chips } from './Header'
+import { Hint, quietButton } from './Notice'
 import { Pages } from './Pages'
-import { Photo } from './Photo'
-import { SectionLink } from './SectionLink'
-import { SupportBox } from './SupportBox'
 
 export type Head = {
   kind: 'category' | 'tag' | 'author'
@@ -33,160 +31,152 @@ export type Head = {
 
 const ROWS_BEFORE_AD = 5
 
-/** Sections, districts, topics and authors: a title, the stories, and a side column. */
+/** Sections, districts, topics and authors: a heading area, the stories, and a side column. */
 export function ListPage({
   head,
   list,
-  newest,
+  side,
   language,
 }: {
   head: Head
   list: List
-  newest: Card[]
+  side: Side
   language: Language
 }) {
   const t = TEXT[language]
   // On its own page a section does not need to repeat its name on every story.
   const hideSection = head.kind === 'category'
-  const hasLead = list.page === 1 && Boolean(list.cards[0]?.picture)
-  const rows = hasLead ? list.cards.slice(1) : list.cards
+  const hasTop = list.page === 1 && list.cards.length > 2 && Boolean(list.cards[0].picture)
+  const rows = hasTop ? list.cards.slice(3) : list.cards
 
   return (
-    <div className="wrap pt-3 lg:pt-5">
-      <Crumbs crumbs={head.crumbs} language={language} />
+    <>
       <PageHead head={head} total={list.total} language={language} />
-      <div className="mt-6 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0">
-          {list.cards.length === 0 ? (
-            <div className="bg-paper border-accent border-l-4 p-6">
-              <h2 className="text-h3">{t.emptyTitle}</h2>
-              <p className="text-soft mt-1">{t.emptyText}</p>
-            </div>
-          ) : (
-            <h2 className="sr-only">{t.latest}</h2>
-          )}
-          {hasLead && (
-            <div className="border-line border-b pb-6">
-              <TallCard
+      <div className="wrap pt-7 lg:pt-9">
+        {list.cards.length === 0 ? (
+          <Hint title={t.emptyTitle} text={t.emptyText} />
+        ) : (
+          <h2 className="sr-only">{t.latest}</h2>
+        )}
+        {hasTop && (
+          <div className="border-line mb-8 grid gap-6 border-b pb-8 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <LeadCard
                 card={list.cards[0]}
                 language={language}
                 hideSection={hideSection}
-                shape="wide"
                 size="text-h1"
-                sizes="(width >= 80rem) 860px, (width >= 64rem) 64vw, 92vw"
+                sizes="(width >= 80rem) 846px, (width >= 64rem) 64vw, 100vw"
                 first
               />
             </div>
-          )}
-          <ol className="divide-line divide-y">
-            {rows.map((card, index) => (
-              <Fragment key={card.id}>
-                <li className="py-5">
-                  <WideRow card={card} language={language} hideSection={hideSection} />
+            <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:col-span-4 lg:grid-cols-1">
+              {list.cards.slice(1, 3).map((card) => (
+                <li key={card.id}>
+                  <StandardCard
+                    card={card}
+                    language={language}
+                    hideSection={hideSection}
+                    shape="wide"
+                    sizes="(width >= 64rem) 410px, (width >= 48rem) 45vw, 120px"
+                  />
                 </li>
-                {index === ROWS_BEFORE_AD - 1 && (
-                  <li>
-                    <Ad place="section_middle" language={language} />
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="grid gap-x-10 gap-y-12 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8">
+            <ol className="divide-line divide-y">
+              {rows.map((card, index) => (
+                <Fragment key={card.id}>
+                  <li className="py-5 first:pt-0">
+                    <HorizontalCard
+                      card={card}
+                      language={language}
+                      hideSection={hideSection}
+                      wide
+                    />
                   </li>
-                )}
-              </Fragment>
-            ))}
-          </ol>
-          <Pages
-            page={list.page}
-            pages={list.pages}
-            hrefOf={(page) => pagePath(head.base, page)}
-            language={language}
-          />
+                  {index === ROWS_BEFORE_AD - 1 && (
+                    <li className="py-5 empty:hidden">
+                      <Ad place="section_middle" language={language} className="rounded-card" />
+                    </li>
+                  )}
+                </Fragment>
+              ))}
+            </ol>
+            <Pages
+              page={list.page}
+              pages={list.pages}
+              hrefOf={(page) => pagePath(head.base, page)}
+              language={language}
+            />
+          </div>
+          <aside className="lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
+            <Aside side={side} language={language} />
+          </aside>
         </div>
-        <Aside newest={newest} language={language} />
       </div>
-    </div>
-  )
-}
-
-export function Aside({ newest, language }: { newest: Card[]; language: Language }) {
-  return (
-    <aside className="space-y-10">
-      {newest.length > 0 && (
-        <div>
-          <BlockTitle title={TEXT[language].latest} language={language} />
-          <ol className="divide-line -mt-2 divide-y">
-            {newest.map((card) => (
-              <li key={card.id} className="py-4">
-                <RowCard card={card} language={language} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-      <SupportBox language={language} />
-      <NewsletterBox language={language} />
-    </aside>
+    </>
   )
 }
 
 function PageHead({ head, total, language }: { head: Head; total: number; language: Language }) {
   const t = TEXT[language]
-  const { person, districts = [] } = head
+  const { person, districts = [], kind } = head
+  const text = head.text ?? (kind === 'author' ? null : t.listText[kind](head.title))
   return (
-    <header className="border-line border-b pb-5">
-      <div className="flex items-start gap-5">
-        {person?.photo && (
-          <Photo
-            picture={{ ...person.photo, alt: '' }}
-            shape="square"
-            sizes="(width >= 48rem) 128px, 88px"
-            className="w-22 shrink-0 md:w-32"
-          />
-        )}
-        <div className="min-w-0">
-          {head.kind === 'tag' && <p className="text-accent text-small strong">{t.topic}</p>}
-          <h1 className="text-title">{head.title}</h1>
-          {person?.jobTitle && <p className="text-soft">{person.jobTitle}</p>}
-          {head.text && <p className="mt-2 max-w-[65ch] whitespace-pre-line">{head.text}</p>}
-          {person?.beat && (
-            <p className="text-ui mt-2">
-              <span className="text-soft">{t.beat}: </span>
-              {person.beat}
-            </p>
+    <header className="border-line bg-paper border-b">
+      <div className="wrap pt-2 pb-6 lg:pb-8">
+        <Crumbs crumbs={head.crumbs} language={language} />
+        <div className="flex items-center gap-5 md:gap-7">
+          {person && (
+            <Face
+              photo={person.photo}
+              sizes="(width >= 48rem) 128px, 80px"
+              className="size-20 md:size-32"
+            />
           )}
-          {person && person.links.length > 0 && (
-            <ul className="text-ui flex flex-wrap gap-x-5">
-              {person.links.map(({ label, href }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    rel="noopener nofollow me"
-                    className="link inline-flex min-h-11 items-center"
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          {head.kind !== 'category' && (
-            <p className="text-small text-soft mt-1">{t.storyCount(total)}</p>
-          )}
+          <div className="min-w-0">
+            {kind !== 'category' && (
+              <p className="text-accent text-small strong">
+                {kind === 'tag' ? t.topic : t.profile}
+              </p>
+            )}
+            <h1
+              className={`text-title ${person ? '' : 'before:bg-highlight flex items-center gap-4 before:h-[0.95em] before:w-1.5 before:shrink-0 before:rounded-full'}`}
+            >
+              {head.title}
+            </h1>
+            {person?.jobTitle && <p className="text-soft">{person.jobTitle}</p>}
+            {text && <p className="text-soft mt-1.5 max-w-[65ch] whitespace-pre-line">{text}</p>}
+            {person?.beat && (
+              <p className="text-ui mt-1.5">
+                <span className="text-soft">{t.beat}: </span>
+                {person.beat}
+              </p>
+            )}
+            <p className="text-small text-soft mt-1.5">{t.storyCount(total)}</p>
+          </div>
         </div>
-      </div>
-      {districts.length > 0 && (
-        <nav aria-label={t.districts} className="mt-4">
-          <ul className="flex flex-wrap gap-2">
-            {districts.map(({ label, href }) => (
+        {person && person.links.length > 0 && (
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {person.links.map(({ label, href }) => (
               <li key={href}>
-                <SectionLink
-                  href={href}
-                  className="border-line hover:border-accent hover:text-accent text-ui aria-[current]:bg-accent aria-[current]:border-accent aria-[current]:text-on-accent flex min-h-11 items-center border px-4"
-                >
+                <a href={href} rel="noopener nofollow me" className={quietButton}>
                   {label}
-                </SectionLink>
+                </a>
               </li>
             ))}
           </ul>
-        </nav>
-      )}
+        )}
+        {districts.length > 0 && (
+          <nav aria-label={t.districts} className="mt-4">
+            <Chips links={districts} />
+          </nav>
+        )}
+      </div>
     </header>
   )
 }

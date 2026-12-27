@@ -1,3 +1,5 @@
+import { ago } from './ago'
+
 const IST = 'Asia/Kolkata'
 const IST_OFFSET = 5.5 * 60 * 60 * 1000
 
@@ -75,6 +77,15 @@ export function storyTime(value: string, language: 'hi' | 'en', now = new Date()
   if (startOfDayInIndia(new Date(value)).getTime() === startOfDayInIndia(now).getTime()) {
     return clock(value, language)
   }
+  return storyDate(value, language, now)
+}
+
+/** On cards: how long ago for one day, then the date. */
+export const cardTime = (value: string, language: 'hi' | 'en', now = new Date()) =>
+  ago(value, language, now.getTime()) ?? storyDate(value, language, now)
+
+/** 26 दिसंबर, with the year when it is not this one. */
+function storyDate(value: string, language: 'hi' | 'en', now: Date): string {
   const year = (date: Date) => new Date(date.getTime() + IST_OFFSET).getUTCFullYear()
   const format = year(new Date(value)) === year(now) ? dayMonth : dayMonthYear
   return format[language].format(new Date(value))

@@ -1,15 +1,24 @@
+import config from '@payload-config'
 import Link from 'next/link'
+import { getPayload } from 'payload'
 
-import { buttonStyle, Notice } from '@/components/site/Notice'
+import { MissingPage } from '@/components/site/MissingPage'
+import { buttonStyle } from '@/components/site/Notice'
+import { readNewest } from '@/site/lists'
+import { readShell } from '@/site/shell'
 import { TEXT } from '@/site/text'
 
-export default function NotFound() {
-  const t = TEXT.en
+export default async function NotFound() {
+  const payload = await getPayload({ config })
+  const [shell, newest] = await Promise.all([
+    readShell(payload, 'en'),
+    readNewest(payload, 'en', [], 4),
+  ])
   return (
-    <Notice heading="h1" title={t.missingTitle} text={t.missingText}>
+    <MissingPage links={shell.sections} newest={newest} language="en">
       <Link href="/en/" prefetch={false} className={buttonStyle}>
-        {t.goHome}
+        {TEXT.en.goHome}
       </Link>
-    </Notice>
+    </MissingPage>
   )
 }

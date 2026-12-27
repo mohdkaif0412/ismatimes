@@ -189,10 +189,6 @@ export interface Article {
    * The whole point in one or two sentences. Needed before publishing.
    */
   summary?: string | null;
-  /**
-   * At least 1200px wide. The photo needs a description (alt text) and a credit.
-   */
-  leadImage?: (number | null) | Media;
   body?: {
     root: {
       type: string;
@@ -208,6 +204,23 @@ export interface Article {
     };
     [k: string]: unknown;
   } | null;
+  relatedStories?: (number | Article)[] | null;
+  /**
+   * Only a true translation, not a similar story.
+   */
+  translation?: (number | null) | Article;
+  /**
+   * At least 1200px wide. The photo needs a description (alt text) and a credit.
+   */
+  leadImage?: (number | null) | Media;
+  /**
+   * If empty, the headline is used.
+   */
+  seoTitle?: string | null;
+  /**
+   * If empty, the summary is used.
+   */
+  seoDescription?: string | null;
   /**
    * Where the facts came from: a person, a document or a link.
    */
@@ -218,25 +231,6 @@ export interface Article {
         id?: string | null;
       }[]
     | null;
-  label?: ('news' | 'ground_report' | 'explainer' | 'opinion' | 'press_release' | 'sponsored' | 'live') | null;
-  /**
-   * These names appear on the story.
-   */
-  authors?: (number | Author)[] | null;
-  section?: (number | null) | Section;
-  /**
-   * Choose the section first. Only its districts are offered.
-   */
-  district?: (number | null) | District;
-  /**
-   * Only editors can create a new topic.
-   */
-  topics?: (number | Topic)[] | null;
-  relatedStories?: (number | Article)[] | null;
-  /**
-   * Only a true translation, not a similar story.
-   */
-  translation?: (number | null) | Article;
   /**
    * Choosing any of these makes the checks below, and approval by a second person, necessary.
    */
@@ -262,14 +256,21 @@ export interface Article {
    * Only when there is new information, not for spelling.
    */
   majorUpdate?: boolean | null;
+  label?:
+    ('news' | 'exclusive' | 'ground_report' | 'explainer' | 'opinion' | 'press_release' | 'sponsored' | 'live') | null;
+  section?: (number | null) | Section;
   /**
-   * If empty, the headline is used.
+   * Choose the section first. Only its districts are offered.
    */
-  seoTitle?: string | null;
+  district?: (number | null) | District;
   /**
-   * If empty, the summary is used.
+   * These names appear on the story.
    */
-  seoDescription?: string | null;
+  authors?: (number | Author)[] | null;
+  /**
+   * Only editors can create a new topic.
+   */
+  topics?: (number | Topic)[] | null;
   workflow?: ('draft' | 'in_review' | 'scheduled' | 'published' | 'corrected' | 'removed') | null;
   workflowNote?: string | null;
   publishAt?: string | null;
@@ -415,41 +416,6 @@ export interface User {
   collection: 'users';
 }
 /**
- * The names printed on stories. Logins are separate, so past and guest writers can be added too.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "authors".
- */
-export interface Author {
-  id: number;
-  name: string;
-  nameEnglish: string;
-  jobTitle?: string | null;
-  photo?: (number | null) | Media;
-  /**
-   * Only true and checked facts.
-   */
-  bio?: string | null;
-  beat?: string | null;
-  links?:
-    | {
-        label: string;
-        url: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Part of the web address, such as bihar. If empty, it is made automatically.
-   */
-  slug: string;
-  /**
-   * If linked, this name is filled in by itself on new stories by this person.
-   */
-  user?: (number | null) | User;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sections".
  */
@@ -493,6 +459,41 @@ export interface District {
    * Smaller numbers come first.
    */
   order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The names printed on stories. Logins are separate, so past and guest writers can be added too.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  name: string;
+  nameEnglish: string;
+  jobTitle?: string | null;
+  photo?: (number | null) | Media;
+  /**
+   * Only true and checked facts.
+   */
+  bio?: string | null;
+  beat?: string | null;
+  links?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Part of the web address, such as bihar. If empty, it is made automatically.
+   */
+  slug: string;
+  /**
+   * If linked, this name is filled in by itself on new stories by this person.
+   */
+  user?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -988,8 +989,12 @@ export interface ArticlesSelect<T extends boolean = true> {
   headline?: T;
   shortHeadline?: T;
   summary?: T;
-  leadImage?: T;
   body?: T;
+  relatedStories?: T;
+  translation?: T;
+  leadImage?: T;
+  seoTitle?: T;
+  seoDescription?: T;
   sources?:
     | T
     | {
@@ -997,13 +1002,6 @@ export interface ArticlesSelect<T extends boolean = true> {
         url?: T;
         id?: T;
       };
-  label?: T;
-  authors?: T;
-  section?: T;
-  district?: T;
-  topics?: T;
-  relatedStories?: T;
-  translation?: T;
   sensitiveKinds?: T;
   sensitiveChecklist?:
     | T
@@ -1022,8 +1020,11 @@ export interface ArticlesSelect<T extends boolean = true> {
         id?: T;
       };
   majorUpdate?: T;
-  seoTitle?: T;
-  seoDescription?: T;
+  label?: T;
+  section?: T;
+  district?: T;
+  authors?: T;
+  topics?: T;
   workflow?: T;
   workflowNote?: T;
   publishAt?: T;

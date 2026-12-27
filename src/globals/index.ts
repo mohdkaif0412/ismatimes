@@ -4,9 +4,12 @@ import { allow, anyone, hiddenBelow } from '../access/roles'
 import { auditGlobal } from '../lib/audit-hooks'
 import { idOf, idsOf } from '../lib/relation'
 import { refreshAfterGlobal } from '../site/refresh'
+import { HOME_BLOCKS } from './home-blocks'
 
 const editors = { read: anyone, update: allow('editor') }
 const admins = { read: anyone, update: allow('admin') }
+/** Chooses stories by their photos. */
+const picker = { components: { Field: '/components/admin/StoryPicker#StoryPicker' } }
 const live = { _status: { equals: 'published' } }
 
 const httpsLink = (value: unknown) =>
@@ -18,17 +21,6 @@ const sitePath = (value: unknown) =>
   !value ||
   (typeof value === 'string' && /^\/(?!\/)[^\s]*$/.test(value)) ||
   'इसी वेबसाइट का पता लिखें, जैसे /about-us/'
-
-export const HOME_BLOCKS = [
-  { value: 'latest', label: 'ताज़ा खबरें' },
-  { value: 'section', label: 'सेक्शन' },
-  { value: 'ground_reports', label: 'ग्राउंड रिपोर्ट' },
-  { value: 'opinion', label: 'विचार' },
-  { value: 'videos', label: 'वीडियो' },
-  { value: 'sponsored', label: 'प्रायोजित खबरें (पैसे लेकर छपी)' },
-  { value: 'most_read', label: 'सबसे ज़्यादा पढ़ी गई' },
-  { value: 'sign_up', label: 'WhatsApp और न्यूज़लेटर' },
-]
 
 type HomeData = {
   lead?: unknown
@@ -62,6 +54,9 @@ export const Homepage: GlobalConfig = {
     group: 'वेबसाइट',
     hidden: hiddenBelow('editor'),
     description: 'जो जगह खाली छोड़ेंगे, वहाँ सबसे नई खबर अपने आप आएगी।',
+    components: {
+      elements: { beforeDocumentControls: ['/components/admin/HomeBlocks#HomePreview'] },
+    },
   },
   access: editors,
   versions: { max: 50 },
@@ -90,6 +85,7 @@ export const Homepage: GlobalConfig = {
       relationTo: 'articles',
       label: 'मुख्य खबर',
       filterOptions: live,
+      admin: picker,
     },
     {
       name: 'leadRelated',
@@ -99,6 +95,7 @@ export const Homepage: GlobalConfig = {
       maxRows: 2,
       label: 'मुख्य खबर से जुड़ी 2 खबरें',
       filterOptions: live,
+      admin: picker,
     },
     {
       name: 'secondary',
@@ -108,6 +105,7 @@ export const Homepage: GlobalConfig = {
       maxRows: 4,
       label: 'साथ की 4 खबरें',
       filterOptions: live,
+      admin: picker,
     },
     {
       name: 'blocks',
@@ -115,6 +113,10 @@ export const Homepage: GlobalConfig = {
       label: 'नीचे के हिस्से, इसी क्रम में',
       labels: { singular: 'हिस्सा', plural: 'हिस्से' },
       maxRows: 20,
+      admin: {
+        initCollapsed: true,
+        components: { RowLabel: '/components/admin/HomeBlocks#BlockLabel' },
+      },
       fields: [
         { name: 'kind', type: 'select', label: 'हिस्सा', required: true, options: HOME_BLOCKS },
         {
@@ -134,7 +136,10 @@ export const Homepage: GlobalConfig = {
           maxRows: 8,
           label: 'पहले दिखने वाली खबरें',
           filterOptions: live,
-          admin: { condition: (_data, row) => !['most_read', 'sign_up'].includes(row?.kind) },
+          admin: {
+            ...picker,
+            condition: (_data, row) => !['most_read', 'sign_up'].includes(row?.kind),
+          },
         },
         { name: 'hidden', type: 'checkbox', label: 'अभी न दिखाएँ', defaultValue: false },
       ],

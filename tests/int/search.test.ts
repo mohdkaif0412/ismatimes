@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { searchText } from '@/lib/search-text'
-import { searchStories } from '@/site/search'
+import { markWords, searchStories } from '@/site/search'
 import { bodyText, openNewsroom, type Newsroom } from './newsroom'
 
 describe('one spelling for every way of writing', () => {
@@ -24,6 +24,14 @@ describe('one spelling for every way of writing', () => {
   it('keeps different words apart', () => {
     expect(searchText('गया')).not.toBe(searchText('पटना'))
   })
+})
+
+it('marks the searched words, also when they were typed in Roman letters', () => {
+  const marked = (headline: string, text: string) =>
+    markWords(headline, text).flatMap(({ part, isMatch }) => (isMatch ? [part] : []))
+  expect(marked('गया में गायब हुई फ़ाइल', 'gaya')).toEqual(['गया'])
+  expect(marked('बिहार चुनाव का दिन', 'chun')).toEqual(['चुनाव'])
+  expect(marked('बिहार चुनाव', 'patna')).toEqual([])
 })
 
 describe('search', () => {

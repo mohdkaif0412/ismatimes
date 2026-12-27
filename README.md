@@ -30,12 +30,12 @@ then `corepack pnpm migrate`.
 
 ## Who can do what
 
-| Role | Can do |
-|---|---|
-| Reporter | Create and edit own drafts, submit for review |
-| Sub-editor | Edit all drafts and stories in review, send back, manage photos |
-| Editor | Publish, schedule, correct, remove, homepage, sections, topics, authors |
-| Admin | Users, settings, redirects, audit log |
+| Role       | Can do                                                                  |
+| ---------- | ----------------------------------------------------------------------- |
+| Reporter   | Create and edit own drafts, submit for review                           |
+| Sub-editor | Edit all drafts and stories in review, send back, manage photos         |
+| Editor     | Publish, schedule, correct, remove, homepage, sections, topics, authors |
+| Admin      | Users, settings, redirects, audit log                                   |
 
 The rules live in `src/workflow/rules.ts` and `src/workflow/article-hooks.ts`.
 Every rule is tested in `tests/int/`.
@@ -45,6 +45,8 @@ Scheduled stories are published by the running website, which checks three times
 ## The admin panel
 
 - It opens in English. **English / हिन्दी** at the top right switches the language for this browser.
+- The menu at the side shows each role only what it may use. The list "Before publishing" beside a story
+  shows what is missing. The eye button shows the story while you write, on a phone or a computer.
 - The dashboard shows real page views, counted by the website itself without cookies or names. Robots
   and logged-in staff are not counted, so your own visits do not appear while you are logged in.
 - Its texts are written in Hindi in the code; `src/admin/words.ts` holds the English for each one.
@@ -56,7 +58,16 @@ Scheduled stories are published by the running website, which checks three times
 - Editors arrange it in `/admin` under the homepage, menu, footer and breaking news settings.
 - Empty places fill themselves with the newest stories. No story appears twice.
 - A block stays hidden until it has enough stories. Section links in the menu are switched on by hand.
-- All colours, fonts and sizes are in `src/styles/tokens.css`.
+- Two sections next to each other in the list share one row on the page.
+- "Preview before saving" shows the homepage with your choices. Nothing is saved until you press Save.
+
+## The design
+
+- `src/site/palette.ts` chooses the colours of the website and the newsroom: `gold`, `blue` or `green`.
+- All colours are in `src/styles/colours.css`. Sizes and fonts are in `src/styles/tokens.css`.
+- http://localhost:3400/design-preview/ shows every part in all three palettes. It exists only on your computer.
+- The site is white. Readers can choose dark colours with the button at the top.
+- The "Trending" strip appears when at least three topics have three stories each.
 
 ## Sample content
 
@@ -81,16 +92,16 @@ All of these are in `/admin`, in the group Income, for admins only.
 It only reads the old site, one request at a time, and can be repeated safely.
 A story that somebody changed in the new newsroom is never overwritten.
 
-| Command | What it does |
-|---|---|
-| `corepack pnpm old-site --first-20 --dry-run` | Checks the first 20 stories, saves nothing |
-| `corepack pnpm old-site --first-20` | Copies them |
-| `corepack pnpm old-site --limit 50` | Copies the newest 50 |
-| `corepack pnpm old-site --suggest` | Writes lists of reporters, sections and tags to check |
-| `corepack pnpm approved-lists` | Shows what the rows you approved in those lists would change |
-| `corepack pnpm approved-lists --go` | Changes it: reporter names, sections, topics |
-| `corepack pnpm compare-sites` | Opens every old address on the new site and writes a report |
-| `corepack pnpm search-list --all` | Writes the whole search list again |
+| Command                                       | What it does                                                 |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| `corepack pnpm old-site --first-20 --dry-run` | Checks the first 20 stories, saves nothing                   |
+| `corepack pnpm old-site --first-20`           | Copies them                                                  |
+| `corepack pnpm old-site --limit 50`           | Copies the newest 50                                         |
+| `corepack pnpm old-site --suggest`            | Writes lists of reporters, sections and tags to check        |
+| `corepack pnpm approved-lists`                | Shows what the rows you approved in those lists would change |
+| `corepack pnpm approved-lists --go`           | Changes it: reporter names, sections, topics                 |
+| `corepack pnpm compare-sites`                 | Opens every old address on the new site and writes a report  |
+| `corepack pnpm search-list --all`             | Writes the whole search list again                           |
 
 Reports and lists are saved in `import-reports/`, which is not put in Git.
 Put `yes` in the `approve` column of a list to accept a row. Existing lists are never overwritten.

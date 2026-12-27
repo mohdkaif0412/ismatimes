@@ -81,19 +81,19 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
   await page.goto(`/preview/${id}/`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ब्राउज़र से लिखी खबर')
   await page.goto('/admin')
-  await expect(page.getByRole('heading', { name: 'My stories in review 1' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'My stories in review 1' })).toBeVisible()
 
   const editor = await logIn(browser, 'editor@example.com')
   const desk = await editor.newPage()
   desk.on('pageerror', (error) => errors.push(error.message))
   await desk.goto('/admin')
-  await expect(desk.getByRole('heading', { name: 'Waiting for review 1' })).toBeVisible()
+  await expect(desk.getByRole('link', { name: 'Waiting for review 1' })).toBeVisible()
   await desk.getByRole('link', { name: 'ब्राउज़र से लिखी खबर' }).first().click()
 
   // Publishing an incomplete story shows what is missing.
   await desk.locator('#action-save').click()
-  // The tab with the problems shows how many there are.
-  await desk.getByRole('button', { name: /^Place and topics\s*3$/ }).click()
+  // The list at the side counts what is missing, the empty text too.
+  await expect(desk.getByRole('heading', { name: 'Before publishing 5 missing' })).toBeVisible()
   await expect(desk.getByText('Choose a section.').first()).toBeVisible()
   await editor.request.patch(`/api/articles/${id}?draft=true`, {
     headers,

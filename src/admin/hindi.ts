@@ -398,7 +398,7 @@ const hindi: Record<string, Record<string, string>> = {
     previousVersion: 'इससे पहले का रूप',
     problemRestoringVersion: 'पुराना रूप लाने में समस्या हुई',
     publish: 'छापें',
-    publishChanges: 'बदलाव छापें',
+    publishChanges: 'प्रकाशित करें',
     published: 'छपा हुआ',
     publishing: 'छप रहा है',
     restoreAsDraft: 'ड्राफ़्ट के रूप में लाएँ',

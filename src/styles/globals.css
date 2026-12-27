@@ -19,7 +19,7 @@
   h2,
   h3 {
     font-family: var(--font-serif);
-    font-weight: 600;
+    font-weight: 700;
     text-wrap: pretty;
   }
   strong {
@@ -42,6 +42,15 @@
   html:has(dialog[open]) {
     overflow: hidden;
   }
+  dialog::backdrop {
+    background: rgb(10 15 25 / 0.55);
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
 @utility wrap {
@@ -57,19 +66,63 @@
   font-family: var(--font-strong);
   font-weight: 600;
 }
-/* The headline underline appears slowly enough to feel calm. */
-@utility headline-link {
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-  &:hover {
-    text-decoration-color: currentcolor;
-  }
+/* The same length for every hover effect. Readers who asked for less movement get none. */
+@utility calm {
   @media (prefers-reduced-motion: no-preference) {
-    transition: text-decoration-color 0.18s;
+    transition: 0.2s ease;
+    transition-property:
+      color, background-color, border-color, box-shadow, transform, translate, scale;
   }
 }
+/* One real link makes the whole card clickable. The nearest "relative" element is the card. */
+@utility card-link {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::after {
+    outline: 3px solid var(--accent-ring, var(--accent));
+    outline-offset: -3px;
+  }
+}
+@utility headline-link {
+  &:hover {
+    color: var(--accent);
+  }
+}
+/*
+ * At most so many lines. Hindi signs reach above and below their line, so the box starts a little
+ * higher, and ends a little earlier than the line that is left out.
+ */
+@utility clamp-* {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: --value(integer);
+  overflow: hidden;
+  --tw-leading: 1.5;
+  line-height: 1.5;
+  padding-top: 0.2em;
+  margin-top: -0.12em;
+  max-height: calc(--value(integer) * 1.5em + 0.08em);
+}
+/* Hindi letters hang from their top line and look too high in a button. This puts them right. */
+@utility hang {
+  padding-top: 0.2em;
+}
+/* Large numbers drawn as an outline. */
+@utility outline-number {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--accent);
+}
+@utility no-bar {
+  scrollbar-width: none;
+}
+
 /* Story text: 18px on phones, 20px on wide screens, and larger if the reader asks. */
 @media (width >= 64rem) {
   :root {
@@ -119,4 +172,25 @@
   .story em {
     font-style: italic;
   }
+}
+
+/* Footer lists fold on phones. On wider screens they are always open. */
+@media (width >= 48rem) {
+  .fold::details-content {
+    content-visibility: visible;
+    display: block;
+    height: auto;
+    opacity: 1;
+  }
+  .fold > summary {
+    pointer-events: none;
+  }
+}
+/* The page has its own newsletter band, so the footer does not repeat it. */
+body:has(main [data-band]) footer [data-band] {
+  display: none;
+}
+body:has(main [data-band]) footer {
+  border-top: 1px solid var(--line);
+  margin-top: 0;
 }

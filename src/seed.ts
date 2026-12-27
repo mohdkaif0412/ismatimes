@@ -98,27 +98,42 @@ if (!menu.items?.length) {
   payload.logger.info('Created the menu')
 }
 
+/** Sections that stand next to each other share one row. The other parts keep them apart. */
+function homeOrder() {
+  const part = (slug: string) => {
+    const section = idFor(slug)
+    return section ? [{ kind: 'section' as const, section }] : []
+  }
+  return [
+    { kind: 'latest' as const },
+    ...part('bihar'),
+    ...part('delhi-ncr'),
+    ...part('jammu-kashmir'),
+    { kind: 'ground_reports' as const },
+    ...part('india'),
+    { kind: 'opinion' as const },
+    ...part('world'),
+    ...part('muslim-world'),
+    { kind: 'videos' as const },
+    { kind: 'sponsored' as const },
+    { kind: 'most_read' as const },
+    { kind: 'sign_up' as const },
+  ]
+}
+
 const homepage = await payload.findGlobal({ slug: 'homepage', depth: 0 })
+// The order of the first design. Whoever has never changed it gets the new one.
+const FIRST_ORDER =
+  'latest section section section section section section ground_reports opinion videos sponsored most_read sign_up'
+const isFirstOrder =
+  homepage.blocks?.map(({ kind }) => kind).join(' ') === FIRST_ORDER &&
+  !homepage.blocks.some(({ picks, hidden }) => hidden || picks?.length)
+if (isFirstOrder) {
+  await payload.updateGlobal({ slug: 'homepage', data: { blocks: homeOrder() } })
+  payload.logger.info('Put the homepage in its new order')
+}
 if (!homepage.blocks?.length) {
-  const sectionBlocks = ['bihar', 'delhi-ncr', 'jammu-kashmir', 'india', 'world', 'muslim-world']
-    .map(idFor)
-    .filter((id) => id !== undefined)
-    .map((section) => ({ kind: 'section' as const, section }))
-  await payload.updateGlobal({
-    slug: 'homepage',
-    data: {
-      blocks: [
-        { kind: 'latest' },
-        ...sectionBlocks,
-        { kind: 'ground_reports' },
-        { kind: 'opinion' },
-        { kind: 'videos' },
-        { kind: 'sponsored' },
-        { kind: 'most_read' },
-        { kind: 'sign_up' },
-      ],
-    },
-  })
+  await payload.updateGlobal({ slug: 'homepage', data: { blocks: homeOrder() } })
   payload.logger.info('Created the homepage order')
 }
 

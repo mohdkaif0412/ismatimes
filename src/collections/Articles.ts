@@ -14,6 +14,7 @@ import { canEditStory, STAGE_LABELS, STAGES } from '../workflow/rules'
 
 export const STORY_LABELS = [
   { value: 'news', label: 'समाचार' },
+  { value: 'exclusive', label: 'एक्सक्लूसिव' },
   { value: 'ground_report', label: 'ग्राउंड रिपोर्ट' },
   { value: 'explainer', label: 'एक्सप्लेनर' },
   { value: 'opinion', label: 'विचार' },
@@ -86,10 +87,18 @@ export const Articles: CollectionConfig = {
   admin: {
     useAsTitle: 'headline',
     group: 'खबरें',
-    defaultColumns: ['headline', 'workflow', 'section', 'authors', 'updatedAt'],
+    defaultColumns: ['headline', 'section', 'authors', 'workflow', 'updatedAt'],
     listSearchableFields: ['headline', 'slug'],
     preview: (doc) => (doc?.id ? `/preview/${doc.id}/` : null),
+    livePreview: {
+      url: ({ data }) => (data?.id ? `/preview/${data.id}/` : null),
+      breakpoints: [
+        { name: 'phone', label: 'Phone', width: 390, height: 780 },
+        { name: 'computer', label: 'Computer', width: 1280, height: 860 },
+      ],
+    },
     components: {
+      beforeListTable: ['/components/admin/StoryTabs#StoryTabs'],
       edit: { UnpublishButton: '/components/admin/Nothing#Nothing' },
     },
   },
@@ -120,7 +129,13 @@ export const Articles: CollectionConfig = {
               type: 'text',
               label: 'हेडलाइन',
               validate: shortForStaff(200),
-              admin: { description: 'साफ़ और सच्ची हेडलाइन। छापने के लिए ज़रूरी।' },
+              admin: {
+                components: {
+                  Cell: '/components/admin/cells#HeadlineCell',
+                  afterInput: ['/components/admin/EditorHelp#HeadlineCounter'],
+                },
+                description: 'साफ़ और सच्ची हेडलाइन। छापने के लिए ज़रूरी।',
+              },
             },
             {
               name: 'shortHeadline',
@@ -136,6 +151,42 @@ export const Articles: CollectionConfig = {
               validate: shortForStaff(400),
               admin: { description: 'एक-दो वाक्यों में पूरी बात। छापने के लिए ज़रूरी।' },
             },
+            { name: 'body', type: 'richText', label: 'पूरी खबर', editor: storyEditor },
+            {
+              type: 'collapsible',
+              label: 'संबंधित खबरें और अनुवाद',
+              admin: { initCollapsed: true },
+              fields: [
+                {
+                  name: 'relatedStories',
+                  type: 'relationship',
+                  relationTo: 'articles',
+                  hasMany: true,
+                  maxRows: 6,
+                  label: 'संबंधित खबरें',
+                  filterOptions: ({ id }) => ({
+                    _status: { equals: 'published' },
+                    ...(id ? { id: { not_equals: id } } : {}),
+                  }),
+                },
+                {
+                  name: 'translation',
+                  type: 'relationship',
+                  relationTo: 'articles',
+                  label: 'दूसरी भाषा में यही खबर',
+                  filterOptions: ({ id, data }) => ({
+                    language: { equals: data?.language === 'en' ? 'hi' : 'en' },
+                    ...(id ? { id: { not_equals: id } } : {}),
+                  }),
+                  admin: { description: 'सिर्फ़ सही अनुवाद जोड़ें, मिलती-जुलती खबर नहीं।' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'फ़ोटो',
+          fields: [
             {
               name: 'leadImage',
               type: 'upload',
@@ -145,7 +196,35 @@ export const Articles: CollectionConfig = {
                 description: 'कम से कम 1200px चौड़ी। फ़ोटो में विवरण (alt text) और क्रेडिट ज़रूर भरें।',
               },
             },
-            { name: 'body', type: 'richText', label: 'पूरी खबर', editor: storyEditor },
+          ],
+        },
+        {
+          label: 'SEO और शेयर',
+          fields: [
+            {
+              name: 'seoTitle',
+              type: 'text',
+              label: 'Google के लिए शीर्षक',
+              maxLength: 120,
+              admin: { description: 'खाली छोड़ें तो हेडलाइन इस्तेमाल होगी।' },
+            },
+            {
+              name: 'seoDescription',
+              type: 'textarea',
+              label: 'Google के लिए विवरण',
+              maxLength: 300,
+              admin: { description: 'खाली छोड़ें तो सारांश इस्तेमाल होगा।' },
+            },
+            {
+              name: 'sharePreview',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/EditorHelp#SharePreview' } },
+            },
+          ],
+        },
+        {
+          label: 'स्रोत और जाँच',
+          fields: [
             {
               name: 'sources',
               type: 'array',
@@ -165,76 +244,6 @@ export const Articles: CollectionConfig = {
                 },
               ],
             },
-          ],
-        },
-        {
-          label: 'जगह और विषय',
-          fields: [
-            { name: 'label', type: 'select', label: 'खबर का प्रकार', options: STORY_LABELS },
-            {
-              name: 'authors',
-              type: 'relationship',
-              relationTo: 'authors',
-              hasMany: true,
-              label: 'लेखक',
-              admin: { description: 'खबर पर इन्हीं का नाम छपेगा।' },
-            },
-            {
-              name: 'section',
-              type: 'relationship',
-              relationTo: 'sections',
-              label: 'सेक्शन',
-              index: true,
-            },
-            {
-              name: 'district',
-              type: 'relationship',
-              relationTo: 'districts',
-              label: 'ज़िला',
-              index: true,
-              filterOptions: ({ data }) => {
-                const section = idOf(data?.section)
-                return section ? { section: { equals: section } } : true
-              },
-              admin: { description: 'पहले सेक्शन चुनें। सिर्फ़ उसी के ज़िले दिखेंगे।' },
-            },
-            {
-              name: 'topics',
-              type: 'relationship',
-              relationTo: 'topics',
-              hasMany: true,
-              maxRows: 5,
-              label: 'विषय (ज़्यादा से ज़्यादा 5)',
-              admin: { description: 'नया विषय सिर्फ़ संपादक बना सकते हैं।' },
-            },
-            {
-              name: 'relatedStories',
-              type: 'relationship',
-              relationTo: 'articles',
-              hasMany: true,
-              maxRows: 6,
-              label: 'संबंधित खबरें',
-              filterOptions: ({ id }) => ({
-                _status: { equals: 'published' },
-                ...(id ? { id: { not_equals: id } } : {}),
-              }),
-            },
-            {
-              name: 'translation',
-              type: 'relationship',
-              relationTo: 'articles',
-              label: 'दूसरी भाषा में यही खबर',
-              filterOptions: ({ id, data }) => ({
-                language: { equals: data?.language === 'en' ? 'hi' : 'en' },
-                ...(id ? { id: { not_equals: id } } : {}),
-              }),
-              admin: { description: 'सिर्फ़ सही अनुवाद जोड़ें, मिलती-जुलती खबर नहीं।' },
-            },
-          ],
-        },
-        {
-          label: 'संवेदनशील जाँच',
-          fields: [
             {
               name: 'sensitiveKinds',
               type: 'select',
@@ -279,11 +288,6 @@ export const Articles: CollectionConfig = {
                 },
               ],
             },
-          ],
-        },
-        {
-          label: 'सुधार',
-          fields: [
             {
               name: 'correctionNotes',
               type: 'array',
@@ -333,25 +337,6 @@ export const Articles: CollectionConfig = {
             },
           ],
         },
-        {
-          label: 'Google और सोशल मीडिया',
-          fields: [
-            {
-              name: 'seoTitle',
-              type: 'text',
-              label: 'Google के लिए शीर्षक',
-              maxLength: 120,
-              admin: { description: 'खाली छोड़ें तो हेडलाइन इस्तेमाल होगी।' },
-            },
-            {
-              name: 'seoDescription',
-              type: 'textarea',
-              label: 'Google के लिए विवरण',
-              maxLength: 300,
-              admin: { description: 'खाली छोड़ें तो सारांश इस्तेमाल होगा।' },
-            },
-          ],
-        },
       ],
     },
     {
@@ -362,6 +347,58 @@ export const Articles: CollectionConfig = {
         components: { Field: '/components/admin/WorkflowPanel#WorkflowPanel' },
       },
     },
+    {
+      name: 'checklist',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/EditorHelp#Checklist' },
+      },
+    },
+    {
+      name: 'label',
+      type: 'select',
+      label: 'लेबल',
+      options: STORY_LABELS,
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'section',
+      type: 'relationship',
+      relationTo: 'sections',
+      label: 'सेक्शन',
+      index: true,
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'district',
+      type: 'relationship',
+      relationTo: 'districts',
+      label: 'ज़िला',
+      index: true,
+      filterOptions: ({ data }) => {
+        const section = idOf(data?.section)
+        return section ? { section: { equals: section } } : true
+      },
+      admin: { position: 'sidebar', description: 'पहले सेक्शन चुनें। सिर्फ़ उसी के ज़िले दिखेंगे।' },
+    },
+    {
+      name: 'authors',
+      type: 'relationship',
+      relationTo: 'authors',
+      hasMany: true,
+      label: 'रिपोर्टर',
+      admin: { position: 'sidebar', description: 'खबर पर इन्हीं का नाम छपेगा।' },
+    },
+    {
+      name: 'topics',
+      type: 'relationship',
+      relationTo: 'topics',
+      hasMany: true,
+      maxRows: 5,
+      label: 'विषय (ज़्यादा से ज़्यादा 5)',
+      admin: { position: 'sidebar', description: 'नया विषय सिर्फ़ संपादक बना सकते हैं।' },
+    },
     serverField({
       name: 'workflow',
       type: 'select',
@@ -370,7 +407,10 @@ export const Articles: CollectionConfig = {
       defaultValue: 'draft',
       options: STAGES.map((value) => ({ value, label: STAGE_LABELS[value] })),
       // The panel above already shows it. The list of stories still has this column.
-      admin: { condition: () => false },
+      admin: {
+        condition: () => false,
+        components: { Cell: '/components/admin/cells#StageCell' },
+      },
     }),
     serverField({
       name: 'workflowNote',

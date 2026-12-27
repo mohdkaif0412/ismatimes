@@ -7,13 +7,16 @@ import { env } from '@/env'
 import { robots } from '@/lib/robots'
 import { readBreaking } from '@/site/home'
 import { readShell } from '@/site/shell'
+import { PALETTE } from '@/site/palette'
 import { TEXT, type Language } from '@/site/text'
 import { BreakingBar } from './BreakingBar'
+import { CookieNotice } from './CookieNotice'
 import { Footer } from './Footer'
 import { GoogleTag } from './GoogleTag'
 import { Header } from './Header'
 import { ViewCounter } from './ViewCounter'
 import { InlineScript } from './InlineScript'
+import { SiteScripts } from './SiteScripts'
 
 export const siteMetadata = (language: Language): Metadata => ({
   metadataBase: new URL(env.SITE_URL),
@@ -30,8 +33,8 @@ export const siteMetadata = (language: Language): Metadata => ({
   robots,
 })
 
-/** Runs before the first paint, so a reader who chose larger text never sees the page move. */
-const textScript = `try{var t=localStorage.getItem('text');if(t)document.documentElement.dataset.text=t}catch(e){}`
+/** Runs before the first paint: the reader's own text size and dark colours. */
+const choices = `try{var d=document.documentElement.dataset,t=localStorage.getItem('text');if(t)d.text=t;if(localStorage.getItem('theme')==='dark')d.theme='dark'}catch(e){}`
 
 /** The frame around every public page. Hindi and English pages each have their own <html>. */
 export async function SiteShell({
@@ -46,23 +49,30 @@ export async function SiteShell({
   const payload = await getPayload({ config })
   const [shell, breaking] = await Promise.all([readShell(payload, language), readBreaking(payload)])
   return (
-    <html lang={language} className={fonts} suppressHydrationWarning>
+    <html lang={language} className={fonts} data-palette={PALETTE} suppressHydrationWarning>
       <body>
-        <InlineScript code={textScript} />
+        <InlineScript code={choices} />
         <a
           href="#content"
-          className="bg-accent text-on-accent fixed top-2 left-2 z-30 -translate-y-20 px-4 py-3 focus:translate-y-0"
+          className="bg-button text-on-button rounded-card fixed top-2 left-2 z-30 -translate-y-20 px-4 py-3 focus:translate-y-0"
         >
           {TEXT[language].skip}
         </a>
         <GoogleTag />
         <ViewCounter />
         <Header shell={shell} language={language} />
-        {breaking && <BreakingBar breaking={breaking} label={TEXT[language].breaking} />}
+        {breaking && <BreakingBar breaking={breaking} language={language} />}
         <main id="content" tabIndex={-1} className="outline-none">
           {children}
         </main>
         <Footer shell={shell} language={language} />
+        {env.APP_ENV === 'production' && (
+          <CookieNotice
+            language={language}
+            policy={shell.trust.find(({ href }) => href === '/privacy-policy/')?.href}
+          />
+        )}
+        <SiteScripts />
       </body>
     </html>
   )

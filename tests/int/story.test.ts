@@ -97,7 +97,7 @@ describe('a story page', () => {
       (await readStory(room.payload, 'hi', 'main'))!,
     )
     const all = [...related, ...newest].map((card) => card.id)
-    expect(related).toHaveLength(6)
+    expect(related).toHaveLength(8)
     expect(related[0].id).toBe(chosen)
     expect(new Set(all).size).toBe(all.length)
     expect(all).not.toContain(id)

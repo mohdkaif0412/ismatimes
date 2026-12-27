@@ -59,7 +59,7 @@ describe('two languages', () => {
     expect(say('ज़्यादा से ज़्यादा 60 अक्षर लिखें। अभी 72 हैं।', 'en')).toBe(
       'At most 60 characters. Now there are 72.',
     )
-    expect(say('"जाँच में" स्थिति में यह काम नहीं हो सकता।', 'en')).toBe(
+    expect(say('"समीक्षा में" स्थिति में यह काम नहीं हो सकता।', 'en')).toBe(
       'This cannot be done while the status is "In review".',
     )
   })

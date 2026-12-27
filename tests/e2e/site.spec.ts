@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 import { testEnv } from '../test-env'
@@ -61,6 +62,12 @@ test('the new pages have no accessibility faults and nothing sticks out', async 
   }
 })
 
+test('the design page does not exist on a server', async () => {
+  // It is for the owner's computer only. APP_ENV decides, so this reads the rule itself.
+  const page = readFileSync('src/app/(preview)/design-preview/page.tsx', 'utf8')
+  expect(page).toContain("if (env.APP_ENV !== 'development') notFound()")
+})
+
 test('addresses of lists follow the rules', async ({ request }) => {
   const go = (path: string) => request.get(path, { maxRedirects: 0 })
   for (const path of [
@@ -84,6 +91,9 @@ test('addresses of lists follow the rules', async ({ request }) => {
 test('search works from the header, in Roman letters', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'खोजें' }).click()
+  // The panel opens over the page. Without JavaScript the same link leads to the search page.
+  await expect(page.getByRole('dialog', { name: 'खोजें' })).toBeVisible()
+  await expect(page).toHaveURL(`${origin}/`)
   await page.getByRole('searchbox').fill('ground report')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: /ग्राउंड रिपोर्ट में फ़ोटो/ }).first()).toBeVisible()
@@ -92,11 +102,12 @@ test('search works from the header, in Roman letters', async ({ page }) => {
 
 test('a reader can write to the newsroom, and the editor sees it', async ({ page, browser }) => {
   await page.goto('/contact-us/')
-  await page.getByLabel('आपका नाम').fill('सलमा')
-  await page.getByLabel('ईमेल', { exact: true }).fill('salma@example.com')
-  await page.getByLabel('विषय').fill('नल में पानी नहीं')
-  await page.getByLabel('संदेश').fill('हमारे गाँव में तीन दिन से पानी नहीं आया है।')
-  await page.getByRole('button', { name: 'संदेश भेजें' }).click()
+  const form = page.locator('#form')
+  await form.getByLabel('आपका नाम').fill('सलमा')
+  await form.getByLabel('ईमेल', { exact: true }).fill('salma@example.com')
+  await form.getByLabel('विषय').fill('नल में पानी नहीं')
+  await form.getByLabel('संदेश').fill('हमारे गाँव में तीन दिन से पानी नहीं आया है।')
+  await form.getByRole('button', { name: 'संदेश भेजें' }).click()
   await expect(page.getByRole('heading', { name: 'संदेश मिल गया' })).toBeVisible()
   const { request } = await browser.newContext({ baseURL: origin })
   await login(request)
@@ -247,8 +258,12 @@ test('the panel is English first, can be Hindi, and its dashboard has no faults'
         .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
         .analyze()
       expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
-      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-      expect(extra, `at ${width}`).toBeLessThanOrEqual(0)
+      // The side menu needs a moment to slide away after the window became smaller.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+          message: `at ${width}`,
+        })
+        .toBeLessThanOrEqual(0)
     }
     if (language === 'hi') break
     await page.getByRole('button', { name: 'हिन्दी' }).click()
@@ -256,4 +271,117 @@ test('the panel is English first, can be Hindi, and its dashboard has no faults'
   }
   await page.goto('/admin/collections/articles')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('खबरें')
+})
+
+/** What each role finds in the menu. The server refuses the rest anyway: see permissions.test.ts. */
+const MENUS = {
+  reporter: { sees: ['articles', 'mine', 'review', 'media'], not: ['global-homepage', 'sections', 'users'] },
+  sub_editor: { sees: ['articles', 'review', 'media'], not: ['global-homepage', 'users'] },
+  editor: { sees: ['global-homepage', 'global-breaking-news', 'sections', 'contact-messages'], not: ['users', 'redirects', 'ads'] },
+  admin: { sees: ['global-homepage', 'users', 'redirects', 'ads', 'global-site-settings', 'audit-log'], not: [] },
+} // prettier-ignore
+
+test('every role gets its own menu, and the panel has no faults', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const password = 'Correct-Horse-27'
+  const boss = await browser.newContext({ baseURL: origin })
+  const enter = (request: APIRequestContext, email: string) =>
+    request.post('/api/users/login', { data: { email, password }, headers })
+  await enter(boss.request, 'first-admin@example.com')
+  const made = await boss.request.post('/api/users', {
+    headers,
+    data: { name: 'Sub', role: 'sub_editor', email: 'sub_editor@example.com', password },
+  })
+  expect(made.status()).toBe(201)
+
+  for (const [role, { sees, not }] of Object.entries(MENUS)) {
+    const context = await browser.newContext({
+      baseURL: origin,
+      viewport: { width: 1440, height: 900 },
+    })
+    const email = role === 'admin' ? 'first-admin@example.com' : `${role}@example.com`
+    expect((await enter(context.request, email)).status(), role).toBe(200)
+    const page = await context.newPage()
+    for (const path of ['/admin', '/admin/collections/articles', '/admin/collections/media']) {
+      await page.goto(path)
+      await expect(page.locator('#nav-articles')).toBeVisible()
+      const { violations } = await new AxeBuilder({ page })
+        .include('.nav')
+        .include(path === '/admin' ? '.it-dash' : '.table')
+        // Payload's own boxes for choosing rows have no name. That is not ours to change.
+        .exclude('.table .checkbox-input')
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze()
+      expect(violations.map(({ id, nodes }) => `${role} ${path} ${id}: ${nodes[0].html}`)).toEqual(
+        [],
+      )
+    }
+    for (const id of sees) await expect(page.locator(`#nav-${id}`), `${role} ${id}`).toBeVisible()
+    for (const id of not) await expect(page.locator(`#nav-${id}`), `${role} ${id}`).toHaveCount(0)
+    await context.close()
+  }
+})
+
+test('an editor picks the main story by its photo and sees it before saving', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000)
+  const context = await browser.newContext({
+    baseURL: origin,
+    viewport: { width: 1440, height: 900 },
+  })
+  await login(context.request)
+  const page = await context.newPage()
+  await page.goto('/admin/globals/homepage')
+  await page.getByRole('button', { name: 'Choose a story' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Choose a story' })
+  await dialog.getByRole('searchbox').fill('एक्सक्लूसिव नहीं है')
+  await expect(dialog.getByText('No story found.')).toBeVisible()
+  await dialog.getByRole('searchbox').fill('ग्राउंड रिपोर्ट')
+  await dialog.getByRole('button', { name: /ग्राउंड रिपोर्ट में फ़ोटो/ }).click()
+  await expect(dialog).toBeHidden()
+
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Preview before saving' }).click()
+  const trial = await opened
+  await expect(trial.locator('main h2').first()).toContainText('ग्राउंड रिपोर्ट में फ़ोटो')
+  const address = trial.url()
+  // Readers cannot open it, and nothing was saved.
+  const visitor = await browser.newContext()
+  expect((await visitor.request.get(address)).status()).toBe(404)
+  const saved = await (
+    await context.request.get('/api/globals/homepage?depth=0', { headers })
+  ).json()
+  expect(saved.lead ?? null).toBeNull()
+})
+
+test('the checklist leads to what is missing, and the preview follows the typing', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000)
+  const context = await browser.newContext({
+    baseURL: origin,
+    viewport: { width: 1600, height: 950 },
+  })
+  await login(context.request)
+  const page = await context.newPage()
+  await page.goto('/admin/collections/articles/create')
+  await expect(page).toHaveURL(/\/articles\/\d+/)
+  const list = page.getByRole('region', { name: 'Before publishing' })
+  await list.getByRole('button', { name: /^Summary ?: missing$/ }).click()
+  await expect(page.locator('#field-summary')).toBeFocused()
+  await page.keyboard.type('पहला सारांश')
+  await expect(list.getByRole('button', { name: /^Summary ?: ready$/ })).toBeVisible()
+  await list.getByRole('button', { name: /^Main photo ?: missing$/ }).click()
+  await expect(page.locator('#field-leadImage')).toBeVisible()
+
+  await page.locator('#live-preview-toggler').click()
+  const preview = page.frameLocator('iframe')
+  await expect(preview.getByText('पहला सारांश')).toBeVisible({ timeout: 15_000 })
+  await list.getByRole('button', { name: /^Headline ?: missing$/ }).click()
+  await expect(page.locator('#field-headline')).toBeFocused()
+  await page.keyboard.type('नई हेडलाइन')
+  await expect(preview.getByRole('heading', { level: 1 })).toHaveText('नई हेडलाइन', {
+    timeout: 15_000,
+  })
 })

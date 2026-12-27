@@ -10,9 +10,14 @@ import {
   readReadership,
   type Count,
 } from '../../admin/analytics'
-import { adminLanguage, say, type AdminLanguage } from '../../admin/words'
+import { NEW_STORY, STORIES, storyList } from '../../admin/links'
+import { countStories } from '../../admin/count'
+import { adminLanguage, say, sayOne, type AdminLanguage } from '../../admin/words'
+import { idOf } from '../../lib/relation'
 import { fullDate, shortTime, startOfDayInIndia } from '../../lib/time'
 import type { Article } from '../../payload-types'
+import { STAGE_LABELS, stageOf } from '../../workflow/rules'
+import { readThumb, Thumb } from './cells'
 import { ViewsChart } from './ViewsChart'
 
 type Props = {
@@ -42,18 +47,26 @@ export async function Dashboard({ payload, user, i18n, searchParams }: Props) {
           </h1>
         </div>
         <div className="it-dash__buttons">
+          {atLeast(user, 'editor') && (
+            <Link className="it-button it-button--quiet" href="/admin/globals/breaking-news">
+              <span className="it-icon it-icon--breaking-news" aria-hidden="true" />
+              {t('ब्रेकिंग न्यूज़ लगाएँ')}
+            </Link>
+          )}
           <Link className="it-button it-button--quiet" href="/admin/collections/media/create">
+            <span className="it-icon it-icon--media" aria-hidden="true" />
             {t('फ़ोटो जोड़ें')}
           </Link>
-          <Link className="it-button" href="/admin/collections/articles/create">
+          <Link className="it-button" href={NEW_STORY}>
+            <span className="it-icon it-icon--plus" aria-hidden="true" />
             {t('नई खबर लिखें')}
           </Link>
         </div>
       </header>
+      <Desk {...{ payload, user, language, t }} />
       {atLeast(user, 'sub_editor') && (
         <Numbers {...{ payload, user, language, t }} period={readPeriod(searchParams?.days)} />
       )}
-      <Desk {...{ payload, user, language, t }} />
     </div>
   )
 }
@@ -61,7 +74,7 @@ export async function Dashboard({ payload, user, i18n, searchParams }: Props) {
 type Part = { payload: Payload; user: TypedUser; language: AdminLanguage; t: Words }
 
 async function Numbers({ payload, user, language, t, period }: Part & { period: 7 | 30 | 90 }) {
-  const count = (collection: 'articles' | 'contact-messages' | 'subscribers', where: Where) =>
+  const count = (collection: 'articles' | 'subscribers', where: Where) =>
     payload.count({ collection, where, overrideAccess: false, user }).then((r) => r.totalDocs)
   const start = new Date(startOfDayInIndia().getTime() - (period - 1) * DAY)
   const publishedBetween = (from: Date, to?: Date) =>
@@ -73,20 +86,15 @@ async function Numbers({ payload, user, language, t, period }: Part & { period: 
       ],
     })
 
-  const [reading, published, publishedBefore, waiting, messages, subscribers, { docs: sections }] =
-    await Promise.all([
-      readReadership(payload, period),
-      publishedBetween(start),
-      publishedBetween(new Date(start.getTime() - period * DAY), start),
-      count('articles', { workflow: { equals: 'in_review' } }),
-      atLeast(user, 'editor')
-        ? count('contact-messages', { handled: { not_equals: true } })
-        : Promise.resolve(null),
-      atLeast(user, 'admin')
-        ? count('subscribers', { status: { equals: 'active' } })
-        : Promise.resolve(null),
-      payload.find({ collection: 'sections', pagination: false, depth: 0 }),
-    ])
+  const [reading, published, publishedBefore, subscribers, { docs: sections }] = await Promise.all([
+    readReadership(payload, period),
+    publishedBetween(start),
+    publishedBetween(new Date(start.getTime() - period * DAY), start),
+    atLeast(user, 'admin')
+      ? count('subscribers', { status: { equals: 'active' } })
+      : Promise.resolve(null),
+    payload.find({ collection: 'sections', pagination: false, depth: 0 }),
+  ])
 
   const sectionName = (slug: string) => {
     const section = sections.find((item) => item.slug === slug)
@@ -116,11 +124,14 @@ async function Numbers({ payload, user, language, t, period }: Part & { period: 
 
   return (
     <>
+      <h2 id="readers" className="it-dash__heading">
+        {t('पाठक')}
+      </h2>
       <nav className="it-periods" aria-label={t('पिछले दिन')}>
         {PERIODS.map((value) => (
           <a
             key={value}
-            href={`/admin?days=${value}`}
+            href={`/admin?days=${value}#readers`}
             aria-current={value === period ? 'true' : undefined}
           >
             {t(`${value} दिन`)}
@@ -136,20 +147,6 @@ async function Numbers({ payload, user, language, t, period }: Part & { period: 
         <Tile icon="stories" label={t('छपी खबरें')} value={published}>
           <Delta now={published} before={publishedBefore} t={t} />
         </Tile>
-        <Tile
-          icon="waiting"
-          label={t('जाँच का इंतज़ार')}
-          value={waiting}
-          href="/admin/collections/articles?where[or][0][and][0][workflow][equals]=in_review"
-        />
-        {messages !== null && (
-          <Tile
-            icon="messages"
-            label={t('नए संदेश')}
-            value={messages}
-            href="/admin/collections/contact-messages"
-          />
-        )}
         {subscribers !== null && (
           <Tile
             icon="subscribers"
@@ -243,7 +240,7 @@ type TileProps = {
 function Tile({ icon, label, value, href, children }: TileProps) {
   const inside = (
     <>
-      <span className={`it-tile__icon it-tile__icon--${icon}`} aria-hidden="true" />
+      <span className={`it-icon it-icon--${icon}`} aria-hidden="true" />
       <span className="it-tile__label">{label}</span>
       <strong>{number(value)}</strong>
       {children}
@@ -289,90 +286,209 @@ function Bars({ rows, name, t }: { rows: Count[]; name: (key: string) => string;
   )
 }
 
-type List = {
-  title: string
-  empty: string
-  where: Where
-  time: 'updatedAt' | 'publishAt' | 'firstPublishedAt'
-  sort: string
-}
+type Task = { text: string; href: string; count?: number; isUrgent?: boolean }
 
-/** What needs attention now: my drafts, waiting for review, scheduled, published today. */
+/** First what this person has to do, then the state of the stories. The numbers of readers follow. */
 async function Desk({ payload, user, language, t }: Part) {
-  const lists: List[] = [
-    {
-      title: 'मेरे ड्राफ़्ट',
-      empty: 'कोई ड्राफ़्ट नहीं।',
-      where: { and: [{ workflow: { equals: 'draft' } }, { createdBy: { equals: user.id } }] },
-      time: 'updatedAt',
-      sort: '-updatedAt',
-    },
-    {
-      title: atLeast(user, 'sub_editor') ? 'जाँच का इंतज़ार' : 'मेरी खबरें जो जाँच में हैं',
-      empty: 'जाँच के लिए कोई खबर नहीं।',
-      where: { workflow: { equals: 'in_review' } },
-      time: 'updatedAt',
-      // The story that has waited longest comes first.
-      sort: 'updatedAt',
-    },
-    {
-      title: 'तय समय पर छपेंगी',
-      empty: 'कोई खबर तय नहीं है।',
-      where: { workflow: { equals: 'scheduled' } },
-      time: 'publishAt',
-      sort: 'publishAt',
-    },
-    {
-      title: 'आज छपी खबरें',
-      empty: 'आज अभी कोई खबर नहीं छपी।',
+  const isDesk = atLeast(user, 'sub_editor')
+  const isEditor = atLeast(user, 'editor')
+  const own: Where = { createdBy: { equals: user.id } }
+  const today: Where = {
+    firstPublishedAt: { greater_than_equal: startOfDayInIndia().toISOString() },
+  }
+  const count = (where: Where) => countStories(payload, user, where)
+  const inWork: Where = { workflow: { in: ['draft', 'in_review', 'scheduled'] } }
+
+  const [
+    drafts,
+    waiting,
+    scheduled,
+    published,
+    returned,
+    sensitive,
+    messages,
+    noPhoto,
+    breaking,
+    recent,
+  ] = await Promise.all([
+    count({ and: [{ workflow: { equals: 'draft' } }, own] }),
+    count({ workflow: { equals: 'in_review' } }),
+    count({ workflow: { equals: 'scheduled' } }),
+    count({ and: [{ workflow: { in: LIVE } }, today] }),
+    count({ and: [{ workflow: { equals: 'draft' } }, own, { workflowNote: { exists: true } }] }),
+    isEditor
+      ? count({
+          and: [
+            { workflow: { in: ['in_review', 'scheduled'] } },
+            { sensitiveKinds: { exists: true } },
+            { approvedBy: { exists: false } },
+          ],
+        })
+      : 0,
+    isEditor
+      ? payload
+          .count({
+            collection: 'contact-messages',
+            where: { handled: { not_equals: true } },
+            overrideAccess: false,
+            user,
+          })
+          .then(({ totalDocs }) => totalDocs)
+      : 0,
+    payload.find({
+      collection: 'articles',
+      draft: true,
       where: {
         and: [
-          { workflow: { in: LIVE } },
-          { firstPublishedAt: { greater_than_equal: startOfDayInIndia().toISOString() } },
+          inWork,
+          ...(isDesk ? [] : [own]),
+          { headline: { exists: true } },
+          {
+            or: [
+              { leadImage: { exists: false } },
+              { summary: { exists: false } },
+              { section: { exists: false } },
+            ],
+          },
         ],
       },
-      time: 'firstPublishedAt',
-      sort: '-firstPublishedAt',
-    },
-  ]
+      sort: '-updatedAt',
+      limit: 5,
+      depth: 0,
+      overrideAccess: false,
+      user,
+    }),
+    isEditor ? payload.findGlobal({ slug: 'breaking-news', depth: 0 }) : null,
+    payload.find({
+      collection: 'articles',
+      draft: true,
+      where: isDesk ? {} : own,
+      sort: '-updatedAt',
+      limit: 8,
+      depth: 0,
+      overrideAccess: false,
+      user,
+    }),
+  ])
 
-  const results = await Promise.all(
-    lists.map(({ where, sort }) =>
-      payload.find({
-        collection: 'articles',
-        draft: true,
-        where,
-        sort,
-        limit: 6,
-        depth: 0,
-        overrideAccess: false,
-        user,
-      }),
-    ),
+  const isBreaking =
+    breaking?.enabled && breaking.expiresAt && new Date(breaking.expiresAt) > new Date()
+  const tasks: Task[] = [
+    ...(returned
+      ? [
+          {
+            text: 'संपादक की टिप्पणी देखकर ठीक करें',
+            href: storyList('mine', { user: user.id }),
+            count: returned,
+            isUrgent: true,
+          },
+        ]
+      : []),
+    ...(isDesk && waiting
+      ? [{ text: 'खबरें जाँचें: रिपोर्टर इंतज़ार कर रहे हैं', href: storyList('in_review'), count: waiting, isUrgent: true }] // prettier-ignore
+      : []),
+    ...(sensitive
+      ? [{ text: 'संवेदनशील खबरों को मंज़ूरी दें', href: storyList('in_review'), count: sensitive, isUrgent: true }] // prettier-ignore
+      : []),
+    ...(messages
+      ? [{ text: 'पाठकों के नए संदेश पढ़ें', href: '/admin/collections/contact-messages', count: messages }] // prettier-ignore
+      : []),
+    ...(drafts
+      ? [{ text: 'अपने ड्राफ़्ट पूरे करें', href: storyList('mine', { user: user.id }), count: drafts }] // prettier-ignore
+      : []),
+    ...(isBreaking
+      ? [{ text: 'ब्रेकिंग न्यूज़ की पट्टी चालू है: देखें कि अब भी सही है', href: '/admin/globals/breaking-news' }] // prettier-ignore
+      : []),
+  ]
+  const photos = await Promise.all(
+    recent.docs.map((story) => readThumb(payload, idOf(story.leadImage))),
   )
 
   return (
     <>
-      <h2 className="it-dash__heading">{t('न्यूज़रूम आज')}</h2>
-      <div className="it-desk">
-        {lists.map((list, index) => (
-          <section key={list.title} className="it-card">
-            <h3>
-              {t(list.title)} <span className="it-count">{results[index].totalDocs}</span>
-            </h3>
-            {results[index].docs.length === 0 && <p className="it-empty">{t(list.empty)}</p>}
-            <ul>
-              {(results[index].docs as Article[]).map((story) => (
-                <li key={story.id}>
-                  <a href={`/admin/collections/articles/${story.id}`}>
-                    {story.headline || t('बिना हेडलाइन')}
+      <div className="it-tiles">
+        <Tile
+          icon="draft"
+          label={t('मेरे ड्राफ़्ट')}
+          value={drafts}
+          href={storyList('mine', { user: user.id })}
+        />
+        <Tile
+          icon="review"
+          label={t(isDesk ? 'समीक्षा का इंतज़ार' : 'समीक्षा में मेरी खबरें')}
+          value={waiting}
+          href={storyList('in_review')}
+        />
+        <Tile icon="scheduled" label={t('शेड्यूल')} value={scheduled} href={storyList('scheduled')} />
+        <Tile
+          icon="published"
+          label={t('आज प्रकाशित')}
+          value={published}
+          href={storyList('published')}
+        />
+      </div>
+
+      <div className="it-grid">
+        <section className="it-card">
+          <h2>{t('हाल की खबरें')}</h2>
+          {recent.docs.length === 0 && (
+            <p className="it-empty">{t('अभी कोई खबर नहीं। "नई खबर लिखें" से शुरू करें।')}</p>
+          )}
+          <ul className="it-recent">
+            {(recent.docs as Article[]).map((story, index) => (
+              <li key={story.id}>
+                <Thumb src={photos[index]} />
+                <a href={`${STORIES}/${story.id}`}>{story.headline || t('बिना हेडलाइन')}</a>
+                <strong className={`stage stage--${stageOf(story)}`}>
+                  {t(STAGE_LABELS[stageOf(story)])}
+                </strong>
+                <small>{shortTime(story.updatedAt, language)}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="it-stack">
+          <section className="it-card">
+            <h2>{t('आपको क्या करना है')}</h2>
+            {tasks.length === 0 && <p className="it-empty">{t('अभी कुछ बाकी नहीं है।')}</p>}
+            <ul className="it-tasks">
+              {tasks.map(({ text, href, count: many, isUrgent }) => (
+                <li key={text}>
+                  <a href={href} className={isUrgent ? 'it-tasks__urgent' : undefined}>
+                    <span>{t(text)}</span>
+                    {many !== undefined && <b>{many}</b>}
                   </a>
-                  <small>{shortTime(story[list.time], language)}</small>
                 </li>
               ))}
             </ul>
           </section>
-        ))}
+          {noPhoto.docs.length > 0 && (
+            <section className="it-card it-card--warn">
+              <h2>{t('जानकारी अधूरी है')}</h2>
+              <ul className="it-tasks">
+                {(noPhoto.docs as Article[]).map((story) => (
+                  <li key={story.id}>
+                    <a href={`${STORIES}/${story.id}`}>
+                      <span>
+                        {story.headline}
+                        <small>
+                          {[
+                            !idOf(story.leadImage) && t('मुख्य फ़ोटो'),
+                            !story.summary && t('सारांश'),
+                            !idOf(story.section) && (language === 'en' ? sayOne('सेक्शन') : 'सेक्शन'),
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}{' '}
+                          {t('बाकी')}
+                        </small>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
     </>
   )
