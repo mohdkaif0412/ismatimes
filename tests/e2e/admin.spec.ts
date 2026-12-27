@@ -40,7 +40,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await expect(page).toHaveURL(/\/admin\/?$/)
 
   await page.goto('/admin/collections/users')
-  await page.getByRole('link', { name: 'Test Admin' }).click()
+  await page.getByRole('table').getByRole('link', { name: 'Test Admin' }).click()
   await expect(page).toHaveURL(/\/admin\/collections\/users\/\d+$/)
   await page.locator('#field-name').fill('Changed Name')
   await page.locator('#action-save').click()

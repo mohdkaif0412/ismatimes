@@ -1,6 +1,7 @@
 import type { Payload, Where } from 'payload'
 
 import { idOf, idsOf } from '../lib/relation'
+import type { Homepage } from '../payload-types'
 import { cardFields, toCard, type Card } from './cards'
 import type { Language } from './text'
 import { MOST_READ, mostRead } from './views'
@@ -37,9 +38,16 @@ const isOpinion: Where = {
  * Puts the homepage together. Editors' choices come first, the newest stories fill the rest.
  * Every story goes through take(), which never gives out the same story twice.
  */
-export async function readHome(payload: Payload, language: Language): Promise<Home> {
+export type HomeChoices = Pick<Homepage, 'lead' | 'leadRelated' | 'secondary' | 'blocks'>
+
+export async function readHome(
+  payload: Payload,
+  language: Language,
+  /** What an editor is trying out. Without it, the saved homepage. */
+  unsaved?: HomeChoices,
+): Promise<Home> {
   const [settings, { docs: sections }, { docs: districts }] = await Promise.all([
-    payload.findGlobal({ slug: 'homepage', depth: 0, overrideAccess: false }),
+    unsaved ?? payload.findGlobal({ slug: 'homepage', depth: 0, overrideAccess: false }),
     payload.find({ collection: 'sections', pagination: false, depth: 0, overrideAccess: false }),
     payload.find({
       collection: 'districts',

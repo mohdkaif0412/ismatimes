@@ -12,11 +12,13 @@ import {
 } from '@payloadcms/ui'
 import { useState } from 'react'
 
+import { atLeast } from '../../access/roles'
 import { adminLanguage, say } from '../../admin/words'
 import {
   ACTION_RULES,
   actionProblem,
   ACTIONS,
+  canEditStory,
   isSensitive,
   STAGE_LABELS,
   stageOf,
@@ -54,19 +56,22 @@ export function WorkflowPanel() {
   const person = user as unknown as Person
   const actions = ACTIONS.filter((action) => !actionProblem(action, person, story))
 
+  // Editors have the publish button at the top. For everybody else, sending is the main step.
+  const main: Action | null = atLeast(user as never, 'editor') ? null : 'submit'
+
+  const saveDraft = () =>
+    submit({
+      action: `/api/articles/${id}?draft=true&depth=0`,
+      method: 'PATCH',
+      overrides: { _status: 'draft' },
+      skipValidation: true,
+      disableSuccessStatus: true,
+    })
+
   async function run(action: Action) {
     setBusy(true)
     try {
-      if (modified) {
-        const saved = await submit({
-          action: `/api/articles/${id}?draft=true&depth=0`,
-          method: 'PATCH',
-          overrides: { _status: 'draft' },
-          skipValidation: true,
-          disableSuccessStatus: true,
-        })
-        if (!saved?.res.ok) return
-      }
+      if (modified && !(await saveDraft())?.res.ok) return
       const response = await fetch(`/api/articles/${id}/workflow`, {
         method: 'POST',
         credentials: 'same-origin',
@@ -109,6 +114,18 @@ export function WorkflowPanel() {
           {t('संवेदनशील खबर')}: {t(story.approvedBy ? 'मंज़ूरी दर्ज है' : 'दूसरे व्यक्ति की मंज़ूरी बाकी है')}
         </p>
       )}
+      {canEditStory(person, story) && stageOf(story) === 'draft' && (
+        <Button
+          buttonStyle="secondary"
+          className="workflow-save"
+          disabled={busy || !modified}
+          margin={false}
+          extraButtonProps={{ style: { width: '100%', marginTop: 8 } }}
+          onClick={() => void saveDraft()}
+        >
+          {t(modified ? 'ड्राफ़्ट सेव करें' : 'ड्राफ़्ट सेव है')}
+        </Button>
+      )}
       {actions.map((action) => {
         const needsForm = action === 'schedule' || action in NEEDS_NOTE
         const isOpen = open === action
@@ -116,7 +133,9 @@ export function WorkflowPanel() {
         return (
           <div key={action}>
             <Button
-              buttonStyle={action === 'remove' ? 'error' : 'secondary'}
+              buttonStyle={
+                action === 'remove' ? 'error' : action === main ? 'primary' : 'secondary'
+              }
               className={`workflow-${action}`}
               disabled={busy}
               margin={false}

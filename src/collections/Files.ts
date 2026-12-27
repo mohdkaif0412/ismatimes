@@ -119,7 +119,7 @@ export const Media: CollectionConfig = {
   admin: {
     group: 'फ़ाइलें',
     useAsTitle: 'alt',
-    defaultColumns: ['filename', 'alt', 'credit', 'createdAt'],
+    defaultColumns: ['filename', 'alt', 'credit'],
     listSearchableFields: ['alt', 'caption', 'credit', 'filename'],
   },
   access: {
@@ -148,7 +148,10 @@ export const Media: CollectionConfig = {
       type: 'text',
       label: 'फ़ोटो में क्या दिख रहा है (alt text)',
       maxLength: 250,
-      admin: { description: 'जो पाठक देख नहीं सकते, उनके लिए। मुख्य फ़ोटो के लिए ज़रूरी।' },
+      admin: {
+        components: { Cell: '/components/admin/cells#NeededCell' },
+        description: 'जो पाठक देख नहीं सकते, उनके लिए। मुख्य फ़ोटो के लिए ज़रूरी।',
+      },
     },
     { name: 'caption', type: 'textarea', label: 'कैप्शन', maxLength: 500 },
     {
@@ -156,7 +159,10 @@ export const Media: CollectionConfig = {
       type: 'text',
       label: 'क्रेडिट',
       maxLength: 150,
-      admin: { description: 'फ़ोटोग्राफ़र या एजेंसी का नाम। मुख्य फ़ोटो के लिए ज़रूरी।' },
+      admin: {
+        components: { Cell: '/components/admin/cells#NeededCell' },
+        description: 'फ़ोटोग्राफ़र या एजेंसी का नाम। मुख्य फ़ोटो के लिए ज़रूरी।',
+      },
     },
     uploadedBy,
   ],

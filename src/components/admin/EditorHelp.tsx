@@ -1,0 +1,201 @@
+'use client'
+
+import { useField, useFormFields, useTranslation } from '@payloadcms/ui'
+import { useEffect, useState } from 'react'
+
+import { adminLanguage, say, sayOne } from '../../admin/words'
+import { idOf, idsOf } from '../../lib/relation'
+import { isSensitive } from '../../workflow/rules'
+
+const useWords = () => {
+  const language = adminLanguage(useTranslation().i18n.language)
+  return (text: string) => say(text, language)
+}
+
+/** Opens the right tab, brings the field into view and puts the cursor in it. */
+function goTo(field: string, tab: number | null) {
+  if (tab !== null) {
+    document.querySelectorAll<HTMLButtonElement>('.tabs-field__tab-button')[tab]?.click()
+  }
+  setTimeout(() => {
+    const place = document.getElementById(`field-${field.replace(/\./g, '__')}`)
+    const box = place?.closest<HTMLElement>('.field-type') ?? place
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    box?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+    const target = place?.matches('input, textarea, button')
+      ? place
+      : box?.querySelector<HTMLElement>('input, textarea, button, [contenteditable="true"]')
+    target?.focus({ preventScroll: true })
+  }, 150)
+}
+
+type Photo = { alt?: string | null; credit?: string | null; caption?: string | null }
+
+function useLeadPhoto(id: number | null) {
+  const [photo, setPhoto] = useState<{ id: number; data: Photo } | null>(null)
+  useEffect(() => {
+    if (!id) return
+    const stop = new AbortController()
+    fetch(`/api/media/${id}?depth=0`, { signal: stop.signal })
+      .then((answer) => (answer.ok ? answer.json() : null))
+      .then((data) => data && setPhoto({ id, data }))
+      .catch(() => null)
+    return () => stop.abort()
+  }, [id])
+  return photo && photo.id === id ? photo.data : null
+}
+
+/** "Before publishing": what is ready and what is missing. The server checks the same rules again. */
+export function Checklist() {
+  const t = useWords()
+  const language = adminLanguage(useTranslation().i18n.language)
+  const story = useFormFields(([fields]) => {
+    const value = (name: string) => fields[name]?.value
+    return {
+      headline: value('headline'),
+      summary: value('summary'),
+      body: value('body'),
+      label: value('label'),
+      section: value('section'),
+      authors: value('authors'),
+      leadImage: value('leadImage'),
+      sensitiveKinds: value('sensitiveKinds'),
+      namedSource: value('sensitiveChecklist.namedSource'),
+      accusedResponse: value('sensitiveChecklist.accusedResponse'),
+      identityProtected: value('sensitiveChecklist.identityProtected'),
+      approvedBy: value('approvedBy'),
+    }
+  })
+  const photoId = idOf(story.leadImage)
+  const photo = useLeadPhoto(photoId)
+  const has = (value: unknown) => typeof value === 'string' && value.trim() !== ''
+  const items: { label: string; ok: boolean; field: string; tab: number | null }[] = [
+    { label: 'हेडलाइन', ok: has(story.headline), field: 'headline', tab: 0 },
+    { label: 'सारांश', ok: has(story.summary), field: 'summary', tab: 0 },
+    { label: 'पूरी खबर', ok: hasWords(story.body), field: 'body', tab: 0 },
+    { label: 'मुख्य फ़ोटो', ok: Boolean(photoId), field: 'leadImage', tab: 1 },
+    ...(photo
+      ? [
+          { label: 'फ़ोटो का विवरण', ok: has(photo.alt), field: 'leadImage', tab: 1 },
+          { label: 'फ़ोटो का क्रेडिट', ok: has(photo.credit), field: 'leadImage', tab: 1 },
+        ]
+      : []),
+    { label: 'लेबल', ok: has(story.label), field: 'label', tab: null },
+    { label: 'सेक्शन', ok: Boolean(idOf(story.section)), field: 'section', tab: null },
+    { label: 'रिपोर्टर', ok: idsOf(story.authors).length > 0, field: 'authors', tab: null },
+    ...(isSensitive(story)
+      ? [
+          {
+            label: 'संवेदनशील जाँच सूची',
+            ok: Boolean(story.namedSource && story.accusedResponse && story.identityProtected),
+            field: 'sensitiveKinds',
+            tab: 3,
+          },
+          {
+            label: 'दूसरे व्यक्ति की मंज़ूरी',
+            ok: Boolean(story.approvedBy),
+            field: 'sensitiveKinds',
+            tab: 3,
+          },
+        ]
+      : []),
+  ]
+  const missing = items.filter(({ ok }) => !ok).length
+  return (
+    <section className="it-check" aria-label={t('प्रकाशन से पहले')}>
+      <h3>
+        {t('प्रकाशन से पहले')}
+        <span className={missing ? 'it-check__no' : 'it-check__yes'}>
+          {missing ? `${missing} ${t('बाकी')}` : t('सब तैयार')}
+        </span>
+      </h3>
+      <ul>
+        {items.map(({ label, ok, field, tab }) => (
+          <li key={label}>
+            <button type="button" onClick={() => goTo(field, tab)}>
+              <span
+                className={`it-icon it-icon--${ok ? 'done' : 'missing'} ${ok ? 'it-check__yes' : 'it-check__no'}`}
+                aria-hidden="true"
+              />
+              {language === 'en' ? sayOne(label) : label}
+              <span className="it-hidden">: {t(ok ? 'हो गया' : 'बाकी')}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function hasWords(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasWords)
+  if (!value || typeof value !== 'object') return false
+  const node = value as { type?: string; text?: string; root?: unknown; children?: unknown }
+  if (node.type === 'text') return Boolean(node.text?.trim())
+  if (node.type === 'block') return true
+  return hasWords(node.root ?? node.children)
+}
+
+/** Good headlines fit on a phone. The limit itself is checked when saving. */
+const BEST = 90
+export function HeadlineCounter() {
+  const t = useWords()
+  const { value } = useField<string>({ path: 'headline' })
+  const length = value?.length ?? 0
+  return (
+    <p className={`it-counter ${length > BEST ? 'it-counter--long' : ''}`} aria-live="off">
+      {length} {t('अक्षर')}
+      {length > BEST && ` · ${t('फ़ोन पर छोटी हेडलाइन बेहतर दिखती है')}`}
+    </p>
+  )
+}
+
+/** How the story will look in Google and in WhatsApp. Changes while typing. */
+export function SharePreview() {
+  const t = useWords()
+  const story = useFormFields(([fields]) => {
+    const text = (name: string) => String(fields[name]?.value ?? '').trim()
+    return {
+      title: text('seoTitle') || text('headline'),
+      description: text('seoDescription') || text('summary'),
+      slug: text('slug'),
+      language: text('language'),
+      photo: idOf(fields.leadImage?.value),
+    }
+  })
+  const [image, setImage] = useState<string | null>(null)
+  useEffect(() => {
+    if (!story.photo) return
+    const stop = new AbortController()
+    fetch(`/api/media/${story.photo}?depth=0`, { signal: stop.signal })
+      .then((answer) => (answer.ok ? answer.json() : null))
+      .then((data) => setImage(data?.sizes?.webp480?.url ?? null))
+      .catch(() => null)
+    return () => stop.abort()
+  }, [story.photo])
+  const title = story.title || t('हेडलाइन')
+  const description = story.description || t('सारांश')
+  const place = `ismatimes.com › ${story.language === 'en' ? 'en › ' : ''}${story.slug || '…'}`
+  return (
+    <div className="it-share">
+      <figure>
+        <figcaption>{t('Google में ऐसा दिखेगा')}</figcaption>
+        <div className="it-share__google">
+          <small>{place}</small>
+          <strong>{title.length > 65 ? `${title.slice(0, 62)}…` : title}</strong>
+          <p>{description.length > 160 ? `${description.slice(0, 157)}…` : description}</p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption>{t('WhatsApp में ऐसा दिखेगा')}</figcaption>
+        <div className="it-share__whatsapp">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {image && story.photo && <img src={image} alt="" />}
+          <strong>{title}</strong>
+          <p>{description}</p>
+          <small>ismatimes.com</small>
+        </div>
+      </figure>
+    </div>
+  )
+}

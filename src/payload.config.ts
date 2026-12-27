@@ -32,7 +32,8 @@ export default buildConfig({
   secret: env.PAYLOAD_SECRET,
   admin: {
     user: Users.slug,
-    theme: 'light',
+    // Light until a person presses the theme button. See proxy.ts.
+    theme: 'all',
     dateFormat: 'd MMM yyyy, h:mm a',
     // The default would send a fingerprint of each email to gravatar.com.
     avatar: 'default',
@@ -45,7 +46,7 @@ export default buildConfig({
       actions: ['/components/admin/HeaderActions#HeaderActions'],
       afterLogin: ['/components/admin/HeaderActions#LanguageSwitch'],
       graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
-      beforeNavLinks: ['/components/admin/Brand#NavTop'],
+      Nav: '/components/admin/Nav#Nav',
       views: { dashboard: { Component: '/components/admin/Dashboard#Dashboard' } },
     },
   },
@@ -80,7 +81,7 @@ export default buildConfig({
   i18n: {
     fallbackLanguage: 'en',
     supportedLanguages: { en, hi: hindiPanel } as never,
-    translations: { hi: hindiEditor } as never,
+    translations: { hi: hindiEditor, en: { version: { publishChanges: 'Publish' } } } as never,
   },
   hooks: { afterError: [translateErrors] },
   editor: storyEditor,

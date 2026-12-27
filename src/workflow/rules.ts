@@ -17,7 +17,7 @@ export type Stage = (typeof STAGES)[number]
 
 export const STAGE_LABELS: Record<Stage, string> = {
   draft: 'ड्राफ़्ट',
-  in_review: 'जाँच में',
+  in_review: 'समीक्षा में',
   scheduled: 'तय समय पर छपेगी',
   published: 'प्रकाशित',
   corrected: 'सुधार के साथ प्रकाशित',
@@ -37,7 +37,7 @@ export type Action = (typeof ACTIONS)[number]
 type ActionRule = { label: string; from: readonly Stage[]; role: Role; ownDraft?: true }
 
 export const ACTION_RULES: Record<Action, ActionRule> = {
-  submit: { label: 'जाँच के लिए भेजें', from: ['draft'], role: 'sub_editor', ownDraft: true },
+  submit: { label: 'समीक्षा के लिए भेजें', from: ['draft'], role: 'sub_editor', ownDraft: true },
   send_back: { label: 'ड्राफ़्ट में वापस भेजें', from: ['in_review', 'scheduled'], role: 'sub_editor' },
   approve: {
     label: 'संवेदनशील खबर को मंज़ूरी दें',

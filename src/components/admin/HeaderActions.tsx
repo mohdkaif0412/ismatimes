@@ -1,6 +1,6 @@
 'use client'
 
-import { useNav, usePreferences, useTranslation } from '@payloadcms/ui'
+import { useNav, usePreferences, useTheme, useTranslation } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 import { adminLanguage, say } from '../../admin/words'
@@ -38,6 +38,23 @@ export function LanguageSwitch() {
   )
 }
 
+/** Light or dark. The choice is kept in this browser. */
+function ThemeSwitch({ label }: { label: string }) {
+  const { theme, setTheme } = useTheme()
+  return (
+    <button
+      type="button"
+      className="it-round"
+      aria-label={label}
+      title={label}
+      aria-pressed={theme === 'dark'}
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+    >
+      <span className="it-icon it-icon--theme" aria-hidden="true" />
+    </button>
+  )
+}
+
 export function HeaderActions() {
   const { i18n } = useTranslation()
   const { hydrated, setNavOpen } = useNav()
@@ -51,11 +68,12 @@ export function HeaderActions() {
     })
   }, [hydrated, getPreference, setNavOpen])
   return (
-    <>
+    <div className="it-actions">
       <a className="it-view-site" href="/" target="_blank" rel="noreferrer">
         {say('वेबसाइट देखें', adminLanguage(i18n.language))}
       </a>
+      <ThemeSwitch label={say('गहरा रंग', adminLanguage(i18n.language))} />
       <LanguageSwitch />
-    </>
+    </div>
   )
 }
