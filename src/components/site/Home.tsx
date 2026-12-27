@@ -126,15 +126,21 @@ function Top({ home, lead, latest, language }: Props & { home: Home; lead: Card;
   const beside = home.secondary.slice(0, 2)
   // Only when an editor chose more than two.
   const below = home.secondary.slice(2)
+  // One or two headlines would leave a tall empty box beside the main story. They stand below it.
+  const isShort = latest.length < 3
   return (
     <div className="wrap pt-4 lg:pt-6">
       <div className="grid gap-x-6 gap-y-7 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className={isShort ? 'lg:col-span-8' : 'lg:col-span-6'}>
           <LeadCard
             card={lead}
             language={language}
             first
-            sizes="(width >= 80rem) 628px, (width >= 64rem) 48vw, 100vw"
+            sizes={
+              isShort
+                ? '(width >= 80rem) 846px, (width >= 64rem) 64vw, 100vw'
+                : '(width >= 80rem) 628px, (width >= 64rem) 48vw, 100vw'
+            }
           />
           {home.related.length > 0 && (
             <ul className="border-line mt-6 grid gap-x-6 gap-y-5 border-t pt-5 md:grid-cols-2">
@@ -146,7 +152,9 @@ function Top({ home, lead, latest, language }: Props & { home: Home; lead: Card;
             </ul>
           )}
         </div>
-        <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:col-span-3 lg:grid-cols-1">
+        <ul
+          className={`grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-1 ${isShort ? 'lg:col-span-4 lg:self-start' : 'lg:col-span-3'}`}
+        >
           {beside.map((card) => (
             <li key={card.id}>
               <StandardCard card={card} language={language} summary />
@@ -154,9 +162,19 @@ function Top({ home, lead, latest, language }: Props & { home: Home; lead: Card;
           ))}
         </ul>
         {latest.length > 0 && (
-          <section className="rounded-card bg-paper self-start p-4 lg:col-span-3 lg:h-full lg:p-5">
+          <section
+            className={`rounded-card bg-paper p-4 lg:p-5 ${isShort ? 'lg:col-span-12' : 'self-start lg:col-span-3 lg:h-full'}`}
+          >
             <BlockTitle title={TEXT[language].latest} language={language} />
-            <CardList cards={latest} as="ol" className="[&>li]:py-3">
+            <CardList
+              cards={latest}
+              as="ol"
+              className={
+                isShort
+                  ? 'gap-x-6 md:grid md:grid-cols-2 md:divide-y-0 md:[&>li]:py-0'
+                  : '[&>li]:py-3'
+              }
+            >
               {(card) => <TextCard card={card} language={language} />}
             </CardList>
           </section>
