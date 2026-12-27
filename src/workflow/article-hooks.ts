@@ -28,6 +28,8 @@ export type ArticleContext = {
   articlePublishAt?: string
   /** The scheduler works without a logged-in person. */
   articleScheduler?: 'publish' | 'failed'
+  /** An old story from WordPress keeps its date, and may lack things we ask for today. */
+  articleImport?: { firstPublishedAt: string }
   isDraftSave?: boolean
   isRestoringVersion?: boolean
   articleEvents?: { action: string; details?: Record<string, unknown> }[]
@@ -233,6 +235,7 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
   const action = context.articleAction
   const byScheduler = context.articleScheduler
   const trustedServerCode = !user
+  const imported = trustedServerCode ? context.articleImport : undefined
 
   // Server fields always start from what is stored, never from what was sent.
   for (const field of SERVER_FIELDS) {
@@ -373,7 +376,7 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
     if (stage === 'removed') {
       throw new APIError('हटाई गई खबर को पहले दोबारा ड्राफ़्ट बनाएँ।', 400, undefined, true)
     }
-    const problems = await publishProblems(story, payload, req)
+    const problems = imported ? [] : await publishProblems(story, payload, req)
     if (problems.length) throw fail(problems)
 
     const newNotes = data.correctionNotes.filter((item: Note) => !item.published)
@@ -383,14 +386,16 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
     data.workflowNote = null
     data.publishAt = null
     data.scheduledBy = null
-    if (!before?.firstPublishedAt) {
+    if (imported) {
+      data.firstPublishedAt = imported.firstPublishedAt
+    } else if (!before?.firstPublishedAt) {
       data.firstPublishedAt = now
     } else if (newNotes.length || story.majorUpdate) {
       data.meaningfullyUpdatedAt = now
     }
     data.majorUpdate = false
     events.push({
-      action: !isLive ? 'publish' : newNotes.length ? 'correct' : 'update_live',
+      action: imported ? 'import' : !isLive ? 'publish' : newNotes.length ? 'correct' : 'update_live',
       details: {
         ...(byScheduler && { byScheduler: true, scheduledBy: idOf(before?.scheduledBy) }),
         ...(newNotes.length && { notes: newNotes.map((item: Note) => item.text) }),

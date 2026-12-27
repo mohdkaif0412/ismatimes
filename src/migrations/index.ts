@@ -1,5 +1,6 @@
 import * as migration_20261227_065009_initial from './20261227_065009_initial';
 import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom';
+import * as migration_20261227_073459_old_site from './20261227_073459_old_site';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261227_070648_newsroom.up,
     down: migration_20261227_070648_newsroom.down,
-    name: '20261227_070648_newsroom'
+    name: '20261227_070648_newsroom',
+  },
+  {
+    up: migration_20261227_073459_old_site.up,
+    down: migration_20261227_073459_old_site.down,
+    name: '20261227_073459_old_site'
   },
 ];

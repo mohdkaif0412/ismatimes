@@ -1,4 +1,4 @@
-import type { Access, CollectionConfig, Field, FieldAccess, Where } from 'payload'
+import type { Access, CollectionConfig, Field, FieldAccess, PayloadRequest, Where } from 'payload'
 
 import { allow, allowField, atLeast, roleOf } from '../access/roles'
 import { storyEditor } from '../fields/editor'
@@ -21,6 +21,15 @@ export const STORY_LABELS = [
   { value: 'sponsored', label: 'प्रायोजित' },
   { value: 'live', label: 'लाइव' },
 ]
+
+/** A limit for new stories. A few old ones are longer and must stay as they were. */
+const shortForStaff =
+  (limit: number) =>
+  (value: unknown, { req }: { req: PayloadRequest }) =>
+    typeof value !== 'string' ||
+    value.length <= limit ||
+    !req.user ||
+    `ज़्यादा से ज़्यादा ${limit} अक्षर लिखें। अभी ${value.length} हैं।`
 
 const staffOnly = allowField('reporter')
 const never: FieldAccess = () => false
@@ -110,7 +119,7 @@ export const Articles: CollectionConfig = {
               name: 'headline',
               type: 'text',
               label: 'हेडलाइन',
-              maxLength: 200,
+              validate: shortForStaff(200),
               admin: { description: 'साफ़ और सच्ची हेडलाइन। छापने के लिए ज़रूरी।' },
             },
             {
@@ -124,7 +133,7 @@ export const Articles: CollectionConfig = {
               name: 'summary',
               type: 'textarea',
               label: 'सारांश',
-              maxLength: 400,
+              validate: shortForStaff(400),
               admin: { description: 'एक-दो वाक्यों में पूरी बात। छापने के लिए ज़रूरी।' },
             },
             {

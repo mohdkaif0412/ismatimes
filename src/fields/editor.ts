@@ -9,6 +9,7 @@ import {
   LinkFeature,
   OrderedListFeature,
   ParagraphFeature,
+  SuperscriptFeature,
   UnorderedListFeature,
 } from '@payloadcms/richtext-lexical'
 
@@ -19,6 +20,7 @@ const textFeatures = () => [
   HeadingFeature({ enabledHeadingSizes: ['h2', 'h3'] }),
   BoldFeature(),
   ItalicFeature(),
+  SuperscriptFeature(),
   UnorderedListFeature(),
   OrderedListFeature(),
   LinkFeature({ enabledCollections: ['articles'] }),

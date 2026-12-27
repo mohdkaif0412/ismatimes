@@ -12,6 +12,9 @@ next-env.d.ts
 /uploads/
 /.test-uploads/
 
+# lists and reports of the import, with names of reporters
+/import-reports/
+
 # secrets: never commit
 .env
 .env.*

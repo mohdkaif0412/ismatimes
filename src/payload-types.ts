@@ -81,6 +81,7 @@ export interface Config {
     redirects: Redirect;
     'ad-slots': AdSlot;
     'audit-log': AuditLog;
+    'old-site': OldSite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -103,6 +104,7 @@ export interface Config {
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'ad-slots': AdSlotsSelect<false> | AdSlotsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    'old-site': OldSiteSelect<false> | OldSiteSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -656,6 +658,21 @@ export interface AuditLog {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "old-site".
+ */
+export interface OldSite {
+  id: number;
+  key: string;
+  oldPath?: string | null;
+  article?: (number | null) | Article;
+  media?: (number | null) | Media;
+  sourceHash?: string | null;
+  savedHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -834,6 +851,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-log';
         value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'old-site';
+        value: number | OldSite;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1219,6 +1240,20 @@ export interface AuditLogSelect<T extends boolean = true> {
   user?: T;
   userName?: T;
   details?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "old-site_select".
+ */
+export interface OldSiteSelect<T extends boolean = true> {
+  key?: T;
+  oldPath?: T;
+  article?: T;
+  media?: T;
+  sourceHash?: T;
+  savedHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }

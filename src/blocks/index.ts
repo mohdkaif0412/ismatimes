@@ -1,9 +1,15 @@
-import type { Block } from 'payload'
+import type { Block, PayloadRequest } from 'payload'
 
 import { parseEmbed } from '../lib/embeds'
 
 const image = (name = 'image', required = true) =>
   ({ name, type: 'upload', relationTo: 'media', label: 'फ़ोटो', required }) as const
+
+/** Needed from our own people. Old stories come in as they were, even without it. */
+const neededFromStaff =
+  (message: string) =>
+  (value: unknown, { req }: { req: PayloadRequest }) =>
+    Boolean(value) || !req.user || message
 
 const ImageBlock: Block = {
   slug: 'image',
@@ -15,6 +21,12 @@ const ImageBlock: Block = {
       type: 'text',
       label: 'इस खबर के लिए अलग कैप्शन',
       admin: { description: 'खाली छोड़ें तो फ़ोटो का अपना कैप्शन दिखेगा।' },
+    },
+    {
+      name: 'small',
+      type: 'checkbox',
+      label: 'छोटी फ़ोटो (जैसे लेखक का चेहरा)',
+      defaultValue: false,
     },
   ],
 }
@@ -41,7 +53,7 @@ const QuoteBlock: Block = {
   labels: { singular: 'कथन', plural: 'कथन' },
   fields: [
     { name: 'text', type: 'textarea', label: 'कथन', required: true },
-    { name: 'speaker', type: 'text', label: 'किसने कहा', required: true },
+    { name: 'speaker', type: 'text', label: 'किसने कहा', validate: neededFromStaff('किसने कहा, यह लिखें।') },
     { name: 'speakerRole', type: 'text', label: 'पद या परिचय' },
   ],
 }
@@ -87,7 +99,7 @@ const TableBlock: Block = {
   slug: 'table',
   labels: { singular: 'तालिका', plural: 'तालिका' },
   fields: [
-    { name: 'caption', type: 'text', label: 'तालिका का शीर्षक', required: true },
+    { name: 'caption', type: 'text', label: 'तालिका का शीर्षक', validate: neededFromStaff('तालिका का शीर्षक लिखें।') },
     {
       name: 'rows',
       type: 'textarea',

@@ -17,6 +17,7 @@ import {
   Redirects,
   Subscribers,
 } from './collections/Operations'
+import { OldSite } from './collections/OldSite'
 import { Districts, Sections, Topics } from './collections/Taxonomy'
 import { Users } from './collections/Users'
 import { env } from './env'
@@ -53,7 +54,9 @@ export default buildConfig({
     Redirects,
     AdSlots,
     AuditLog,
+    OldSite,
   ],
+  bin: [{ key: 'old-site', scriptPath: path.resolve(dirname, 'import/run.ts') }],
   globals: [Homepage, BreakingNews, Menu, Footer, SiteSettings],
   editor: storyEditor,
   db: postgresAdapter({

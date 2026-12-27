@@ -41,3 +41,18 @@ The rules live in `src/workflow/rules.ts` and `src/workflow/article-hooks.ts`.
 Every rule is tested in `tests/int/`.
 
 Scheduled stories are published by the running website, which checks three times a minute.
+
+## Copying stories from the old website
+
+It only reads the old site, one request at a time, and can be repeated safely.
+A story that somebody changed in the new newsroom is never overwritten.
+
+| Command | What it does |
+|---|---|
+| `corepack pnpm old-site --first-20 --dry-run` | Checks the first 20 stories, saves nothing |
+| `corepack pnpm old-site --first-20` | Copies them |
+| `corepack pnpm old-site --limit 50` | Copies the newest 50 |
+| `corepack pnpm old-site --suggest` | Writes lists of reporters, sections and tags to check |
+
+Reports and lists are saved in `import-reports/`, which is not put in Git.
+Put `yes` in the `approve` column of a list to accept a row. Existing lists are never overwritten.
