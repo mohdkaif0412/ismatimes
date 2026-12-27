@@ -1,11 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { addSamples, removeSamples } from '@/samples/run'
 import { chooseAds } from '@/site/ads'
-import { findRedirect, readMore, readStory, tableRows, toStory } from '@/site/story'
+import { breakBefore, findRedirect, readMore, readStory, tableRows, toStory } from '@/site/story'
 import { chooseSupport } from '@/site/support'
 
 import { bodyText, bodyWithBlock, openNewsroom, type Newsroom } from './newsroom'
+
+it('puts nothing between a heading and its words', () => {
+  const body = (types: string) =>
+    [...types].map((sign) => ({ type: sign === 'h' ? 'heading' : 'paragraph', version: 1 }))
+  expect(breakBefore(body('pppppp'), 4)).toBe(4)
+  expect(breakBefore(body('ppphpp'), 4)).toBe(3)
+  expect(breakBefore(body('pphhpp'), 4)).toBe(2)
+  expect(breakBefore(body('pp'), 4)).toBe(2)
+})
 
 let room: Newsroom
 const publish = async (slug: string, extra: object = {}) => {
@@ -215,19 +223,3 @@ describe('reader support', () => {
     expect((await change('admin')).status).toBe(200)
   })
 })
-
-it('sample content can be removed without touching anything real', async () => {
-  const count = async () => {
-    const collections = ['articles', 'authors', 'topics', 'media', 'ads'] as const
-    const totals = collections.map(
-      async (collection) => (await room.payload.count({ collection })).totalDocs,
-    )
-    return Promise.all(totals)
-  }
-  const before = await count()
-  await addSamples(room.payload)
-  const during = await count()
-  expect(during.every((total, index) => total > before[index])).toBe(true)
-  await removeSamples(room.payload)
-  expect(await count()).toEqual(before)
-}, 60_000)

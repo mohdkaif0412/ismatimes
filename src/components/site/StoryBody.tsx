@@ -62,16 +62,18 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
     case 'gallery':
       return (
         <ul className="grid grid-cols-2 gap-3">
-          {list<Media>(fields.images).map((image, index) => {
+          {list<Media>(fields.images).map((image, index, all) => {
             const shot = toShot(image)
+            // The first photo fills the row, and so does a last one that would stand alone.
+            const fills = index === 0 || (index === all.length - 1 && index % 2 === 1)
             return (
               shot && (
-                <li key={index} className={index === 0 ? 'col-span-2' : ''}>
+                <li key={index} className={fills ? 'col-span-2' : ''}>
                   <figure>
                     <Photo
                       picture={shot.picture}
-                      shape={index === 0 ? 'wide' : 'classic'}
-                      sizes={index === 0 ? STORY_SIZES : '(width >= 48rem) 335px, 50vw'}
+                      shape={fills ? 'wide' : 'classic'}
+                      sizes={fills ? STORY_SIZES : '(width >= 48rem) 335px, 50vw'}
                       className="rounded-card"
                     />
                     <Caption {...shot} />

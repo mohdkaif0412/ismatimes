@@ -43,7 +43,7 @@ export function Footer({ shell, language }: Props) {
         </div>
 
         {shell.latest.length > 0 && (
-          <section className="border-line mt-10 border-t pt-7">
+          <section className="border-line mt-10 pt-7 max-md:mt-0 md:border-t">
             <FootTitle>{t.latest}</FootTitle>
             <ul className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
               {shell.latest.map((card) => (

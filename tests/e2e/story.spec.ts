@@ -105,6 +105,18 @@ test('live updates are newest first and can be linked to', async ({ page }) => {
   await expect(page.locator('li[id^="update-"]').last()).toBeInViewport()
 })
 
+test('on paper there is the story, and no menu, buttons or other stories', async ({ page }) => {
+  await page.goto('/namuna-ground-report/')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('h1')).toBeVisible()
+  await expect(page.locator('.story').first()).toBeVisible()
+  // Sources, corrections and the reporter belong to the story, so they are printed too.
+  await expect(page.locator('article footer')).toBeVisible()
+  await expect(page.locator('footer:not(article footer)')).toHaveCount(1)
+  const notOnPaper = 'nav, aside, footer:not(article footer), button, [href="#content"]'
+  for (const part of await page.locator(notOnPaper).all()) await expect(part).toBeHidden()
+})
+
 test('a story page asks nothing from other websites', async ({ page }) => {
   const others = new Set<string>()
   page.on('request', (request) => {

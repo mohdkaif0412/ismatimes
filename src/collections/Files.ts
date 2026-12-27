@@ -1,5 +1,8 @@
+import { rm } from 'node:fs/promises'
+import path from 'node:path'
 import type {
   Access,
+  CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
   ImageSize,
@@ -13,6 +16,7 @@ import { auditDelete } from '../lib/audit-hooks'
 import { idOf } from '../lib/relation'
 import { isLargeEnough, PHOTO_SHAPES, SHAPE_QUALITY } from '../lib/photo-shapes'
 import { checkPdf, checkPhoto } from '../lib/upload-safety'
+import type { Media as MediaFile } from '../payload-types'
 import { refreshAfterChange, refreshAfterDelete } from '../site/refresh'
 
 const widths = [480, 800, 1200] as const
@@ -54,6 +58,18 @@ const dropEnlarged: CollectionBeforeChangeHook = ({ data, req }) => {
     delete req.payloadUploadSizes?.[shape.name]
   }
   return data
+}
+
+/** On this computer Payload has already written the dropped shapes to the disk, so they go here. */
+const forgetEnlarged: CollectionAfterChangeHook<MediaFile> = async ({ doc, req }) => {
+  if (!req.file || !doc.filename) return doc
+  const { name } = path.parse(doc.filename)
+  for (const shape of PHOTO_SHAPES) {
+    if (doc.sizes?.[shape.name]?.filename) continue
+    const copy = `${name}-${shape.width}x${shape.height}.jpg`
+    await rm(path.join(env.UPLOAD_DIR, 'media', copy), { force: true })
+  }
+  return doc
 }
 
 /**
@@ -157,7 +173,7 @@ export const Media: CollectionConfig = {
   hooks: {
     beforeOperation: [checkPhoto],
     beforeChange: [dropEnlarged],
-    afterChange: [refreshAfterChange],
+    afterChange: [forgetEnlarged, refreshAfterChange],
     afterDelete: [auditDelete('media', 'alt'), refreshAfterDelete],
   },
   upload: {

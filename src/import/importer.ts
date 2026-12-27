@@ -204,8 +204,12 @@ export async function importStories(
       if (!id) continue
       const info = photoInfo.get(id)
       if (!info) line.notes.push(`PROBLEM: photo ${id} is missing on the old site`)
-      // In a dry run nothing is copied, so any number will do.
-      photos.set(id, !info ? null : dryRun ? -id : await importPhoto(payload, info, source))
+      // In a dry run nothing is copied. A photo we do not have yet gets any number.
+      const copy = async (photo: OldMedia) =>
+        dryRun
+          ? (idOf((await recordFor(payload, `media-${id}`))?.media) ?? -id)
+          : importPhoto(payload, photo, source)
+      photos.set(id, info ? await copy(info) : null)
     }
     line.photos = [...photos.values()].filter((id) => id !== null).length
     const lead = photos.get(post.featured_media) ?? null

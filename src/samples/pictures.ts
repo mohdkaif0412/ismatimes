@@ -40,10 +40,19 @@ const DRAWINGS = {
 }
 export type Drawing = keyof typeof DRAWINGS
 
-export async function drawPicture(drawing: Drawing, palette: number) {
+/** Tall and small ones test what the page does with photos from a phone or an old story. */
+export type Shape = 'wide' | 'tall' | 'small'
+const SHAPES = {
+  wide: { view: '0 0 1600 900', width: 1600, height: 900 },
+  tall: { view: '350 0 600 900', width: 1000, height: 1500 },
+  small: { view: '0 0 1600 900', width: 420, height: 236 },
+}
+
+export async function drawPicture(drawing: Drawing, palette: number, shape: Shape = 'wide') {
+  const { view, width, height } = SHAPES[shape]
   const colours = PALETTES[palette % PALETTES.length]
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900"><rect width="1600" height="900" fill="${colours[0]}"/>${DRAWINGS[drawing](colours)}</svg>`
-  return toFile(svg, `namuna-${drawing}-${palette}.png`)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${width}" height="${height}"><rect width="1600" height="900" fill="${colours[0]}"/>${DRAWINGS[drawing](colours)}</svg>`
+  return toFile(svg, `namuna-${drawing}-${shape}-${palette}.png`)
 }
 
 /** A made-up ad. The words say that it is a sample. */
@@ -67,6 +76,31 @@ export async function drawAd(
     <text x="${width / 2}" y="${height * 0.5}" font-size="${size}" font-weight="700" fill="${dark}" ${font}>${title}</text>
     <text x="${width / 2}" y="${height * 0.5 + size * 1.15}" font-size="${size * 0.52}" fill="${dark}" ${font}>${line}</text></svg>`
   return toFile(svg, `namuna-ad-${width}x${height}-${palette}.png`)
+}
+
+/** One page that says it is a sample. Written by hand, because only plain letters are needed. */
+export function drawPdf() {
+  const words = [
+    'BT /F1 30 Tf 72 740 Td (SAMPLE - not a real document) Tj ET',
+    'BT /F1 14 Tf 72 700 Td (This page only shows how a PDF looks inside a story.) Tj ET',
+  ].join('\n')
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${words.length} >>\nstream\n${words}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let text = '%PDF-1.4\n'
+  const starts = objects.map((object, index) => {
+    const start = text.length
+    text += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return start
+  })
+  const table = starts.map((start) => `${String(start).padStart(10, '0')} 00000 n \n`).join('')
+  text += `xref\n0 6\n0000000000 65535 f \n${table}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${text.length}\n%%EOF\n`
+  const data = Buffer.from(text, 'latin1')
+  return { data, name: 'namuna.pdf', mimetype: 'application/pdf', size: data.length }
 }
 
 async function toFile(svg: string, name: string) {

@@ -61,7 +61,10 @@ export function HeadlineLink({ card, marked }: { card: Card; marked?: string }) 
       {marked
         ? markWords(card.headline, marked).map(({ part, isMatch }, index) =>
             isMatch ? (
-              <mark key={index} className="bg-highlight/35 rounded-[3px] text-inherit">
+              <mark
+                key={index}
+                className="from-highlight/35 bg-transparent bg-linear-to-b from-80% to-transparent to-80% text-inherit"
+              >
                 {part}
               </mark>
             ) : (

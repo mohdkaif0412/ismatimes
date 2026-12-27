@@ -34,7 +34,7 @@ export function VideoPlayer({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={`${label}: ${title}`}
-      className="group/play rounded-card bg-brand relative block aspect-video w-full overflow-hidden"
+      className="group/play rounded-card bg-brand relative text-white block aspect-video w-full overflow-hidden"
     >
       {children}
       <span className="bg-highlight calm absolute top-1/2 left-1/2 grid size-16 -translate-1/2 place-items-center rounded-full text-[#14171c] group-hover/play:scale-110">
