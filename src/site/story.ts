@@ -84,6 +84,10 @@ const liveFields = (node: BodyNode) => {
   return fields?.blockType === 'liveUpdate' ? (fields as LiveFields) : null
 }
 
+/** The live updates in a saved story, as they were written. */
+export const liveUpdates = (article: Pick<Article, 'body'>) =>
+  (article.body?.root.children ?? []).map(liveFields).filter((fields) => fields !== null)
+
 function wordsIn(value: unknown): number {
   if (Array.isArray(value)) return value.reduce<number>((sum, item) => sum + wordsIn(item), 0)
   if (!value || typeof value !== 'object') return 0
@@ -94,16 +98,37 @@ function wordsIn(value: unknown): number {
   return wordsIn(node.children)
 }
 
+/**
+ * When readers last got something new: an editor's important change, or the newest live update.
+ * An update that is dated in the future does not count yet. Null when nothing changed since publishing.
+ */
+export function lastChange(
+  article: Pick<Article, 'label' | 'firstPublishedAt' | 'meaningfullyUpdatedAt'>,
+  updates: { time: string }[],
+  now = new Date(),
+): string | null {
+  const present = article.meaningfullyUpdatedAt ?? null
+  if (article.label !== 'live') return present
+  const newest = Math.max(
+    ...updates.map(({ time }) => new Date(time).getTime()).filter((time) => time <= now.getTime()),
+  )
+  const shown = new Date(present ?? article.firstPublishedAt ?? 0).getTime()
+  return newest > shown ? new Date(newest).toISOString() : present
+}
+
 /** Turns a saved story into exactly what the page shows. Also used for the newsroom preview. */
-export function toStory(article: Article): Story {
+export function toStory(
+  article: Article,
+  /** From readTranslation: the address of the same story in the other language. */
+  translation: string | null = null,
+  now = new Date(),
+): Story {
   const { language } = article
   const isHindi = language === 'hi'
   const name = (item: { name: string; nameEnglish?: string | null }) =>
     isHindi ? item.name : item.nameEnglish || item.name
   const nodes = article.body?.root.children ?? []
-  const updates = nodes
-    .map(liveFields)
-    .filter((fields) => fields !== null)
+  const updates = liveUpdates(article)
     .map((fields, index) => ({
       id: `update-${fields.id ?? index}`,
       time: fields.time,
@@ -113,7 +138,6 @@ export function toStory(article: Article): Story {
       isKey: Boolean(fields.isKey),
     }))
     .sort((a, b) => b.time.localeCompare(a.time))
-  const translation = isDoc(article.translation) ? article.translation : null
 
   return {
     card: toCard(article, language),
@@ -124,7 +148,7 @@ export function toStory(article: Article): Story {
     lead: toShot(article.leadImage),
     body: nodes.filter((node) => !liveFields(node)),
     updates,
-    updatedAt: article.meaningfullyUpdatedAt ?? null,
+    updatedAt: lastChange(article, updates, now),
     authors: (article.authors ?? []).filter(isDoc).map((author) => ({
       name: name(author),
       href: authorPath(author.slug),
@@ -147,10 +171,7 @@ export function toStory(article: Article): Story {
       ? { slug: article.district.slug, name: name(article.district) }
       : null,
     minutes: Math.max(1, Math.round((wordsIn(nodes) + updates.length * 30) / 200)),
-    translation:
-      translation?._status === 'published' && translation.slug
-        ? toCard(translation, translation.language).href
-        : null,
+    translation,
   }
 }
 

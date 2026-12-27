@@ -17,10 +17,12 @@ import { articlePath } from '../lib/paths'
 import { firstVideo } from '../lib/embeds'
 import { addRedirect } from '../lib/redirects'
 import { idOf, idsOf } from '../lib/relation'
+import { announce } from '../lib/server/indexnow'
 import { cleanSlug, slugFromHeadline, slugProblem } from '../lib/slug'
 import type { Article } from '../payload-types'
 import { refreshSite, storyChange } from '../site/refresh'
 import { updateSearch } from '../site/search-index'
+import { lastChange, liveUpdates } from '../site/story'
 import { fingerprint } from './fingerprint'
 import { actionProblem, canEditStory, isSensitive, stageOf, type Action } from './rules'
 
@@ -36,7 +38,12 @@ export type ArticleContext = {
   isDraftSave?: boolean
   isRestoringVersion?: boolean
   articleEvents?: { action: string; details?: Record<string, unknown> }[]
-  articleLiveBefore?: { slug: string; language: 'hi' | 'en' } | null
+  articleLiveBefore?: {
+    slug: string
+    language: 'hi' | 'en'
+    isLive: boolean
+    change: string | null
+  } | null
 }
 
 /** Only the server fills these in. Whatever a browser sends for them is ignored. */
@@ -425,7 +432,14 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
   Object.assign(req.context, {
     articleEvents: events,
     // A removed story that returns with a new address still needs a redirect from the old one.
-    articleLiveBefore: live?.slug ? { slug: live.slug, language: live.language } : null,
+    articleLiveBefore: live?.slug
+      ? {
+          slug: live.slug,
+          language: live.language,
+          isLive,
+          change: isLive ? lastChange(live, liveUpdates(live)) : null,
+        }
+      : null,
   } satisfies ArticleContext)
   return data
 }
@@ -456,7 +470,18 @@ export const afterArticleChange: CollectionAfterChangeHook<Article> = async ({ d
     const isNew = doc._status === 'published' && doc.slug && !moved
     refreshSite(isNew ? storyChange({ slug: doc.slug!, language: doc.language }) : 'all')
   }
+  if (!context.articleImport) announce(newsForSearch(doc, before ?? null))
   return doc
+}
+
+/** Addresses that search engines should look at again. Small spelling changes are not worth a visit. */
+function newsForSearch(doc: Article, before: ArticleContext['articleLiveBefore']): string[] {
+  const old = before && articlePath(before)
+  if (doc.workflow === 'removed') return old ? [old] : []
+  if (doc._status !== 'published' || !doc.slug) return []
+  const now = articlePath({ slug: doc.slug, language: doc.language })
+  if (old !== now) return old ? [old, now] : [now]
+  return before?.isLive && before.change === lastChange(doc, liveUpdates(doc)) ? [] : [now]
 }
 
 /** A published story is removed, never erased, so there is always a record. */

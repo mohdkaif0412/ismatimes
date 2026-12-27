@@ -41,6 +41,11 @@ const schema = z
     ALERT_EMAIL: optional,
     CLOUDFLARE_ZONE_ID: optional,
     CLOUDFLARE_API_TOKEN: optional,
+    /** Tells Bing and others about new and changed stories. Works only on the live site. */
+    INDEXNOW_KEY: optional.refine(
+      (value) => !value || /^[A-Za-z0-9-]{8,128}$/.test(value),
+      'must have 8 to 128 letters, numbers or dashes',
+    ),
   })
   .refine((env) => env.APP_ENV === 'development' || env.SITE_URL.startsWith('https://'), {
     path: ['SITE_URL'],

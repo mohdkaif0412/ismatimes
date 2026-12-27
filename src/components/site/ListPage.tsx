@@ -21,6 +21,7 @@ export type Head = {
   base: string
   crumbs: Crumb[]
   districts?: NavLink[]
+  isDistrict?: boolean
   person?: {
     jobTitle: string | null
     beat: string | null

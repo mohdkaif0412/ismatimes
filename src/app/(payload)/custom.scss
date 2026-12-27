@@ -1072,6 +1072,19 @@ a.it-tile:hover {
 .it-check button:hover {
   background: var(--paper);
 }
+.it-check h4 {
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 8px 0 2px;
+  padding-top: 8px;
+}
+.it-hints button {
+  color: var(--warn);
+  font-size: 13px;
+}
 .it-check__yes {
   color: var(--good);
 }

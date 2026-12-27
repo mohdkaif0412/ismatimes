@@ -7,6 +7,7 @@ import { env } from '@/env'
 import { robots } from '@/lib/robots'
 import { readBreaking } from '@/site/home'
 import { readShell } from '@/site/shell'
+import { SHARE_IMAGE } from '@/site/limits'
 import { PALETTE } from '@/site/palette'
 import { TEXT, type Language } from '@/site/text'
 import { BreakingBar } from './BreakingBar'
@@ -27,8 +28,9 @@ export const siteMetadata = (language: Language): Metadata => ({
     siteName: 'ISMA TIMES',
     title: TEXT[language].siteTitle,
     description: TEXT[language].siteText,
-    images: ['/brand/ismatimes-logo.png'],
+    images: [SHARE_IMAGE],
   },
+  twitter: { card: 'summary_large_image' },
   icons: { icon: '/brand/icon.png', apple: '/brand/icon.png' },
   robots,
 })
@@ -51,6 +53,13 @@ export async function SiteShell({
   return (
     <html lang={language} className={fonts} data-palette={PALETTE} suppressHydrationWarning>
       <body>
+        {/* React moves this into the head. A page's own metadata could not add to it there. */}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={TEXT[language].siteTitle}
+          href={`${env.SITE_URL}${language === 'en' ? '/en' : ''}/feed/`}
+        />
         <InlineScript code={choices} />
         <a
           href="#content"

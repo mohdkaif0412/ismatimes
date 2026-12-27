@@ -3,6 +3,8 @@ import type { Payload } from 'payload'
 import { env } from '../env'
 import type { Media } from '../payload-types'
 import { ADSENSE_CLIENT } from './ads'
+import { LEAST_FOR_GOOGLE } from './limits'
+import { openPages } from './pages'
 import type { Head } from '../components/site/ListPage'
 import type { Story } from './story'
 import { TEXT, type Language } from './text'
@@ -17,13 +19,23 @@ export const indianTime = (value: string) =>
 const LOGO = `${env.SITE_URL}/brand/ismatimes-logo.png`
 const PUBLISHER_ID = `${env.SITE_URL}/#publisher`
 
+/** Names from schema.org, and the page that answers each. The editorial policy also holds our ethics. */
+const POLICIES = {
+  publishingPrinciples: 'editorial-policy',
+  ethicsPolicy: 'editorial-policy',
+  correctionsPolicy: 'corrections',
+  verificationFactCheckingPolicy: 'fact-check-policy',
+  ownershipFundingInfo: 'ownership',
+} as const
+
 /** Who publishes the site. Only facts from the newsroom settings. */
 export async function publisherData(payload: Payload) {
-  const settings = await payload.findGlobal({
-    slug: 'site-settings',
-    depth: 0,
-    overrideAccess: false,
-  })
+  const [settings, open] = await Promise.all([
+    payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: false }),
+    // Published pages only, on every copy of the site: a draft proves nothing.
+    openPages(payload, true),
+  ])
+  const policies = Object.entries(POLICIES).filter(([, slug]) => open.has(slug))
   const profiles = [settings.facebook, settings.instagram, settings.x, settings.youtube].filter(
     Boolean,
   )
@@ -37,8 +49,19 @@ export async function publisherData(payload: Payload) {
     ...(settings.email && { email: settings.email }),
     ...(settings.phone && { telephone: settings.phone }),
     ...(profiles.length && { sameAs: profiles }),
+    ...Object.fromEntries(policies.map(([name, slug]) => [name, absolute(`/${slug}/`)])),
   }
 }
+
+/** Google takes the name of the site from here. It belongs on the main home page only. */
+export const siteData = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${env.SITE_URL}/#website`,
+  name: 'ISMA TIMES',
+  url: `${env.SITE_URL}/`,
+  publisher: { '@id': PUBLISHER_ID },
+})
 
 const TYPES: Record<string, string> = {
   opinion: 'OpinionNewsArticle',
@@ -135,7 +158,15 @@ export async function sitemap(payload: Payload) {
   const { rows } = await payload.db.pool.query<Row>(
     `with live as (
        select id, slug, language, section_id, district_id, label::text as label,
-              first_published_at as first, coalesce(meaningfully_updated_at, first_published_at) as time
+              first_published_at as first,
+              greatest(coalesce(meaningfully_updated_at, first_published_at),
+                -- A new update in a live story is a change. An update dated in the future is not.
+                case when label::text = 'live' then (
+                  select max((node->'fields'->>'time')::timestamptz)
+                  from jsonb_array_elements(body->'root'->'children') node
+                  where node->'fields'->>'blockType' = 'liveUpdate'
+                    and node->'fields'->>'time' ~ '^\\d{4}-\\d\\d-\\d\\dT'
+                    and (node->'fields'->>'time')::timestamptz <= now()) end) as time
        from articles where _status = 'published' and slug is not null)
      select '/' as path, max(first) as time, 0 as rank from live where language = 'hi' having count(*) > 0
      union all select '/en/', max(first), 0 from live where language = 'en' having count(*) > 0
@@ -145,11 +176,11 @@ export async function sitemap(payload: Payload) {
      union all
      select case l.language when 'en' then '/en' else '' end || '/category/' || s.slug || '/' || d.slug || '/', max(l.first), 2
        from live l join sections s on s.id = l.section_id join districts d on d.id = l.district_id
-       group by l.language, s.slug, d.slug
+       group by l.language, s.slug, d.slug having count(*) >= ${LEAST_FOR_GOOGLE.district}
      union all
      select '/tag/' || t.slug || '/', max(l.first), 3
        from topics t join articles_rels r on r.topics_id = t.id and r.path = 'topics' join live l on l.id = r.parent_id
-       group by t.slug having count(*) >= 5
+       group by t.slug having count(*) >= ${LEAST_FOR_GOOGLE.tag}
      union all
      select '/author/' || a.slug || '/', max(l.first), 4
        from authors a join articles_rels r on r.authors_id = a.id and r.path = 'authors' join live l on l.id = r.parent_id

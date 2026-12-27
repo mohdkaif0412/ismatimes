@@ -7,6 +7,18 @@ export const adminLanguage = (value: unknown): AdminLanguage => (value === 'hi' 
 
 const ENGLISH: Record<string, string> = {
   // The redesigned panel
+  'सुझाव (ज़रूरी नहीं)': 'Advice (not required)',
+  'मुख्य फ़ोटो 1200px से छोटी है। बड़ी फ़ोटो Google में बेहतर दिखती है।':
+    'The main photo is under 1200px. A larger one looks better in Google.',
+  'सारांश हेडलाइन को ही दोहराता है। कोई नई बात लिखें।':
+    'The summary repeats the headline. Add something new.',
+  'Google में शीर्षक कट सकता है। लगभग 60 अक्षर का छोटा शीर्षक लिखें।':
+    'Google may cut the title. Write one of about 60 characters.',
+  'कोई स्रोत नहीं लिखा है।': 'No source is given.',
+  'अपनी किसी दूसरी खबर का लिंक नहीं है।': 'There is no link to another of our stories.',
+  'विवरण (English)': 'Description (English)',
+  'अंग्रेज़ी पेज के ऊपर और Google में दिखेगा। खाली छोड़ सकते हैं।':
+    'Shown at the top of the English page and in Google. You can leave it empty.',
   'Google में ऐसा दिखेगा': 'How it looks in Google',
   'Google विज्ञापन': 'Google ads',
   'SEO और शेयर': 'SEO and sharing',

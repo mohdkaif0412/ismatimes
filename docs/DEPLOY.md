@@ -103,9 +103,9 @@ the switch: afterwards ismatimes.com is the new website and the old one can no l
 3. Wait until https://ismatimes.com opens without a warning. Then turn both clouds **orange**.
 4. SSL/TLS → **Full (strict)**. Turn on "Always Use HTTPS".
 5. **Caching → Cache Rules**, in this order:
-   - *Newsroom*: path starts with `/admin`, or starts with `/api/` but not `/api/media/file/`, or is
+   - _Newsroom_: path starts with `/admin`, or starts with `/api/` but not `/api/media/file/`, or is
      `/healthz`, or starts with `/preview` or `/search` → **Bypass cache**
-   - *Pages*: everything else → **Eligible for cache**, Edge TTL "Use cache-control header if present,
+   - _Pages_: everything else → **Eligible for cache**, Edge TTL "Use cache-control header if present,
      bypass cache if not", Browser TTL "Respect origin"
 6. Speed → turn **off** Rocket Loader and Email Obfuscation. They change the pages.
 7. Security → Bots: do not block search engines. If Cloudflare offers to block AI robots, note that
@@ -119,12 +119,12 @@ For readers in Europe, Google asks for a consent message: AdSense → Privacy & 
 
 ## 8. If something goes wrong
 
-| Problem | What to do |
-|---|---|
-| A new version is broken | `./rollback.sh` (about a minute, content stays) |
-| Content was destroyed | `./restore.sh live FILE.dump` |
-| The whole move failed | Put the old DNS entries from step 1 back. The old site is still there |
-| The site is slow or down | `docker compose ps`, then `docker compose logs --tail 100 web` |
+| Problem                  | What to do                                                            |
+| ------------------------ | --------------------------------------------------------------------- |
+| A new version is broken  | `./rollback.sh` (about a minute, content stays)                       |
+| Content was destroyed    | `./restore.sh live FILE.dump`                                         |
+| The whole move failed    | Put the old DNS entries from step 1 back. The old site is still there |
+| The site is slow or down | `docker compose ps`, then `docker compose logs --tail 100 web`        |
 
 Keep the old hosting for at least one month after the switch.
 

@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // A copy older than a minute may be shown for four more minutes while a new one is made.
   expireTime: 300,
+  // The public proof file for IndexNow, for example /0123abcd.txt
+  rewrites: async () => [
+    { source: '/:key([A-Za-z0-9-]{8,128}).txt', destination: '/api/indexnow-key/:key' },
+  ],
   headers: async () => {
     const site = {
       isLiveSite: process.env.APP_ENV === 'production',

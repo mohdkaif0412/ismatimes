@@ -428,6 +428,10 @@ export interface Section {
    */
   description?: string | null;
   /**
+   * Shown at the top of the English page and in Google. You can leave it empty.
+   */
+  descriptionEnglish?: string | null;
+  /**
    * Part of the web address, such as bihar. If empty, it is made automatically.
    */
   slug: string;
@@ -451,6 +455,10 @@ export interface District {
    * Shown at the top of the page and in Google.
    */
   description?: string | null;
+  /**
+   * Shown at the top of the English page and in Google. You can leave it empty.
+   */
+  descriptionEnglish?: string | null;
   /**
    * Part of the web address, such as bihar. If empty, it is made automatically.
    */
@@ -1074,6 +1082,7 @@ export interface SectionsSelect<T extends boolean = true> {
   name?: T;
   nameEnglish?: T;
   description?: T;
+  descriptionEnglish?: T;
   slug?: T;
   order?: T;
   updatedAt?: T;
@@ -1088,6 +1097,7 @@ export interface DistrictsSelect<T extends boolean = true> {
   nameEnglish?: T;
   section?: T;
   description?: T;
+  descriptionEnglish?: T;
   slug?: T;
   order?: T;
   updatedAt?: T;
