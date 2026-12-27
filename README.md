@@ -49,6 +49,24 @@ Scheduled stories are published by the running website, which checks three times
 - A block stays hidden until it has enough stories. Section links in the menu are switched on by hand.
 - All colours, fonts and sizes are in `src/styles/tokens.css`.
 
+## Sample content
+
+`corepack pnpm sample-data` adds sample stories, ads, a breaking news line and a reader support box, so
+you can see every part of the design. All of it says "नमूना" (sample). It works only on your own
+computer, never on the live site.
+
+`corepack pnpm sample-data remove` takes all of it away.
+
+## Ways to earn money
+
+All of these are in `/admin`, in the group कमाई, for admins only.
+
+- **Ads you sell yourself:** choose a place, a picture, a link and the dates. The ad leaves by itself.
+- **Google AdSense:** fills places you have not sold. It loads only on the live website.
+- **Reader support:** a UPI ID or payment link. The box stays hidden until you fill one in.
+- **Sponsored stories:** choose "प्रायोजित" as the kind of story. The page says at the top that it was
+  paid for.
+
 ## Copying stories from the old website
 
 It only reads the old site, one request at a time, and can be repeated safely.

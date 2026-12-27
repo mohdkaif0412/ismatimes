@@ -13,6 +13,7 @@
     "migrate": "payload migrate",
     "seed": "payload run src/seed.ts",
     "old-site": "payload old-site",
+    "sample-data": "payload sample-data",
     "generate": "payload generate:types && payload generate:importmap",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",

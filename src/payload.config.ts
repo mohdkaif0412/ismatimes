@@ -6,23 +6,17 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { atLeast } from './access/roles'
+import { Ads, AdSlots } from './collections/Ads'
 import { Articles } from './collections/Articles'
 import { Authors } from './collections/Authors'
 import { Documents, Media } from './collections/Files'
-import {
-  AdSlots,
-  AuditLog,
-  ContactMessages,
-  Pages,
-  Redirects,
-  Subscribers,
-} from './collections/Operations'
+import { AuditLog, ContactMessages, Pages, Redirects, Subscribers } from './collections/Operations'
 import { OldSite } from './collections/OldSite'
 import { Districts, Sections, Topics } from './collections/Taxonomy'
 import { Users } from './collections/Users'
 import { env } from './env'
 import { storyEditor } from './fields/editor'
-import { BreakingNews, Footer, Homepage, Menu, SiteSettings } from './globals'
+import { BreakingNews, Footer, Homepage, Menu, ReaderSupport, SiteSettings } from './globals'
 import { NEWSROOM_QUEUE, publishScheduledTask } from './workflow/publish-scheduled'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -33,6 +27,7 @@ export default buildConfig({
   secret: env.PAYLOAD_SECRET,
   admin: {
     user: Users.slug,
+    theme: 'light',
     // The default would send a fingerprint of each email to gravatar.com.
     avatar: 'default',
     importMap: { baseDir: dirname },
@@ -52,12 +47,16 @@ export default buildConfig({
     ContactMessages,
     Users,
     Redirects,
+    Ads,
     AdSlots,
     AuditLog,
     OldSite,
   ],
-  bin: [{ key: 'old-site', scriptPath: path.resolve(dirname, 'import/run.ts') }],
-  globals: [Homepage, BreakingNews, Menu, Footer, SiteSettings],
+  bin: [
+    { key: 'old-site', scriptPath: path.resolve(dirname, 'import/run.ts') },
+    { key: 'sample-data', scriptPath: path.resolve(dirname, 'samples/run.ts') },
+  ],
+  globals: [Homepage, BreakingNews, Menu, Footer, ReaderSupport, SiteSettings],
   editor: storyEditor,
   db: postgresAdapter({
     pool: { connectionString: env.DATABASE_URL },

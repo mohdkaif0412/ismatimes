@@ -34,10 +34,10 @@ export function VideoPlayer({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={`${label}: ${title}`}
-      className="bg-band-line relative block aspect-video w-full"
+      className="bg-line relative block aspect-video w-full"
     >
       {children}
-      <span className="bg-band text-gold absolute bottom-0 left-0 grid size-16 place-items-center lg:size-20">
+      <span className="bg-accent text-on-accent absolute bottom-0 left-0 grid size-14 place-items-center">
         <PlayIcon className="size-8" />
       </span>
     </button>

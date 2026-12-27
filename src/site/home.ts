@@ -6,7 +6,7 @@ import type { Language } from './text'
 
 export type District = { slug: string; name: string }
 export type HomeBlock =
-  | { kind: 'latest' | 'ground_reports' | 'opinion' | 'videos'; cards: Card[] }
+  | { kind: 'latest' | 'ground_reports' | 'opinion' | 'videos' | 'sponsored'; cards: Card[] }
   | {
       kind: 'section'
       section: { slug: string; name: string }
@@ -16,9 +16,9 @@ export type HomeBlock =
   | { kind: 'sign_up' }
 export type Home = { lead: Card | null; related: Card[]; secondary: Card[]; blocks: HomeBlock[] }
 
-const HOW_MANY = { latest: 9, section: 5, ground_reports: 3, opinion: 4, videos: 4 }
+const HOW_MANY = { latest: 10, section: 5, ground_reports: 3, opinion: 4, videos: 5, sponsored: 4 }
 /** A section with one or two stories looks abandoned, so it waits until there are three. */
-const LEAST = { latest: 1, section: 3, ground_reports: 1, opinion: 2, videos: 1 }
+const LEAST = { latest: 1, section: 3, ground_reports: 1, opinion: 2, videos: 1, sponsored: 1 }
 /** A smaller photo looks blurred as the main one. */
 const LEAD_PHOTO_WIDTH = 1000
 
@@ -141,6 +141,7 @@ export async function readHome(payload: Payload, language: Language): Promise<Ho
       ground_reports: { label: { equals: 'ground_report' } },
       opinion: isOpinion,
       videos: hasVideo,
+      sponsored: { label: { equals: 'sponsored' } },
     }[kind]
     if (!(await isEnough(LEAST[kind], where, picks(chosen)))) continue
     ready.push({ kind, cards: await take(HOW_MANY[kind], where, picks(chosen)) })

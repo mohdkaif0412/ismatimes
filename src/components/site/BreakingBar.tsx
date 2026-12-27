@@ -4,9 +4,9 @@ import type { Breaking } from '@/site/home'
 
 export function BreakingBar({ breaking, label }: { breaking: Breaking; label: string }) {
   return (
-    <aside aria-label={label} className="bg-accent text-on-accent">
+    <aside aria-label={label} className="bg-paper border-line border-b">
       <div className="wrap flex min-h-12 items-center gap-4 py-2">
-        <p className="strong text-ui border-r border-current pr-4">{label}</p>
+        <p className="strong text-ui bg-accent text-on-accent shrink-0 px-3 py-1">{label}</p>
         {breaking.href ? (
           <Link
             href={breaking.href}

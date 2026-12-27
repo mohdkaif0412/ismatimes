@@ -6,14 +6,13 @@ import { TEXT, type Language } from '@/site/text'
 import { Logo } from './Logo'
 import { SearchIcon } from './icons'
 import { MenuDialog } from './MenuDialog'
+import { SectionLink } from './SectionLink'
 import { StickyBar } from './StickyBar'
-import { ThemeSwitch } from './ThemeSwitch'
 
 export function Header({ shell, language }: { shell: Shell; language: Language }) {
   const t = TEXT[language]
   const home = language === 'hi' ? '/' : '/en/'
   const other = language === 'hi' ? '/en/' : '/'
-  const isHome = (href: string) => href === '/' || href === '/en/'
 
   return (
     <header className="contents">
@@ -30,12 +29,11 @@ export function Header({ shell, language }: { shell: Shell; language: Language }
             >
               {t.otherLanguage}
             </Link>
-            <ThemeSwitch label={t.theme} />
           </div>
         </div>
       </div>
 
-      <div className="wrap hidden py-6 lg:block">
+      <div className="wrap hidden py-5 lg:block">
         <Link href={home} prefetch={false} className="mx-auto flex w-fit items-center gap-5">
           <Logo height={96} />
           <span>
@@ -52,7 +50,7 @@ export function Header({ shell, language }: { shell: Shell; language: Language }
       </div>
 
       <StickyBar>
-        <div className="wrap flex h-14 items-center justify-between gap-3">
+        <div className="wrap flex h-14 items-center justify-between gap-3 lg:h-12">
           <MenuDialog label={t.menu} closeLabel={t.close}>
             <MobileMenu shell={shell} language={language} />
           </MenuDialog>
@@ -63,7 +61,7 @@ export function Header({ shell, language }: { shell: Shell; language: Language }
             className="flex h-11 items-center gap-2 lg:invisible lg:w-11 lg:group-data-[stuck=true]/bar:visible"
             aria-label="ISMA TIMES"
           >
-            <Logo height={40} />
+            <Logo height={40} className="lg:h-9 lg:w-auto" />
             <span className="pt-1 font-serif text-[1.3125rem] font-semibold tracking-wide lg:hidden">
               ISMA TIMES
             </span>
@@ -73,14 +71,12 @@ export function Header({ shell, language }: { shell: Shell; language: Language }
             <ul className="flex flex-wrap justify-center gap-x-1">
               {shell.nav.map(({ label, href }) => (
                 <li key={href}>
-                  <Link
+                  <SectionLink
                     href={href}
-                    prefetch={false}
-                    aria-current={isHome(href) && href === home ? 'true' : undefined}
-                    className="hover:text-accent text-ui strong flex h-14 items-center px-3 whitespace-nowrap"
+                    className="aria-[current]:bg-page aria-[current]:text-accent hover:bg-page hover:text-accent text-ui strong flex h-12 items-center px-3 whitespace-nowrap"
                   >
                     {label}
-                  </Link>
+                  </SectionLink>
                 </li>
               ))}
             </ul>
@@ -90,12 +86,29 @@ export function Header({ shell, language }: { shell: Shell; language: Language }
             href="/search/"
             prefetch={false}
             aria-label={t.search}
-            className="hover:text-accent -mr-2 grid size-11 shrink-0 place-items-center"
+            className="max-lg:hover:text-accent -mr-2 grid size-11 shrink-0 place-items-center"
           >
             <SearchIcon />
           </Link>
         </div>
       </StickyBar>
+      {shell.nav.length > 1 && (
+        // On phones the sections slide sideways inside this strip.
+        <nav aria-label={t.quickSections} className="bg-accent text-on-accent lg:hidden">
+          <ul className="flex overflow-x-auto px-2 [scrollbar-width:none]">
+            {shell.nav.map(({ label, href }) => (
+              <li key={href} className="shrink-0">
+                <SectionLink
+                  href={href}
+                  className="text-ui strong flex h-11 items-center px-3 whitespace-nowrap focus-visible:outline-current focus-visible:-outline-offset-4 aria-[current]:bg-page aria-[current]:text-accent"
+                >
+                  {label}
+                </SectionLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </header>
   )
 }
@@ -104,7 +117,7 @@ function MobileMenu({ shell, language }: { shell: Shell; language: Language }) {
   const t = TEXT[language]
   return (
     <div className="wrap pb-12">
-      <nav aria-label={t.sections}>
+      <nav aria-label={t.allSections}>
         <ul>
           {shell.nav.map(({ label, href }) => (
             <li key={href} className="border-line border-b">

@@ -25,11 +25,5 @@ export const SearchIcon = icon(
     <path d="M15.5 15.5L21 21" />
   </>,
 )
-export const MoonIcon = icon(<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />)
-export const SunIcon = icon(
-  <>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-  </>,
-)
+export const NextIcon = icon(<path d="M9 5l7 7-7 7" />)
 export const PlayIcon = icon(<path d="M8 5l11 7-11 7z" fill="currentColor" />)

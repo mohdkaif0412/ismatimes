@@ -25,6 +25,7 @@ export const HOME_BLOCKS = [
   { value: 'ground_reports', label: 'ग्राउंड रिपोर्ट' },
   { value: 'opinion', label: 'विचार' },
   { value: 'videos', label: 'वीडियो' },
+  { value: 'sponsored', label: 'प्रायोजित खबरें (पैसे लेकर छपी)' },
   { value: 'most_read', label: 'सबसे ज़्यादा पढ़ी गई' },
   { value: 'sign_up', label: 'WhatsApp और न्यूज़लेटर' },
 ]
@@ -123,9 +124,7 @@ export const Homepage: GlobalConfig = {
           label: 'कौन सा सेक्शन',
           admin: { condition: (_data, row) => row?.kind === 'section' },
           validate: (value: unknown, { siblingData }: { siblingData: unknown }) =>
-            (siblingData as { kind?: string })?.kind !== 'section' ||
-            Boolean(value) ||
-            'सेक्शन चुनें।',
+            (siblingData as { kind?: string })?.kind !== 'section' || Boolean(value) || 'सेक्शन चुनें।',
         } as Field,
         {
           name: 'picks',
@@ -241,6 +240,54 @@ export const Footer: GlobalConfig = {
       ],
     },
     { name: 'text', type: 'textarea', label: 'नीचे की लाइन', maxLength: 300 },
+  ],
+}
+
+/** Readers can help the paper with money. Nothing shows until the account details are filled in. */
+export const ReaderSupport: GlobalConfig = {
+  slug: 'reader-support',
+  label: 'पाठकों का सहयोग',
+  admin: {
+    group: 'कमाई',
+    hidden: hiddenBelow('admin'),
+    description:
+      'खबर के अंत में और होमपेज पर दिखता है। UPI ID या भुगतान का लिंक भरने तक पाठकों को कुछ नहीं दिखेगा।',
+  },
+  access: admins,
+  hooks: { afterChange: [auditGlobal, refreshAfterGlobal] },
+  fields: [
+    { name: 'enabled', type: 'checkbox', label: 'दिखाएँ', defaultValue: false },
+    {
+      name: 'upiId',
+      type: 'text',
+      label: 'UPI ID',
+      validate: (value: unknown) =>
+        !value ||
+        (typeof value === 'string' && /^[\w.-]{2,100}@[a-z][a-z0-9]{1,50}$/i.test(value)) ||
+        'UPI ID ऐसी होती है: name@bank',
+      admin: { description: '[NEEDS INPUT] अख़बार के खाते की UPI ID। दो बार जाँच लें।' },
+    },
+    {
+      name: 'payeeName',
+      type: 'text',
+      label: 'खाते का नाम',
+      maxLength: 60,
+      defaultValue: 'ISMA TIMES',
+    },
+    {
+      name: 'link',
+      type: 'text',
+      label: 'या भुगतान पेज का लिंक (जैसे Razorpay)',
+      validate: httpsLink,
+    },
+    {
+      name: 'text',
+      type: 'textarea',
+      label: 'अपनी बात (हिन्दी)',
+      maxLength: 300,
+      admin: { description: 'खाली छोड़ें तो एक साधारण लाइन दिखेगी।' },
+    },
+    { name: 'textEnglish', type: 'textarea', label: 'अपनी बात (English)', maxLength: 300 },
   ],
 }
 

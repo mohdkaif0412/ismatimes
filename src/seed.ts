@@ -99,6 +99,7 @@ if (!homepage.blocks?.length) {
         { kind: 'ground_reports' },
         { kind: 'opinion' },
         { kind: 'videos' },
+        { kind: 'sponsored' },
         { kind: 'most_read' },
         { kind: 'sign_up' },
       ],

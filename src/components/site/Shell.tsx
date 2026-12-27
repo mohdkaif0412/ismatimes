@@ -20,8 +20,8 @@ export const siteMetadata = (language: Language): Metadata => ({
   robots,
 })
 
-/** Runs before the first paint, so a reader who chose dark never sees a white flash. */
-const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}`
+/** Runs before the first paint, so a reader who chose larger text never sees the page move. */
+const textScript = `try{var t=localStorage.getItem('text');if(t)document.documentElement.dataset.text=t}catch(e){}`
 
 /** The frame around every public page. Hindi and English pages each have their own <html>. */
 export async function SiteShell({
@@ -38,10 +38,10 @@ export async function SiteShell({
   return (
     <html lang={language} className={fonts} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: textScript }} />
         <a
           href="#content"
-          className="bg-ink text-page fixed top-2 left-2 z-30 -translate-y-20 px-4 py-3 focus:translate-y-0"
+          className="bg-accent text-on-accent fixed top-2 left-2 z-30 -translate-y-20 px-4 py-3 focus:translate-y-0"
         >
           {TEXT[language].skip}
         </a>

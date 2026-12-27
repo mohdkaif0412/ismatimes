@@ -1,4 +1,5 @@
 /*
+ * The site is white only, also on phones set to dark.
  * Every colour, size and width of the public site. Change the look here, nowhere else.
  */
 :root {
@@ -11,44 +12,6 @@
   /* The only accent: section labels, live markers, key links. */
   --accent: #9f2b2c;
   --on-accent: #ffffff;
-  /* The one dark band on the homepage. */
-  --band: #171615;
-  --band-ink: #f3f0ea;
-  --band-soft: #b5afa4;
-  --band-line: #3a3733;
-  /* From the logo. Small details on dark only, never text on white. */
-  --gold: #f0c060;
-  --light-only: block;
-  --dark-only: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --ink: #f1eee8;
-    --soft: #aca59a;
-    --page: #121110;
-    --paper: #1a1917;
-    --line: #35322e;
-    --accent: #e58f8d;
-    --on-accent: #1a0c0c;
-    --band: #1f1d1b;
-    --light-only: none;
-    --dark-only: block;
-  }
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --ink: #f1eee8;
-  --soft: #aca59a;
-  --page: #121110;
-  --paper: #1a1917;
-  --line: #35322e;
-  --accent: #e58f8d;
-  --on-accent: #1a0c0c;
-  --band: #1f1d1b;
-  --light-only: none;
-  --dark-only: block;
 }
 
 @theme inline {
@@ -60,11 +23,6 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
-  --color-band: var(--band);
-  --color-band-ink: var(--band-ink);
-  --color-band-soft: var(--band-soft);
-  --color-band-line: var(--band-line);
-  --color-gold: var(--gold);
 
   --font-serif: var(--serif), 'Noto Serif Devanagari', Georgia, serif;
   --font-sans: var(--sans), 'Noto Sans Devanagari', system-ui, sans-serif;
@@ -78,6 +36,9 @@
   --text-*: initial;
   --text-lead: clamp(1.9375rem, 1.2rem + 2.6vw, 3.125rem);
   --text-lead--line-height: 1.35;
+  /* The headline of a story page. */
+  --text-title: clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem);
+  --text-title--line-height: 1.35;
   --text-h1: 1.75rem;
   --text-h1--line-height: 1.35;
   --text-h2: 1.5rem;
@@ -86,6 +47,9 @@
   --text-h3--line-height: 1.4;
   --text-h4: 1.125rem;
   --text-h4--line-height: 1.45;
+  /* Story text. The reader can change it: see StoryTools. */
+  --text-story: calc((1.125rem + var(--wide, 0) * 0.125rem) * var(--story-scale, 1));
+  --text-story--line-height: 1.8;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.75;
   --text-ui: 0.9375rem;

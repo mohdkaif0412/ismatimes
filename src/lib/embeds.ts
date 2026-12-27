@@ -1,4 +1,8 @@
-export type Embed = { platform: 'youtube' | 'x' | 'instagram' | 'facebook'; id: string; url: string }
+export type Embed = {
+  platform: 'youtube' | 'x' | 'instagram' | 'facebook'
+  id: string
+  url: string
+}
 
 /** Accepts links from four websites only, and rebuilds the link so nothing extra passes through. */
 export function parseEmbed(value: unknown): Embed | null {
@@ -19,7 +23,9 @@ export function parseEmbed(value: unknown): Embed | null {
   }
   if (host === 'x.com' || host === 'twitter.com') {
     const match = path.match(/^\/(\w{1,15})\/status\/(\d{1,20})(?:\/|$)/)
-    return match && { platform: 'x', id: match[2], url: `https://x.com/${match[1]}/status/${match[2]}` }
+    return (
+      match && { platform: 'x', id: match[2], url: `https://x.com/${match[1]}/status/${match[2]}` }
+    )
   }
   if (host === 'instagram.com') {
     const match = path.match(/^\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]{5,40})\/?$/)
@@ -53,7 +59,9 @@ export function parseEmbed(value: unknown): Embed | null {
 }
 
 /** The first YouTube video in a story, so that video lists can find it quickly. */
-export function firstVideo(body: { root: { children: unknown[] } } | null | undefined): string | null {
+export function firstVideo(
+  body: { root: { children: unknown[] } } | null | undefined,
+): string | null {
   for (const node of body?.root.children ?? []) {
     const fields = (node as { fields?: { blockType?: string; url?: unknown } }).fields
     const embed = fields?.blockType === 'embed' ? parseEmbed(fields.url) : null

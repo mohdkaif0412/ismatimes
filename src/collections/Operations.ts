@@ -1,6 +1,6 @@
 import { APIError, type CollectionConfig } from 'payload'
 
-import { allow, anyone, atLeast, hiddenBelow, nobody } from '../access/roles'
+import { allow, atLeast, hiddenBelow, nobody } from '../access/roles'
 import { pageEditor } from '../fields/editor'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { cleanPath } from '../lib/paths'
@@ -118,58 +118,6 @@ export const Redirects: CollectionConfig = {
       defaultValue: false,
       admin: { readOnly: true },
     },
-  ],
-}
-
-export const AdSlots: CollectionConfig = {
-  slug: 'ad-slots',
-  labels: { singular: 'विज्ञापन की जगह', plural: 'विज्ञापन की जगहें' },
-  admin: { useAsTitle: 'name', group: 'सेटिंग', hidden: hiddenBelow('admin') },
-  access: {
-    read: anyone,
-    create: allow('admin'),
-    update: allow('admin'),
-    delete: allow('admin'),
-  },
-  hooks: {
-    afterChange: [auditChange('ad-slots', 'name')],
-    afterDelete: [auditDelete('ad-slots', 'name')],
-  },
-  fields: [
-    { name: 'name', type: 'text', label: 'नाम', required: true },
-    {
-      name: 'placement',
-      type: 'select',
-      label: 'कहाँ',
-      required: true,
-      unique: true,
-      options: [
-        { value: 'home_middle', label: 'होमपेज के बीच' },
-        { value: 'section_middle', label: 'सेक्शन पेज के बीच' },
-        { value: 'article_middle', label: 'खबर के बीच' },
-        { value: 'article_end', label: 'खबर के अंत में' },
-      ],
-    },
-    {
-      name: 'adsenseSlot',
-      type: 'text',
-      label: 'AdSense slot नंबर',
-      required: true,
-      admin: { description: 'सिर्फ़ अंक। यहाँ कोई कोड पेस्ट न करें।' },
-      validate: (value: unknown) =>
-        (typeof value === 'string' && /^\d{6,12}$/.test(value)) || 'सिर्फ़ 6 से 12 अंक लिखें।',
-    },
-    {
-      name: 'height',
-      type: 'number',
-      label: 'ऊँचाई (px)',
-      required: true,
-      defaultValue: 280,
-      min: 50,
-      max: 600,
-      admin: { description: 'इतनी जगह पहले से खाली रहेगी, ताकि पेज हिले नहीं।' },
-    },
-    { name: 'active', type: 'checkbox', label: 'चालू', defaultValue: false },
   ],
 }
 

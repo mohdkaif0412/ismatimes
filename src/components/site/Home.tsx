@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { districtPath, sectionPath } from '@/lib/paths'
 import { storyTime } from '@/lib/time'
@@ -7,9 +7,12 @@ import type { Card } from '@/site/cards'
 import type { Home, HomeBlock } from '@/site/home'
 import type { Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
+import { Ad } from './Ad'
+import { BlockTitle } from './BlockTitle'
 import { HeadlineLink, Kicker, PhotoLink, RowCard, TallCard, Time } from './cards'
-import { Notice } from './Notice'
+import { buttonStyle, Notice } from './Notice'
 import { Photo } from './Photo'
+import { SupportBox } from './SupportBox'
 import { VideoPlayer } from './VideoPlayer'
 
 type Props = { language: Language }
@@ -18,9 +21,13 @@ export function HomePage({ home, shell, language }: Props & { home: Home; shell:
   const t = TEXT[language]
   // Each section gets a different simple layout, in turn, so the page has a rhythm.
   let turn = 0
+  const sections = home.blocks.filter((block) => block.kind === 'section')
+  // The ad stands after the second section, or after the last one if there are fewer.
+  const adAfter = sections[Math.min(2, sections.length) - 1]
   return (
     <>
       <h1 className="sr-only">{t.siteTitle}</h1>
+      <Ad place="home_top" language={language} />
       {home.lead ? (
         <Top home={home} lead={home.lead} language={language} />
       ) : (
@@ -31,13 +38,22 @@ export function HomePage({ home, shell, language }: Props & { home: Home; shell:
           case 'latest':
             return <Latest key={index} cards={block.cards} language={language} />
           case 'section':
-            return <SectionBlock key={index} block={block} turn={turn++} language={language} />
+            return (
+              <Fragment key={index}>
+                <SectionBlock block={block} turn={turn++} language={language} />
+                {block === adAfter && (
+                  <Ad place="home_middle" language={language} className="mt-12 lg:mt-16" />
+                )}
+              </Fragment>
+            )
           case 'ground_reports':
             return <GroundReports key={index} cards={block.cards} language={language} />
           case 'opinion':
             return <Opinion key={index} cards={block.cards} language={language} />
           case 'videos':
             return <Videos key={index} cards={block.cards} language={language} />
+          case 'sponsored':
+            return <Sponsored key={index} cards={block.cards} language={language} />
           case 'sign_up':
             return shell.whatsapp ? (
               <WhatsApp key={index} link={shell.whatsapp} language={language} />
@@ -72,12 +88,8 @@ function Top({ home, lead, language }: Props & { home: Home; lead: Card }) {
         {home.related.length > 0 && (
           <ul className="border-line mt-5 grid gap-x-8 border-t md:grid-cols-2">
             {home.related.map((card) => (
-              <li key={card.id} className="border-line border-b py-4 md:border-b-0">
-                <Kicker card={card} language={language} hideSection />
-                <h3 className="text-h4">
-                  <HeadlineLink card={card} />
-                </h3>
-                <Time card={card} language={language} className="mt-1" />
+              <li key={card.id} className="border-line border-b py-5 md:border-b-0">
+                <RowCard card={card} language={language} hideSection />
               </li>
             ))}
           </ul>
@@ -116,48 +128,32 @@ function Byline({ card, language }: Props & { card: Card }) {
   )
 }
 
-function BlockTitle({ title, href, language }: Props & { title: string; href?: string }) {
-  const t = TEXT[language]
-  return (
-    <div className="border-ink mb-5 flex items-baseline justify-between gap-4 border-t-2 pt-2">
-      <h2 className="text-h2 text-accent">{title}</h2>
-      {href && (
-        <Link
-          href={href}
-          prefetch={false}
-          className="text-ui text-soft hover:text-accent flex min-h-11 shrink-0 items-center"
-        >
-          {t.more}
-          <span className="sr-only">: {title}</span>
-        </Link>
-      )}
-    </div>
-  )
-}
-
 const Block = ({ children }: { children: ReactNode }) => (
   <section className="wrap mt-12 lg:mt-16">{children}</section>
 )
 
+/** Newest stories with small photos, beside the ad box and the readers' support box. */
 function Latest({ cards, language }: Props & { cards: Card[] }) {
   return (
-    <section className="border-line bg-paper mt-10 border-y py-8 lg:mt-14 lg:py-10">
-      <div className="wrap">
-        <BlockTitle title={TEXT[language].latest} language={language} />
-        <ol className="gap-x-10 md:columns-2 lg:columns-3">
-          {cards.map((card, index) => (
-            <li
-              key={card.id}
-              className={`border-line break-inside-avoid border-b py-4 ${index >= 6 ? 'max-md:hidden' : ''}`}
-            >
-              <Time card={card} language={language} />
-              <Kicker card={card} language={language} hideSection />
-              <h3 className="text-h4 mt-0.5">
-                <HeadlineLink card={card} />
-              </h3>
-            </li>
-          ))}
-        </ol>
+    <section className="border-line bg-paper mt-10 border-y py-8 lg:mt-12">
+      <div className="wrap grid gap-x-10 gap-y-8 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <BlockTitle title={TEXT[language].latest} language={language} />
+          <ol className="-mt-2 gap-x-8 md:columns-2">
+            {cards.map((card, index) => (
+              <li
+                key={card.id}
+                className={`border-line break-inside-avoid border-b py-4 ${index >= 6 ? 'max-md:hidden' : ''}`}
+              >
+                <RowCard card={card} language={language} />
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="space-y-6 lg:col-span-4">
+          <Ad place="home_side" language={language} className="bg-page" />
+          <SupportBox language={language} className="bg-page" />
+        </div>
       </div>
     </section>
   )
@@ -226,7 +222,7 @@ function MainLayout({ cards: [first, ...rest], language }: LayoutProps) {
                 </div>
               </>
             ) : (
-              <RowCard card={card} language={language} hideSection photo={false} />
+              <RowCard card={card} language={language} hideSection />
             )}
           </li>
         ))}
@@ -328,7 +324,7 @@ function PairLayout({ cards, language }: LayoutProps) {
       <ul className="divide-line border-line divide-y border-t md:col-span-2 lg:border-line lg:col-span-4 lg:border-t-0 lg:border-l lg:pl-8">
         {cards.slice(2).map((card, index) => (
           <li key={card.id} className={index === 0 ? 'py-4 lg:pt-0' : 'py-4'}>
-            <RowCard card={card} language={language} hideSection photo={false} />
+            <RowCard card={card} language={language} hideSection />
           </li>
         ))}
       </ul>
@@ -408,47 +404,68 @@ function Opinion({ cards, language }: LayoutProps) {
   )
 }
 
+/** One player and a row of smaller videos. Pressing a small one opens its story. */
 function Videos({ cards: [first, ...rest], language }: LayoutProps) {
   const t = TEXT[language]
   return (
-    <section className="bg-band text-band-ink mt-14 py-10 lg:mt-20 lg:py-14">
+    <section className="border-line bg-paper mt-12 border-y py-8 lg:mt-16 lg:py-10">
       <div className="wrap">
-        <h2 className="text-h2 border-gold mb-5 border-t-2 pt-2">{t.videos}</h2>
-        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-12">
-          <article className="lg:col-span-8">
+        <BlockTitle title={t.videos} language={language} />
+        <article className="grid items-center gap-x-10 gap-y-4 lg:grid-cols-12">
+          <div className="lg:col-span-7">
             {first.videoId && (
               <VideoPlayer id={first.videoId} title={first.headline} label={t.playVideo}>
                 {first.picture && (
                   <Photo
                     picture={{ ...first.picture, alt: '' }}
-                    sizes="(width >= 64rem) 800px, 92vw"
+                    sizes="(width >= 64rem) 720px, 92vw"
                   />
                 )}
               </VideoPlayer>
             )}
-            <h3 className="text-h1 mt-4">
+          </div>
+          <div className="lg:col-span-5">
+            <h3 className="text-h1">
               <HeadlineLink card={first} />
             </h3>
-          </article>
-          {rest.length > 0 && (
-            <ul className="divide-band-line border-band-line divide-y border-t lg:col-span-4 lg:border-t-0">
-              {rest.map((card, index) => (
-                <li key={card.id} className={index === 0 ? 'py-4 lg:pt-0' : 'py-4'}>
-                  <article className="flex items-start justify-between gap-4">
-                    <h3 className="text-h4 min-w-0">
-                      <HeadlineLink card={card} />
-                    </h3>
-                    <div className="w-28 shrink-0 pt-1">
-                      <PhotoLink card={card} shape="wide" sizes="112px" />
-                    </div>
-                  </article>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+            {first.summary && <p className="text-soft mt-3 line-clamp-4">{first.summary}</p>}
+            <Time card={first} language={language} className="mt-2" />
+          </div>
+        </article>
+        {rest.length > 0 && (
+          <ul className="divide-line border-line mt-6 grid gap-x-8 divide-y border-t md:grid-cols-2 md:gap-y-6 md:divide-y-0 md:pt-6 lg:grid-cols-4">
+            {rest.map((card) => (
+              <li key={card.id} className="py-4 md:py-0">
+                <div className="hidden md:block">
+                  <TallCard
+                    card={card}
+                    language={language}
+                    hideSection
+                    shape="wide"
+                    size="text-h4"
+                  />
+                </div>
+                <div className="md:hidden">
+                  <RowCard card={card} language={language} hideSection />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
+  )
+}
+
+/** Paid stories, all in one place and clearly named. */
+function Sponsored({ cards, language }: LayoutProps) {
+  const t = TEXT[language]
+  return (
+    <Block>
+      <BlockTitle title={t.sponsored} language={language} />
+      <p className="text-small text-soft -mt-3 mb-5">{t.sponsoredNote}</p>
+      <ColumnsLayout cards={cards} language={language} />
+    </Block>
   )
 }
 
@@ -456,9 +473,9 @@ function WhatsApp({ link, language }: Props & { link: string }) {
   const t = TEXT[language]
   return (
     <Block>
-      <div className="border-ink flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-y-2 py-6">
+      <div className="border-accent bg-paper flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-l-4 p-6">
         <p className="text-h3 font-serif font-semibold">{t.whatsappText}</p>
-        <a href={link} className="bg-ink text-page strong flex min-h-12 items-center px-6">
+        <a href={link} className={buttonStyle}>
           {t.whatsapp}
         </a>
       </div>

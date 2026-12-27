@@ -8,7 +8,10 @@ const headers = { Origin: site }
 test.describe.configure({ mode: 'serial' })
 
 async function logIn(browser: Browser, email: string) {
-  const context = await browser.newContext({ baseURL: site, viewport: { width: 1440, height: 900 } })
+  const context = await browser.newContext({
+    baseURL: site,
+    viewport: { width: 1440, height: 900 },
+  })
   const response = await context.request.post('/api/users/login', {
     data: { email, password },
     headers,
@@ -28,7 +31,7 @@ test('the starting structure exists exactly once', async ({ browser }) => {
   expect(await count('/api/districts')).toBe(4)
   expect(await count('/api/authors')).toBe(1)
   const home = await (await request.get('/api/globals/homepage')).json()
-  expect(home.blocks).toHaveLength(12)
+  expect(home.blocks).toHaveLength(13)
 
   for (const [name, role] of [
     ['reporter', 'reporter'],
@@ -47,7 +50,9 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
 }) => {
   test.setTimeout(90_000)
   const reporter = await logIn(browser, 'reporter@example.com')
-  const photo = await sharp({ create: { width: 1300, height: 800, channels: 3, background: 'gray' } })
+  const photo = await sharp({
+    create: { width: 1300, height: 800, channels: 3, background: 'gray' },
+  })
     .jpeg()
     .toBuffer()
   const upload = await reporter.request.post('/api/media', {

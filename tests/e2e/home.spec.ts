@@ -25,18 +25,14 @@ test('the homepage updates as soon as an editor changes something', async ({ pag
   }).toPass({ timeout: 10_000 })
 })
 
-for (const scheme of ['light', 'dark'] as const) {
-  for (const path of ['/', '/en/', '/does-not-exist/']) {
-    test(`${path} has no accessibility faults in ${scheme}`, async ({ browser }) => {
-      const context = await browser.newContext({ baseURL: headers.Origin, colorScheme: scheme })
-      const page = await context.newPage()
-      await page.goto(path)
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-        .analyze()
-      expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
-    })
-  }
+for (const path of ['/', '/en/', '/does-not-exist/']) {
+  test(`${path} has no accessibility faults`, async ({ page }) => {
+    await page.goto(path)
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze()
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
+  })
 }
 
 for (const width of [320, 390, 768, 1440]) {
@@ -65,12 +61,14 @@ test('the phone menu works with the keyboard', async ({ page }) => {
   await expect(button).toBeFocused()
 })
 
-test('the chosen theme stays after a reload', async ({ page }) => {
+test('the site stays white on a phone that is set to dark', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: headers.Origin, colorScheme: 'dark' })
+  const page = await context.newPage()
   await page.goto('/')
-  await page.getByRole('button', { name: 'गहरा या हल्का रंग चुनें' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  const colour = await page.evaluate(
+    () => getComputedStyle(document.documentElement).backgroundColor,
+  )
+  expect(colour).toBe('rgb(255, 255, 255)')
 })
 
 test('the page asks nothing from other websites', async ({ page }) => {

@@ -14,7 +14,7 @@ export function Notice({
 }) {
   return (
     <div className="wrap py-20 lg:py-28">
-      <div className="border-ink max-w-text border-t-2 pt-5">
+      <div className="border-accent max-w-text border-t-4 pt-5">
         <Heading className="text-h1">{title}</Heading>
         <p className="text-soft mt-2">{text}</p>
         {children && <div className="mt-6">{children}</div>}
@@ -23,4 +23,4 @@ export function Notice({
   )
 }
 
-export const buttonStyle = 'strong bg-ink text-page inline-flex min-h-12 items-center px-6'
+export const buttonStyle = 'strong bg-accent text-on-accent inline-flex min-h-12 items-center px-6'

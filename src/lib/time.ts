@@ -64,6 +64,10 @@ export function clock(value: string, language: 'hi' | 'en'): string {
   return `${part} ${twelve}`
 }
 
+/** 26 दिसंबर 2026, शाम 6:05 */
+export const fullTime = (value: string, language: 'hi' | 'en') =>
+  `${dayMonthYear[language].format(new Date(value))}, ${clock(value, language)}`
+
 /** Today: only the time. This year: day and month. Older: the year too. */
 export function storyTime(value: string, language: 'hi' | 'en', now = new Date()): string {
   if (startOfDayInIndia(new Date(value)).getTime() === startOfDayInIndia(now).getTime()) {

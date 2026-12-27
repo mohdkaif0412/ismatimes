@@ -79,6 +79,7 @@ export interface Config {
     'contact-messages': ContactMessage;
     users: User;
     redirects: Redirect;
+    ads: Ad;
     'ad-slots': AdSlot;
     'audit-log': AuditLog;
     'old-site': OldSite;
@@ -102,6 +103,7 @@ export interface Config {
     'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    ads: AdsSelect<false> | AdsSelect<true>;
     'ad-slots': AdSlotsSelect<false> | AdSlotsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'old-site': OldSiteSelect<false> | OldSiteSelect<true>;
@@ -120,6 +122,7 @@ export interface Config {
     'breaking-news': BreakingNew;
     menu: Menu;
     footer: Footer;
+    'reader-support': ReaderSupport;
     'site-settings': SiteSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
@@ -128,6 +131,7 @@ export interface Config {
     'breaking-news': BreakingNewsSelect<false> | BreakingNewsSelect<true>;
     menu: MenuSelect<false> | MenuSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'reader-support': ReaderSupportSelect<false> | ReaderSupportSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
@@ -612,21 +616,64 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * दुकान, स्कूल या संस्था का विज्ञापन यहाँ लगाएँ। तारीख़ पूरी होते ही अपने आप हट जाएगा। हर विज्ञापन पर "विज्ञापन" लिखा रहता है।
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ads".
+ */
+export interface Ad {
+  id: number;
+  advertiser: string;
+  /**
+   * एक जगह पर कई विज्ञापन हों तो बारी-बारी से दिखेंगे।
+   */
+  place:
+    | 'home_top'
+    | 'home_side'
+    | 'home_middle'
+    | 'section_middle'
+    | 'article_top'
+    | 'article_middle'
+    | 'article_side'
+    | 'article_end';
+  image: number | Media;
+  /**
+   * चौड़ी पट्टी के लिए ज़रूर लगाएँ, नहीं तो फ़ोन पर अक्षर छोटे दिखेंगे।
+   */
+  phoneImage?: (number | null) | Media;
+  /**
+   * https:// वाला पता, या फ़ोन नंबर ऐसे: tel:+911234567890
+   */
+  link?: string | null;
+  startsAt: string;
+  endsAt: string;
+  active?: boolean | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * जहाँ आपका बेचा हुआ विज्ञापन नहीं है, वहाँ Google का विज्ञापन दिखेगा।
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ad-slots".
  */
 export interface AdSlot {
   id: number;
   name: string;
-  placement: 'home_middle' | 'section_middle' | 'article_middle' | 'article_end';
+  placement:
+    | 'home_top'
+    | 'home_side'
+    | 'home_middle'
+    | 'section_middle'
+    | 'article_top'
+    | 'article_middle'
+    | 'article_side'
+    | 'article_end';
   /**
    * सिर्फ़ अंक। यहाँ कोई कोड पेस्ट न करें।
    */
   adsenseSlot: string;
-  /**
-   * इतनी जगह पहले से खाली रहेगी, ताकि पेज हिले नहीं।
-   */
-  height: number;
   active?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -844,6 +891,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'ads';
+        value: number | Ad;
       } | null)
     | ({
         relationTo: 'ad-slots';
@@ -1219,13 +1270,29 @@ export interface RedirectsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ads_select".
+ */
+export interface AdsSelect<T extends boolean = true> {
+  advertiser?: T;
+  place?: T;
+  image?: T;
+  phoneImage?: T;
+  link?: T;
+  startsAt?: T;
+  endsAt?: T;
+  active?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ad-slots_select".
  */
 export interface AdSlotsSelect<T extends boolean = true> {
   name?: T;
   placement?: T;
   adsenseSlot?: T;
-  height?: T;
   active?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1344,7 +1411,7 @@ export interface Homepage {
   secondary?: (number | Article)[] | null;
   blocks?:
     | {
-        kind: 'latest' | 'section' | 'ground_reports' | 'opinion' | 'videos' | 'most_read' | 'sign_up';
+        kind: 'latest' | 'section' | 'ground_reports' | 'opinion' | 'videos' | 'sponsored' | 'most_read' | 'sign_up';
         section?: (number | null) | Section;
         picks?: (number | Article)[] | null;
         hidden?: boolean | null;
@@ -1405,6 +1472,29 @@ export interface Footer {
       }[]
     | null;
   text?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * खबर के अंत में और होमपेज पर दिखता है। UPI ID या भुगतान का लिंक भरने तक पाठकों को कुछ नहीं दिखेगा।
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reader-support".
+ */
+export interface ReaderSupport {
+  id: number;
+  enabled?: boolean | null;
+  /**
+   * [NEEDS INPUT] अख़बार के खाते की UPI ID। दो बार जाँच लें।
+   */
+  upiId?: string | null;
+  payeeName?: string | null;
+  link?: string | null;
+  /**
+   * खाली छोड़ें तो एक साधारण लाइन दिखेगी।
+   */
+  text?: string | null;
+  textEnglish?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1524,6 +1614,21 @@ export interface FooterSelect<T extends boolean = true> {
         id?: T;
       };
   text?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reader-support_select".
+ */
+export interface ReaderSupportSelect<T extends boolean = true> {
+  enabled?: T;
+  upiId?: T;
+  payeeName?: T;
+  link?: T;
+  text?: T;
+  textEnglish?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

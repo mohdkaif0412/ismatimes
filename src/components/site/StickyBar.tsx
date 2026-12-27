@@ -16,7 +16,7 @@ export function StickyBar({ children }: { children: ReactNode }) {
       <div ref={marker} aria-hidden="true" className="h-px" />
       <div
         data-stuck={stuck}
-        className="group/bar border-line bg-page sticky top-0 z-20 border-b lg:border-t"
+        className="group/bar border-line bg-page lg:bg-accent lg:text-on-accent sticky top-0 z-20 border-b lg:border-b-0 lg:[--accent-ring:var(--page)]"
       >
         {children}
       </div>

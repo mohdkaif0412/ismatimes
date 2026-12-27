@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { storyTime } from '@/lib/time'
 import type { Card } from '@/site/cards'
 import { TEXT, type Language } from '@/site/text'
+import { PlayIcon } from './icons'
 import { Photo } from './Photo'
 
 type Base = { card: Card; language: Language }
@@ -35,12 +36,26 @@ export function HeadlineLink({ card }: { card: Card }) {
 /** The photo repeats the headline link for people with a mouse; screen readers skip it. */
 export function PhotoLink({
   card,
+  className = '',
   ...photo
 }: { card: Card } & Omit<Parameters<typeof Photo>[0], 'picture'>) {
   if (!card.picture) return null
   return (
-    <Link href={card.href} prefetch={false} tabIndex={-1} aria-hidden="true" className="block">
-      <Photo picture={card.picture} {...photo} />
+    <Link
+      href={card.href}
+      prefetch={false}
+      tabIndex={-1}
+      aria-hidden="true"
+      className={`block ${className}`}
+    >
+      <span className="relative block">
+        <Photo picture={card.picture} {...photo} />
+        {card.videoId && (
+          <span className="bg-accent text-on-accent absolute bottom-0 left-0 grid size-8 place-items-center">
+            <PlayIcon className="size-5" />
+          </span>
+        )}
+      </span>
     </Link>
   )
 }
@@ -53,7 +68,7 @@ export function TallCard({
   shape = 'classic',
   sizes = '(width >= 64rem) 300px, (width >= 48rem) 45vw, 92vw',
   size = 'text-h3',
-  summary = false,
+  summary = true,
 }: Base & {
   hideSection?: boolean
   shape?: 'wide' | 'classic'
@@ -69,7 +84,7 @@ export function TallCard({
         <HeadlineLink card={card} />
       </h3>
       {summary && card.summary && (
-        <p className="text-soft mt-2 line-clamp-3 max-w-[60ch]">{card.summary}</p>
+        <p className="text-soft text-ui mt-1 line-clamp-2 max-w-[60ch]">{card.summary}</p>
       )}
       <Time card={card} language={language} className="mt-2" />
     </article>
