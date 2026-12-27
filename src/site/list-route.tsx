@@ -19,7 +19,14 @@ import { idOf } from '@/lib/relation'
 import { robots } from '@/lib/robots'
 import { toPicture } from './cards'
 import { LEAST_FOR_GOOGLE, SHARE_IMAGE } from './limits'
-import { readList, readListPath, readNewest, readPopular, sectionWhere } from './lists'
+import {
+  readExplainer,
+  readList,
+  readListPath,
+  readNewest,
+  readPopular,
+  sectionWhere,
+} from './lists'
 import { crumbData, profileData } from './seo'
 import { readShell } from './shell'
 import { findRedirect } from './story'
@@ -48,7 +55,7 @@ async function readHead(
   kind: Kind,
   names: string[],
   language: Language,
-): Promise<{ head: Head; where: Where } | null> {
+): Promise<{ head: Head; where: Where; explainer?: number | null } | null> {
   const [slug, second, ...more] = names
   if (more.length || (kind !== 'category' && second)) return null
   const named = (item: { name: string; nameEnglish?: string | null }) =>
@@ -63,6 +70,7 @@ async function readHead(
     if (!topic) return null
     return {
       where: { topics: { in: [topic.id] } },
+      explainer: idOf(topic.mainExplainer),
       head: {
         kind,
         title: named(topic),
@@ -147,7 +155,8 @@ const read = cache(async (kind: Kind, address: string, language: Language) => {
   const only = kind === 'category' ? language : undefined
   const list = await readList(payload, found.where, path.page, language, only)
   if (!list) return null
-  const [newest, popular, { topics }] = await Promise.all([
+  const [explainer, newest, popular, { topics }] = await Promise.all([
+    readExplainer(payload, list.page === 1 ? (found.explainer ?? null) : null, language),
     readNewest(
       payload,
       language,
@@ -156,7 +165,7 @@ const read = cache(async (kind: Kind, address: string, language: Language) => {
     readPopular(payload, language),
     readShell(payload, language),
   ])
-  return { ...found, list, side: { newest, popular, topics } }
+  return { ...found, list, explainer, side: { newest, popular, topics } }
 })
 
 type Input = { kind: Kind; path: string[]; language: Language }

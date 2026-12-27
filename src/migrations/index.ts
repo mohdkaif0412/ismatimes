@@ -7,6 +7,7 @@ import * as migration_20261227_091128_reader_tools from './20261227_091128_reade
 import * as migration_20261227_123819_cloud_storage_fields from './20261227_123819_cloud_storage_fields'
 import * as migration_20261227_140621_exclusive_label from './20261227_140621_exclusive_label'
 import * as migration_20261227_154348_english_descriptions from './20261227_154348_english_descriptions'
+import * as migration_20261227_154740_topic_explainer from './20261227_154740_topic_explainer'
 
 export const migrations = [
   {
@@ -53,5 +54,10 @@ export const migrations = [
     up: migration_20261227_154348_english_descriptions.up,
     down: migration_20261227_154348_english_descriptions.down,
     name: '20261227_154348_english_descriptions',
+  },
+  {
+    up: migration_20261227_154740_topic_explainer.up,
+    down: migration_20261227_154740_topic_explainer.down,
+    name: '20261227_154740_topic_explainer',
   },
 ]

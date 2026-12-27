@@ -98,6 +98,33 @@ export function sectionWhere(section: { id: number; slug: string }): Where {
   return here
 }
 
+export type Explainer = { card: Card; facts: string[] }
+
+/** The story an editor chose to explain a topic, with its key points. Null unless it is published. */
+export async function readExplainer(
+  payload: Payload,
+  id: number | null,
+  language: Language,
+): Promise<Explainer | null> {
+  if (!id) return null
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: { and: [{ id: { equals: id } }, { _status: { equals: 'published' } }] },
+    limit: 1,
+    depth: 1,
+    pagination: false,
+    select: { ...cardFields, body: true },
+    overrideAccess: false,
+  })
+  const story = docs[0]
+  if (!story) return null
+  const blocks = (story.body?.root.children ?? []).map(
+    (node) => node.fields as { blockType?: string; facts?: { text: string }[] } | undefined,
+  )
+  const box = blocks.find((fields) => fields?.blockType === 'factBox')
+  return { card: toCard(story, language), facts: (box?.facts ?? []).slice(0, 4).map((f) => f.text) }
+}
+
 /** The most read stories as cards, in order. Empty until enough people have read something. */
 export async function readPopular(payload: Payload, language: Language) {
   const ids = await mostRead(payload, language)

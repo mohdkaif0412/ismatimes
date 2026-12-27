@@ -1,4 +1,4 @@
-import type { Block, PayloadRequest } from 'payload'
+import type { Block, Field, PayloadRequest } from 'payload'
 
 import { bilingualBlocks } from '../admin/bilingual'
 import { parseEmbed } from '../lib/embeds'
@@ -76,6 +76,7 @@ const FactBoxBlock: Block = {
       labels: { singular: 'तथ्य', plural: 'तथ्य' },
       required: true,
       minRows: 1,
+      admin: { description: 'खबर की "मुख्य बातें" भी इसी से बनाएँ: 2 से 4 छोटी बातें।' },
       fields: [{ name: 'text', type: 'textarea', label: 'तथ्य', required: true }],
     },
   ],
@@ -128,7 +129,19 @@ const TableBlock: Block = {
 const DocumentBlock: Block = {
   slug: 'document',
   labels: { singular: 'दस्तावेज़ (PDF)', plural: 'दस्तावेज़ (PDF)' },
-  fields: [{ name: 'file', type: 'upload', relationTo: 'documents', label: 'PDF', required: true }],
+  fields: [
+    {
+      name: 'file',
+      type: 'upload',
+      relationTo: 'documents',
+      label: 'PDF',
+      required: true,
+      admin: {
+        description:
+          'सर्च इंजन हमारी PDF नहीं पढ़ते। इसलिए खबर में ही लिखें: दस्तावेज़ की मुख्य बातें, जारी करने वाला दफ़्तर और तारीख। असली सरकारी लिंक हो तो वह भी दें।',
+      },
+    },
+  ],
 }
 
 const EmbedBlock: Block = {
@@ -183,6 +196,65 @@ const LiveUpdateBlock: Block = {
   ],
 }
 
+const QuestionsBlock: Block = {
+  slug: 'questions',
+  labels: { singular: 'सवाल-जवाब', plural: 'सवाल-जवाब' },
+  fields: [
+    {
+      name: 'items',
+      type: 'array',
+      label: 'सवाल',
+      labels: { singular: 'सवाल', plural: 'सवाल' },
+      required: true,
+      minRows: 1,
+      maxRows: 6,
+      admin: { description: 'वही सवाल लिखें जो पाठक सच में पूछते हैं। 1 से 6 सवाल।' },
+      fields: [
+        { name: 'question', type: 'text', label: 'सवाल', required: true, maxLength: 200 },
+        {
+          name: 'answer',
+          type: 'textarea',
+          label: 'जवाब',
+          required: true,
+          maxLength: 600,
+          admin: { description: 'सीधा जवाब, 1 से 3 वाक्यों में। पहले वाक्य में ही मुख्य बात।' },
+        },
+      ],
+    },
+  ],
+}
+
+const points = (name: string, label: string): Field => ({
+  name,
+  type: 'array',
+  label,
+  labels: { singular: 'बात', plural: 'बातें' },
+  required: true,
+  minRows: 1,
+  maxRows: 10,
+  fields: [{ name: 'text', type: 'textarea', label: 'बात', required: true, maxLength: 400 }],
+})
+
+const ConfirmedBlock: Block = {
+  slug: 'confirmed',
+  labels: { singular: 'क्या पक्का है, क्या नहीं', plural: 'क्या पक्का है, क्या नहीं' },
+  fields: [
+    {
+      name: 'asOf',
+      type: 'date',
+      label: 'कब तक की जानकारी',
+      required: true,
+      defaultValue: () => new Date().toISOString(),
+      admin: {
+        description: 'सूची बदलें तो यह समय भी बदलें।',
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, h:mm a' },
+      },
+    },
+    points('confirmed', 'क्या पक्का है'),
+    points('unconfirmed', 'क्या अभी पक्का नहीं है'),
+  ],
+}
+
 export const bodyBlocks = bilingualBlocks([
   ImageBlock,
   GalleryBlock,
@@ -194,4 +266,6 @@ export const bodyBlocks = bilingualBlocks([
   EmbedBlock,
   RelatedStoryBlock,
   LiveUpdateBlock,
+  QuestionsBlock,
+  ConfirmedBlock,
 ])

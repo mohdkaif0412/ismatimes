@@ -4,10 +4,15 @@ import { hasOwnLink, hintsFor, repeatsHeadline } from '@/admin/hints'
 import { env } from '@/env'
 import { announce, isOn, sendDue } from '@/lib/server/indexnow'
 import { pageBody } from '@/seed-pages'
+import { savedState } from '@/import/importer'
+import type { Article } from '@/payload-types'
+import { readExplainer } from '@/site/lists'
+import { searchStories } from '@/site/search'
 import { publisherData, siteData, sitemap } from '@/site/seo'
 import { readStory, toStory } from '@/site/story'
 import { readTranslation } from '@/site/translation'
 import type { ArticleContext } from '@/workflow/article-hooks'
+import { fingerprint } from '@/workflow/fingerprint'
 import { bodyText, bodyWithBlock, openNewsroom, type Newsroom } from './newsroom'
 
 vi.mock('@/lib/server/indexnow', async (original) => {
@@ -267,5 +272,62 @@ describe('advice for editors', () => {
     expect(hasOwnLink(link('https://www.ismatimes.com/x/'))).toBe(true)
     expect(hasOwnLink(link('https://example.com/'))).toBe(false)
     expect(repeatsHeadline('छोटा', 'छोटा')).toBe(false)
+  })
+})
+
+describe('the new parts of a story', () => {
+  const questions = (answer = 'बहत्तर घंटे के भीतर।') => ({
+    id: 'q',
+    blockType: 'questions',
+    items: [{ id: 'q1', question: 'मुआवज़ा कब मिलेगा?', answer }],
+  })
+  const confirmed = {
+    id: 'c',
+    blockType: 'confirmed',
+    asOf: '2026-12-27T06:00:00.000Z',
+    confirmed: [{ text: 'सड़क बंद है' }],
+    unconfirmed: [{ text: 'कारण की जाँच बाकी है' }],
+  }
+
+  it('are saved, and found by the search with every word', async () => {
+    await publish('with-parts', { body: bodyWithBlock(questions()) })
+    await publish('with-lists', { body: bodyWithBlock(confirmed) })
+    const find = async (text: string) =>
+      (await searchStories(room.payload, { text, page: 1 }, 'hi')).cards.map(({ href }) => href)
+    expect(await find('मुआवज़ा')).toEqual(['/with-parts/'])
+    expect(await find('बहत्तर')).toEqual(['/with-parts/'])
+    expect(await find('जाँच बाकी')).toEqual(['/with-lists/'])
+  })
+
+  it('are refused when they are empty or too long', async () => {
+    const { id } = await room.draft('editor', { slug: 'refused' })
+    for (const items of [[], Array(7).fill({ question: 'क', answer: 'ख' }), [{ question: 'क' }]]) {
+      const body = bodyWithBlock({ ...questions(), items })
+      expect((await room.publish('editor', id, { body })).status).toBe(400)
+    }
+  })
+
+  it('end an approval when they change, and protect a story from the next import', async () => {
+    const [before, after] = [questions(), questions('पता नहीं।')].map(
+      (fields) => ({ ...room.complete({ body: bodyWithBlock(fields) }) }) as unknown as Article,
+    )
+    expect(fingerprint(before)).not.toBe(fingerprint(after))
+    expect(savedState(before)).not.toBe(savedState(after))
+  })
+})
+
+describe('the main explainer of a topic', () => {
+  it('shows the chosen story with its key points, only while it is published', async () => {
+    const facts = [1, 2, 3, 4, 5].map((n) => ({ text: `बात ${n}` }))
+    const body = bodyWithBlock({ blockType: 'factBox', title: 'मुख्य बातें', facts })
+    const id = await publish('explains', { label: 'explainer', body })
+    const read = () => readExplainer(room.payload, id, 'hi')
+    expect(await read()).toMatchObject({
+      card: { href: '/explains/' },
+      facts: ['बात 1', 'बात 2', 'बात 3', 'बात 4'],
+    })
+    await room.step('editor', id, 'remove', { note: 'x' })
+    expect(await read()).toBeNull()
+    expect(await readExplainer(room.payload, null, 'hi')).toBeNull()
   })
 })

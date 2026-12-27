@@ -149,7 +149,18 @@ export const Articles: CollectionConfig = {
               type: 'textarea',
               label: 'सारांश',
               validate: shortForStaff(400),
-              admin: { description: 'एक-दो वाक्यों में पूरी बात। छापने के लिए ज़रूरी।' },
+              admin: {
+                description:
+                  'एक-दो वाक्यों में: कौन, क्या, कहाँ, कब। पूरा नाम और पूरी तारीख लिखें, "आज" या "उन्होंने" नहीं। छापने के लिए ज़रूरी।',
+              },
+            },
+            {
+              name: 'explainerGuide',
+              type: 'ui',
+              admin: {
+                condition: (data) => data?.label === 'explainer',
+                components: { Field: '/components/admin/ExplainerGuide#ExplainerGuide' },
+              },
             },
             { name: 'body', type: 'richText', label: 'पूरी खबर', editor: storyEditor },
             {

@@ -141,5 +141,21 @@ export const Topics: CollectionConfig = {
     ],
     afterDelete: [auditDelete('topics', 'name'), refreshAfterDelete],
   },
-  fields: [names[0], { ...names[1], required: false } as Field, description, slugField('name')],
+  fields: [
+    names[0],
+    { ...names[1], required: false } as Field,
+    description,
+    {
+      name: 'mainExplainer',
+      type: 'relationship',
+      relationTo: 'articles',
+      label: 'मुख्य एक्सप्लेनर',
+      filterOptions: { _status: { equals: 'published' } },
+      admin: {
+        description: 'इस विषय को सबसे अच्छे से समझाने वाली खबर। विषय के पेज पर सबसे ऊपर दिखेगी।',
+        components: { Field: '/components/admin/StoryPicker#StoryPicker' },
+      },
+    },
+    slugField('name'),
+  ],
 }

@@ -186,7 +186,7 @@ export interface Article {
    */
   shortHeadline?: string | null;
   /**
-   * The whole point in one or two sentences. Needed before publishing.
+   * In one or two sentences: who, what, where, when. Full names and the exact date, not "today" or "he". Needed before publishing.
    */
   summary?: string | null;
   body?: {
@@ -517,6 +517,10 @@ export interface Topic {
    * Shown at the top of the page and in Google.
    */
   description?: string | null;
+  /**
+   * The story that explains this topic best. It stands at the top of the topic page.
+   */
+  mainExplainer?: (number | null) | Article;
   /**
    * Part of the web address, such as bihar. If empty, it is made automatically.
    */
@@ -1111,6 +1115,7 @@ export interface TopicsSelect<T extends boolean = true> {
   name?: T;
   nameEnglish?: T;
   description?: T;
+  mainExplainer?: T;
   slug?: T;
   updatedAt?: T;
   createdAt?: T;

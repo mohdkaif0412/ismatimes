@@ -7,6 +7,37 @@ export const adminLanguage = (value: unknown): AdminLanguage => (value === 'hi' 
 
 const ENGLISH: Record<string, string> = {
   // The redesigned panel
+  'सवाल-जवाब': 'Questions and answers',
+  सवाल: 'Question',
+  जवाब: 'Answer',
+  'वही सवाल लिखें जो पाठक सच में पूछते हैं। 1 से 6 सवाल।':
+    'Only questions that readers really ask. 1 to 6 questions.',
+  'सीधा जवाब, 1 से 3 वाक्यों में। पहले वाक्य में ही मुख्य बात।':
+    'A direct answer in 1 to 3 sentences. The main point comes in the first.',
+  बात: 'Point',
+  बातें: 'Points',
+  'क्या पक्का है, क्या नहीं': 'What is confirmed, what is not',
+  'कब तक की जानकारी': 'As of',
+  'सूची बदलें तो यह समय भी बदलें।': 'When you change the lists, change this time too.',
+  'क्या पक्का है': 'What is confirmed',
+  'क्या अभी पक्का नहीं है': 'What is not confirmed yet',
+  'खबर की "मुख्य बातें" भी इसी से बनाएँ: 2 से 4 छोटी बातें।':
+    'Use this for the key points of a story too: 2 to 4 short ones.',
+  'सर्च इंजन हमारी PDF नहीं पढ़ते। इसलिए खबर में ही लिखें: दस्तावेज़ की मुख्य बातें, जारी करने वाला दफ़्तर और तारीख। असली सरकारी लिंक हो तो वह भी दें।':
+    'Search engines do not read our PDFs. So write in the story itself: the key facts of the document, the office that issued it, and its date. Link to the official original when there is one.',
+  'एक-दो वाक्यों में: कौन, क्या, कहाँ, कब। पूरा नाम और पूरी तारीख लिखें, "आज" या "उन्होंने" नहीं। छापने के लिए ज़रूरी।':
+    'In one or two sentences: who, what, where, when. Full names and the exact date, not "today" or "he". Needed before publishing.',
+  'मुख्य एक्सप्लेनर': 'Main explainer',
+  'इस विषय को सबसे अच्छे से समझाने वाली खबर। विषय के पेज पर सबसे ऊपर दिखेगी।':
+    'The story that explains this topic best. It stands at the top of the topic page.',
+  'एक्सप्लेनर का अच्छा क्रम': 'A good order for an explainer',
+  'सीधा जवाब: पहले पैराग्राफ़ में ही': 'Direct answer: in the first paragraph',
+  'मुख्य बातें: "तथ्य बॉक्स" से': 'Key points: with a "Fact box"',
+  'पृष्ठभूमि: यह बात कहाँ से शुरू हुई': 'Background: where it all began',
+  'घटनाक्रम: "घटनाक्रम" से, तारीखों के साथ': 'Timeline: with the "Timeline" block, with dates',
+  'क्या पक्का है, क्या नहीं: इसी नाम के हिस्से से':
+    'What is confirmed, what is not: with the block of that name',
+  'स्रोत: "स्रोत और जाँच" टैब में': 'Sources: in the tab "Sources and checks"',
   'सुझाव (ज़रूरी नहीं)': 'Advice (not required)',
   'मुख्य फ़ोटो 1200px से छोटी है। बड़ी फ़ोटो Google में बेहतर दिखती है।':
     'The main photo is under 1200px. A larger one looks better in Google.',

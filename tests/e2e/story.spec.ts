@@ -17,6 +17,8 @@ const PAGES = [
   '/namuna-live/',
   '/namuna-sponsored-1/',
   '/namuna-opinion-1/',
+  '/namuna-explainer/',
+  '/tag/namuna-topic-one/',
 ]
 
 test('story pages have no accessibility faults and nothing sticks out', async ({ page }) => {
@@ -47,6 +49,26 @@ test('the whole story is in the page that search engines receive', async ({ requ
   }
   expect(html).toMatch(/<link rel="canonical" href="[^"]+\/namuna-ground-report\/"/)
   expect(html).toContain('wa.me/?text=')
+})
+
+test('answers and open questions are plain text in the page, and the topic starts with them', async ({
+  request,
+  page,
+}) => {
+  const html = await (await request.get('/namuna-explainer/')).text()
+  expect(html).toContain('सवाल-जवाब</h2>')
+  expect(html).toContain('नमूना सवाल: यह बदलाव कब से लागू है?</h3>')
+  expect(html).toContain('नमूना जवाब: 1 जनवरी 2020 से।')
+  expect(html).toContain('क्या पक्का है, क्या नहीं</h2>')
+  expect(html).not.toContain('FAQPage')
+  const topic = await (await request.get('/tag/namuna-topic-one/')).text()
+  expect(topic).toContain('पहले यह समझें')
+  expect(topic).toContain('नमूना बात 1: सबसे ज़रूरी तथ्य')
+  // The story stands at the top, so the list below does not repeat it.
+  await page.goto('/tag/namuna-topic-one/')
+  const link = 'a[href="/namuna-explainer/"]'
+  await expect(page.locator(`main article.border-l-highlight ${link}`)).toHaveCount(1)
+  await expect(page.locator(`main .lg\\:col-span-8 ${link}`)).toHaveCount(0)
 })
 
 test('paid stories say so at the top and carry no other ads', async ({ page }) => {

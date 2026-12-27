@@ -2,16 +2,17 @@ import { Fragment } from 'react'
 
 import { pagePath } from '@/lib/paths'
 import type { Picture } from '@/site/cards'
-import type { List } from '@/site/lists'
+import type { Explainer, List } from '@/site/lists'
 import type { NavLink } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 import { Ad } from './Ad'
 import { Aside, type Side } from './Aside'
-import { Face, HorizontalCard, LeadCard, StandardCard } from './cards'
+import { Face, HeadlineLink, HorizontalCard, LeadCard, Meta, StandardCard } from './cards'
 import { Crumbs, type Crumb } from './Crumbs'
 import { Chips } from './Header'
 import { Hint, quietButton } from './Notice'
 import { Pages } from './Pages'
+import { Photo } from './Photo'
 
 export type Head = {
   kind: 'category' | 'tag' | 'author'
@@ -37,23 +38,29 @@ export function ListPage({
   head,
   list,
   side,
+  explainer,
   language,
 }: {
   head: Head
   list: List
   side: Side
+  /** Only on page 1 of a topic, when an editor chose one. */
+  explainer: Explainer | null
   language: Language
 }) {
   const t = TEXT[language]
   // On its own page a section does not need to repeat its name on every story.
   const hideSection = head.kind === 'category'
-  const hasTop = list.page === 1 && list.cards.length > 2 && Boolean(list.cards[0].picture)
-  const rows = hasTop ? list.cards.slice(3) : list.cards
+  // The main explainer stands at the top already.
+  const cards = list.cards.filter(({ id }) => id !== explainer?.card.id)
+  const hasTop = list.page === 1 && cards.length > 2 && Boolean(cards[0].picture)
+  const rows = hasTop ? cards.slice(3) : cards
 
   return (
     <>
       <PageHead head={head} total={list.total} language={language} />
       <div className="wrap pt-7 lg:pt-9">
+        {explainer && <MainExplainer {...explainer} language={language} />}
         {list.cards.length === 0 ? (
           <Hint title={t.emptyTitle} text={t.emptyText} />
         ) : (
@@ -63,7 +70,7 @@ export function ListPage({
           <div className="border-line mb-8 grid gap-6 border-b pb-8 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <LeadCard
-                card={list.cards[0]}
+                card={cards[0]}
                 language={language}
                 hideSection={hideSection}
                 size="text-h1"
@@ -72,7 +79,7 @@ export function ListPage({
               />
             </div>
             <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:col-span-4 lg:grid-cols-1">
-              {list.cards.slice(1, 3).map((card) => (
+              {cards.slice(1, 3).map((card) => (
                 <li key={card.id}>
                   <StandardCard
                     card={card}
@@ -120,6 +127,41 @@ export function ListPage({
         </div>
       </div>
     </>
+  )
+}
+
+/** Makes a topic page a page with an answer: the best explanation, with its key points. */
+function MainExplainer({ card, facts, language }: Explainer & { language: Language }) {
+  return (
+    <article className="group/card border-line bg-card rounded-card border-l-highlight relative mb-8 grid gap-6 border border-l-4 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:p-7">
+      <div>
+        <p className="text-accent text-small strong">{TEXT[language].readFirst}</p>
+        <h2 className="text-h1 mt-1">
+          <HeadlineLink card={card} />
+        </h2>
+        {card.summary && (
+          <p lang={card.language} className="mt-2">
+            {card.summary}
+          </p>
+        )}
+        {facts.length > 0 && (
+          <ul lang={card.language} className="text-ui mt-3 list-disc space-y-1 pl-5">
+            {facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+        )}
+        <Meta card={card} language={language} className="mt-3" />
+      </div>
+      {card.picture && (
+        <Photo
+          picture={{ ...card.picture, alt: '' }}
+          shape="classic"
+          sizes="(width >= 48rem) 320px, 86vw"
+          className="rounded-card max-md:order-first"
+        />
+      )}
+    </article>
   )
 }
 
