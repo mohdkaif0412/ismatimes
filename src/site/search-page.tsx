@@ -16,9 +16,10 @@ import { Chips } from '@/components/site/Header'
 import { Hint } from '@/components/site/Notice'
 import { Pages } from '@/components/site/Pages'
 import { homePath } from '@/lib/paths'
+import { keep } from '@/lib/server/keep'
 import { isAllowed } from '@/lib/server/limit'
 import { readNewest, readPopular } from '@/site/lists'
-import { PERIODS, searchStories, type Period } from '@/site/search'
+import { PERIODS, SEARCH_PAGE, searchStories, type Period } from '@/site/search'
 import { readShell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 
@@ -54,10 +55,12 @@ export async function SearchPage({ searchParams, language }: SearchProps & { lan
       : null
 
   const shown = result?.cards.map(({ id }) => id) ?? []
-  const [popular, newest] = await Promise.all([
-    readPopular(payload, language),
-    readNewest(payload, language, shown, 16),
+  // The same for every reader, so they are kept ready. What was found is never kept.
+  const [popular, all] = await Promise.all([
+    keep(`popular ${language}`, 60, () => readPopular(payload, language)),
+    keep(`newest ${language}`, 60, () => readNewest(payload, language, [], 16 + SEARCH_PAGE)),
   ])
+  const newest = all.filter(({ id }) => !shown.includes(id)).slice(0, 16)
   const top = newest.slice(0, 7)
   const middle = newest.slice(7, 12)
   const photos = newest.filter((card) => card.picture && !middle.includes(card)).slice(-3)

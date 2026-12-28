@@ -137,7 +137,9 @@ test('a changed address leads on, a correction shows at once, a removed story is
   const { request } = context
   const headers = { Origin: origin }
   await enter(request, 'editor@example.com')
-  const found = await request.get('/api/articles?where[slug][equals]=namuna-explainer&depth=0')
+  const found = await request.get('/api/articles?where[slug][equals]=namuna-explainer&depth=0', {
+    headers,
+  })
   const { id } = (await found.json()).docs[0]
   expect((await request.get('/namuna-explainer/')).status()).toBe(200)
 
@@ -154,6 +156,22 @@ test('a changed address leads on, a correction shows at once, a removed story is
     expect(await (await request.get(encodeURI(`/${slug}/`))).text()).toContain('सुधारा हुआ सारांश')
   }).toPass({ timeout: 10_000 })
 
+  // Lists that are kept ready show the new address, and lose the story with the pages.
+  const lists = async () => {
+    const pages = await Promise.all(['/search/', '/api/menu'].map((path) => request.get(path)))
+    const text = (await Promise.all(pages.map((page) => page.text()))).join('')
+    // Hindi letters stand in addresses as they are, or written with percent signs.
+    return text.replace(/(%[0-9A-F]{2})+/gi, (part) => {
+      try {
+        return decodeURIComponent(part)
+      } catch {
+        return part
+      }
+    })
+  }
+  await expect(async () => {
+    expect(await lists()).toContain(slug)
+  }).toPass({ timeout: 10_000 })
   const removed = await request.post(`/api/articles/${id}/workflow`, {
     headers,
     data: { action: 'remove', note: 'जाँच' },
@@ -161,5 +179,6 @@ test('a changed address leads on, a correction shows at once, a removed story is
   expect(removed.status()).toBe(200)
   await expect(async () => {
     expect((await request.get(encodeURI(`/${slug}/`))).status()).toBe(404)
+    expect(await lists()).not.toContain('नया-पता')
   }).toPass({ timeout: 10_000 })
 })

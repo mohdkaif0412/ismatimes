@@ -3,6 +3,7 @@ import { cache } from 'react'
 
 import { env } from '../env'
 import { linkIn } from '../lib/other-language'
+import { keep } from '../lib/server/keep'
 import { districtPath, sectionPath, topicPath } from '../lib/paths'
 import { cardFields, toCard } from './cards'
 import { openPages } from './pages'
@@ -118,8 +119,12 @@ async function readHeadlines(payload: Payload, language: Language) {
   return docs.map((story) => toCard(story, language))
 }
 
-/** What the header and footer need on every page. */
-export const readShell = cache(async (payload: Payload, language: Language) => {
+/** What the header and footer need on every page. The same for every reader. */
+export const readShell = cache((payload: Payload, language: Language) =>
+  keep(`shell ${language}`, 60, () => makeShell(payload, language)),
+)
+
+async function makeShell(payload: Payload, language: Language) {
   const [menu, footer, settings, open, filled, places, topics, latest] = await Promise.all([
     payload.findGlobal({ slug: 'menu', depth: 1, overrideAccess: false }),
     payload.findGlobal({ slug: 'footer', depth: 0, overrideAccess: false }),
@@ -183,5 +188,5 @@ export const readShell = cache(async (payload: Payload, language: Language) => {
     topics,
     latest,
   }
-})
+}
 export type Shell = Awaited<ReturnType<typeof readShell>>

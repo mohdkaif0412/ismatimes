@@ -2,7 +2,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildConfig } from 'payload'
+import { buildConfig, defaultLoggerOptions } from 'payload'
 import { en } from 'payload/i18n/en'
 import sharp from 'sharp'
 
@@ -23,6 +23,8 @@ import { env } from './env'
 import { storyEditor } from './fields/editor'
 import { BreakingNews, Footer, Homepage, Menu, ReaderSupport, SiteSettings } from './globals'
 import { mailAdapter } from './lib/server/mail'
+import { withoutValues } from './lib/server/no-values'
+import { databaseLimits } from './lib/server/time-limits'
 import { secondStepEndpoints } from './workflow/two-step-login'
 import { NEWSROOM_QUEUE, publishScheduledTask } from './workflow/publish-scheduled'
 
@@ -31,6 +33,20 @@ const adminOnly = ({ req }: { req: { user?: unknown } }) => atLeast(req.user as 
 
 export default buildConfig({
   serverURL: env.SITE_URL,
+  logger: {
+    options: {
+      hooks: {
+        // No search words, names or emails in the log, also when a question to the database fails.
+        logMethod(things, write) {
+          for (const thing of things as unknown[]) {
+            withoutValues(thing instanceof Error ? thing : (thing as { err?: unknown } | null)?.err)
+          }
+          write.apply(this, things)
+        },
+      },
+    },
+    destination: defaultLoggerOptions,
+  },
   secret: env.PAYLOAD_SECRET,
   admin: {
     user: Users.slug,
@@ -105,7 +121,10 @@ export default buildConfig({
   editor: storyEditor,
   ...(mailAdapter && { email: mailAdapter }),
   db: postgresAdapter({
-    pool: { connectionString: env.DATABASE_URL },
+    pool: {
+      connectionString: env.DATABASE_URL,
+      ...databaseLimits(process.env.NEXT_RUNTIME, process.env.NEXT_PHASE),
+    },
     migrationDir: path.resolve(dirname, 'migrations'),
     // Database changes happen only through migration files, on every computer.
     push: false,
@@ -138,6 +157,8 @@ export default buildConfig({
   },
   // The site does not use GraphQL, so it stays closed.
   graphQL: { disable: true },
+  // Stories hold photos, writers and sections. Nothing of ours reads deeper than this.
+  maxDepth: 2,
   telemetry: false,
   // Refused logins and incomplete forms are everyday events, not server errors.
   loggingLevels: { APIError: 'info', ValidationError: 'info' },

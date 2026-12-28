@@ -24,11 +24,12 @@ async function firstId(request: APIRequestContext, path: string) {
 
 test('the starting structure exists exactly once', async ({ browser }) => {
   const { request } = await logIn(browser, 'first-admin@example.com')
-  const count = async (path: string) => (await (await request.get(path)).json()).totalDocs
+  const count = async (path: string) =>
+    (await (await request.get(path, { headers })).json()).totalDocs
   expect(await count('/api/sections')).toBe(12)
   expect(await count('/api/districts')).toBe(4)
   expect(await count('/api/authors')).toBe(1)
-  const home = await (await request.get('/api/globals/homepage')).json()
+  const home = await (await request.get('/api/globals/homepage', { headers })).json()
   expect(home.blocks).toHaveLength(13)
 
   for (const [name, role] of [
@@ -104,9 +105,7 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
   })
   await desk.reload()
   await desk.locator('#action-save').click()
-  await expect
-    .poll(async () => (await browserVisitor(browser, id)).status(), { timeout: 10_000 })
-    .toBe(200)
+  await expect.poll(() => isPublic(browser, id), { timeout: 10_000 }).toBe(true)
 
   await desk.reload()
   await desk.locator('.workflow-remove').click()
@@ -114,15 +113,16 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
   await desk.locator('[name="workflow-note"]').fill('जाँच पूरी')
   await desk.locator('.workflow-confirm').click()
   await expect(desk.getByText('Status: Removed')).toBeVisible()
-  expect((await browserVisitor(browser, id)).status()).toBe(404)
+  expect(await isPublic(browser, id)).toBe(false)
   expect(errors).toEqual([])
 })
 
-async function browserVisitor(browser: Browser, id: number) {
+/** What a reader's phone gets, without the kept copies of pages. */
+async function isPublic(browser: Browser, id: number) {
   const context = await browser.newContext({ baseURL: site })
-  const response = await context.request.get(`/api/articles/${id}`)
+  const { cards } = await (await context.request.get(`/api/cards?ids=${id}`)).json()
   await context.close()
-  return response
+  return cards.length === 1
 }
 
 test('a visitor cannot open a preview', async ({ page }) => {
@@ -150,11 +150,11 @@ test('the running website publishes a scheduled story by itself', async ({ brows
     data: { action: 'schedule', publishAt: new Date(Date.now() + 5_000).toISOString() },
   })
   expect(scheduled.status()).toBe(200)
-  expect((await browserVisitor(browser, id)).status()).toBe(404)
+  expect(await isPublic(browser, id)).toBe(false)
   await expect
-    .poll(async () => (await browserVisitor(browser, id)).status(), {
+    .poll(() => isPublic(browser, id), {
       timeout: 130_000,
       intervals: [2_000],
     })
-    .toBe(200)
+    .toBe(true)
 })

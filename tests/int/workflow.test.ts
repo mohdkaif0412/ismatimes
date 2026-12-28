@@ -198,7 +198,7 @@ describe('publishing', () => {
     await room.step('reporter', story.id, 'submit')
     const { status } = await room.publish('editor', story.id)
     expect(status).toBe(200)
-    const { json } = await room.api(null, 'GET', `/articles/${story.id}?depth=0`)
+    const json = (await room.asVisitor(story.id))!
     expect(json.slug).toMatch(/^gaya-men-naya-pul-khula/)
     expect(json.firstPublishedAt).toBeTruthy()
     for (const field of [
@@ -211,22 +211,26 @@ describe('publishing', () => {
     const story = await room.draft('editor')
     await room.publish('editor', story.id)
     await room.save('editor', story.id, { headline: 'गुप्त हेडलाइन' })
-    for (const query of ['', '?draft=true']) {
-      const { text } = await room.api(null, 'GET', `/articles/${story.id}${query}`)
-      expect(text, query).not.toContain('गुप्त')
+    for (const draft of [false, true]) {
+      expect(JSON.stringify((await room.asVisitor(story.id, draft)) ?? null)).not.toContain('गुप्त')
     }
-    const list = await room.api(null, 'GET', '/articles?draft=true&limit=0')
-    expect(list.text).not.toContain('गुप्त')
+    const list = await room.payload.find({
+      collection: 'articles',
+      draft: true,
+      pagination: false,
+      overrideAccess: false,
+    })
+    expect(list.docs.length).toBeGreaterThan(0)
+    expect(JSON.stringify(list.docs)).not.toContain('गुप्त')
     expect((await room.api(null, 'GET', '/articles/versions')).status).toBe(403)
   })
 
   it('visitors cannot search inside hidden fields', async () => {
-    const { json, status } = await room.api(
-      null,
-      'GET',
-      `/articles?where[createdBy][equals]=${room.people.editor.user.id}`,
-    )
-    expect(status === 200 ? json.totalDocs : 0).toBe(0)
+    // Inside the server the question itself is refused.
+    const where = { createdBy: { equals: room.people.editor.user.id } }
+    await expect(
+      room.payload.find({ collection: 'articles', where, overrideAccess: false }),
+    ).rejects.toThrow()
   })
 })
 
@@ -328,9 +332,9 @@ describe('corrections and removal', () => {
     expect(corrected.workflow).toBe('corrected')
     expect(corrected.meaningfullyUpdatedAt).toBeTruthy()
     expect(corrected.correctionNotes?.[0]).toMatchObject({ text, published: true })
-    const visitor = await room.api(null, 'GET', `/articles/${story.id}`)
-    expect(visitor.text).toContain(text)
-    expect(visitor.json.correctionNotes[0]).not.toHaveProperty('by')
+    const visitor = (await room.asVisitor(story.id))!
+    expect(visitor.correctionNotes![0].text).toBe(text)
+    expect(visitor.correctionNotes![0]).not.toHaveProperty('by')
 
     expect((await room.publish('editor', story.id, { correctionNotes: [] })).status).toBe(400)
     const { id } = corrected.correctionNotes![0]

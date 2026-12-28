@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import type { MenuPanel } from '@/app/api/menu/route'
+import type { MenuPanel } from '@/site/menu'
 
 let kept: Promise<Record<string, MenuPanel>> | null = null
 

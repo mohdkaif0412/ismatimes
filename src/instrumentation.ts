@@ -2,7 +2,10 @@ import type { Instrumentation } from 'next'
 
 /** Runs once when the server starts. */
 export async function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') await import('./startup-check')
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return
+  const { cleanConsole } = await import('./lib/server/no-values')
+  cleanConsole()
+  await import('./startup-check')
 }
 
 /** Every error on the server is written down once, and the admin gets an email about it. */
