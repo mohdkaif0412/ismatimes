@@ -56,5 +56,8 @@ docker compose stop web backup
 sql postgres "alter database ismatimes rename to $old" >/dev/null
 sql postgres "revoke connect on database $old from ismatimes_web, ismatimes_backup" >/dev/null
 sql postgres 'alter database ismatimes_restore rename to ismatimes' >/dev/null
-docker compose up -d --wait --no-build web backup || { echo "The backup is in place, but the website does not start. Look at: docker compose logs --tail 100 web"; exit 1; }
+# A fresh backup first: then the website finds a new note about it, and sends no false alarm.
+docker compose up -d --wait --no-build backup
+files backup now || echo "Note: the first backup did not work. Look at the lines above."
+docker compose up -d --wait --no-build web || { echo "The backup is in place, but the website does not start. Look at: docker compose logs --tail 100 web"; exit 1; }
 echo "Done. The website shows the backup. The earlier database is kept as $old."
