@@ -8,6 +8,7 @@ import type {
 
 import { env } from '../env'
 import { articlePath, homePath } from '../lib/paths'
+import { forgetKept } from '../lib/server/keep'
 import { refreshKey } from '../lib/server/signed'
 
 /** "all" is for changes that show on every page, and for stories that must vanish everywhere. */
@@ -40,6 +41,8 @@ export const storyChange = (story: { slug: string; language: 'hi' | 'en' }): Cha
 
 /** Runs inside the web server only. */
 export async function applyChange(change: Change) {
+  // First, or the pages below would be made again from old answers.
+  forgetKept()
   if (change === 'all') revalidatePath('/', 'layout')
   else for (const page of PAGES) revalidatePath(page, 'page')
   for (const feed of FEEDS) revalidatePath(feed, 'layout')
