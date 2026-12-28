@@ -66,11 +66,6 @@ pg_restore --list "$file.part" | grep -q 'TABLE DATA public articles ' || { echo
 mv "$file.part" "$file"
 rclone copyto "$file" "$safe/$folder/$name"
 
-# The storage refuses to delete younger files (bucket lock), so nobody with this key can destroy
-# them. That is not a reason for this script to fail.
-find "/backups/db/$folder" -name '*.dump' -mmin "+$minutes" -delete
-rclone delete "$safe/$folder" --min-age "$storage_age" --retries 1 || echo "Note: some old backups could not be deleted yet."
-
 # "copy" never deletes, so a photo deleted by mistake can still be found here.
 # On a new server the photos count from its first backup.
 [ -f /backups/.photos ] || touch /backups/.photos
@@ -83,4 +78,9 @@ fi
 printf '{"time":"%s","bytes":%s,"before":%s,"photos":"%s"}\n' \
   "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(stat -c %s "$file")" "${before:-null}" \
   "$(date -u -r /backups/.photos +%Y-%m-%dT%H:%M:%SZ)" | rclone rcat "$photos/db-backups/newest.json"
+
+# Cleaning up comes last. The storage refuses to delete younger files (bucket lock), so nobody with this key can destroy
+# them. That is not a reason for this script to fail.
+find "/backups/db/$folder" -name '*.dump' -mmin "+$minutes" -delete
+rclone delete "$safe/$folder" --min-age "$storage_age" --retries 1 --low-level-retries 1 || echo "Note: some old backups could not be deleted yet."
 echo "BACKUP OK $kind $name: $(du -h "$file" | cut -f1) database, $(find /backups/media -type f | wc -l) photo files"
