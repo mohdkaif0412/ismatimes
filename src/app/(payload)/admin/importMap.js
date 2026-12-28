@@ -33,6 +33,7 @@ import { Logo as Logo_81fda60f3e3709e861f40982a767707d } from '../../../componen
 import { HeaderActions as HeaderActions_c9fcc4e841a7b22678cf4272fdcd73be } from '../../../components/admin/HeaderActions'
 import { LanguageSwitch as LanguageSwitch_c9fcc4e841a7b22678cf4272fdcd73be } from '../../../components/admin/HeaderActions'
 import { GuideProvider as GuideProvider_1c0a96d5cda4a6061a577337ce8d25a2 } from '../../../components/admin/GuideTour'
+import { PasswordEyes as PasswordEyes_a834dd1a0a42bda0823366184ff2ea51 } from '../../../components/admin/PasswordEye'
 import { Dashboard as Dashboard_16b88e9b8c48e393fa86591406efd08f } from '../../../components/admin/Dashboard'
 import { GuidePage as GuidePage_6d16e0bf81a2e0945963b87ba03c20c3 } from '../../../components/admin/GuidePage'
 import { LoginPage as LoginPage_4e7073229f1181edee11206e036ee83d } from '../../../components/admin/TwoStepLogin'
@@ -77,6 +78,7 @@ export const importMap = {
   "/components/admin/HeaderActions#HeaderActions": HeaderActions_c9fcc4e841a7b22678cf4272fdcd73be,
   "/components/admin/HeaderActions#LanguageSwitch": LanguageSwitch_c9fcc4e841a7b22678cf4272fdcd73be,
   "/components/admin/GuideTour#GuideProvider": GuideProvider_1c0a96d5cda4a6061a577337ce8d25a2,
+  "/components/admin/PasswordEye#PasswordEyes": PasswordEyes_a834dd1a0a42bda0823366184ff2ea51,
   "/components/admin/Dashboard#Dashboard": Dashboard_16b88e9b8c48e393fa86591406efd08f,
   "/components/admin/GuidePage#GuidePage": GuidePage_6d16e0bf81a2e0945963b87ba03c20c3,
   "/components/admin/TwoStepLogin#LoginPage": LoginPage_4e7073229f1181edee11206e036ee83d,

@@ -388,6 +388,8 @@ const ENGLISH: Record<string, string> = {
   'नया पासवर्ड': 'New password',
   'नया पासवर्ड दोबारा': 'New password again',
   पासवर्ड: 'Password',
+  'पासवर्ड दिखाएँ': 'Show password',
+  'पासवर्ड छिपाएँ': 'Hide password',
   'दो कदम वाला लॉगिन चालू करें': 'Switch on two-step login',
   'ऐप में दिख रहे 6 अंक': 'The 6 digits in the app',
   'ऐप के 6 अंक, या एक बैकअप कोड': 'The 6 digits from the app, or a backup code',

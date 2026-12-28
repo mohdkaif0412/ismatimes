@@ -215,7 +215,7 @@ body {
 }
 .step-nav__home {
   height: 24px;
-  width: 20px;
+  width: 24px;
 }
 /* Our own panel shows the real status of a story. Payload's "Draft" beside it would confuse. */
 .collection-edit--articles .doc-controls__status {
@@ -1882,6 +1882,60 @@ a.it-tile:hover {
   font: inherit;
   font-size: 1rem;
 }
+.it-password {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The eye in a password field. A line through it: the password is hidden. */
+:has(> .it-eye) {
+  position: relative;
+}
+input:has(+ .it-eye) {
+  padding-right: 52px;
+}
+input::-ms-reveal {
+  display: none;
+}
+.it-eye {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M4 4l16 16'/%3E%3C/svg%3E");
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--theme-elevation-800);
+  cursor: pointer;
+}
+.it-eye--open {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+.it-eye::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.it-eye:hover {
+  color: var(--theme-elevation-1000);
+}
+.it-eye:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.it-login-form .it-eye {
+  height: 48px;
+}
+
 .it-main-button,
 .it-quiet-button {
   min-height: 48px;

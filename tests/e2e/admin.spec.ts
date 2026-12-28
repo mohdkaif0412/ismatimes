@@ -21,6 +21,26 @@ async function submitNewPassword(page: Page, value: string) {
   await page.locator('button[type="submit"]').click()
 }
 
+/** Hidden first, readable after a click on the eye, hidden after the next. Nothing typed is lost. */
+async function tryEye(page: Page, field: string) {
+  const input = page.locator(field)
+  const eye = page.locator(`${field} + button`)
+  await expect(input).toHaveAttribute('type', 'password')
+  await expect(eye).toHaveAccessibleName('Show password')
+  await input.fill('Typed-Before')
+  await eye.click()
+  await expect(input).toHaveAttribute('type', 'text')
+  await expect(input).toBeFocused()
+  await expect(eye).toHaveAccessibleName('Hide password')
+  await page.keyboard.type('-And-After')
+  await expect(input).toHaveValue('Typed-Before-And-After')
+  // Still readable while typing.
+  await expect(input).toHaveAttribute('type', 'text')
+  await eye.press('Enter')
+  await expect(input).toHaveAttribute('type', 'password')
+  await expect(input).toHaveValue('Typed-Before-And-After')
+}
+
 test('first admin: create the account, log out, log in, open and save a page', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/admin')
@@ -28,6 +48,8 @@ test('first admin: create the account, log out, log in, open and save a page', a
 
   await page.locator('#field-email').fill(email)
   await page.locator('#field-name').fill('Test Admin')
+  await tryEye(page, '#field-password')
+  await tryEye(page, '#field-confirm-password')
   await submitNewPassword(page, 'short')
   await expect(page.getByText('at least 12').first()).toBeVisible()
 
@@ -40,9 +62,14 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.goto('/admin/logout')
   await expect(page).toHaveURL(/\/admin\/(logout|login)/)
   await page.goto('/admin/login')
+  await tryEye(page, '#field-password')
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
   await page.locator('#field-email').fill(email)
   await page.locator('#field-password').fill(password)
+  // A password that is readable is hidden again when the form is sent.
+  await page.getByRole('button', { name: 'Show password' }).click()
   await page.locator('button[type="submit"]').click()
+  await expect(page.locator('#field-password')).toHaveAttribute('type', 'password')
 
   // The password is right, but an admin does not get in without the second step.
   await expect(page.getByRole('img', { name: 'QR code for the app' })).toBeVisible()
@@ -64,6 +91,19 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.getByLabel('I have saved the codes').check()
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page).toHaveURL(/\/admin\/collections\/users/)
+
+  // A new account, and a new password for an account that exists.
+  await page.goto('/admin/collections/users/create')
+  // The round logo at the top is not cut off.
+  const home = page.locator('.step-nav__home')
+  expect(await home.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  expect((await home.boundingBox())!.width).toBeGreaterThanOrEqual(24)
+  await tryEye(page, '#field-password')
+  await tryEye(page, '#field-confirm-password')
+  await page.goto('/admin/account')
+  await page.locator('#change-password').click()
+  await tryEye(page, '#field-password')
+  await tryEye(page, '#field-confirm-password')
 
   // Next time: the password, then a code. A backup code works too, but only once.
   for (const works of [true, false]) {
@@ -91,6 +131,8 @@ test('first admin: create the account, log out, log in, open and save a page', a
   const { rows } = await client.query('select reset_password_token as token from users')
   await client.end()
   await page.goto(`/admin/new-password/${rows[0].token}`)
+  await tryEye(page, '#field-password')
+  await tryEye(page, '#field-confirm-password')
   await page.locator('#field-password').fill(password)
   await page.locator('#field-confirm-password').fill(password)
   await page.getByRole('button', { name: 'Change password' }).click()

@@ -89,6 +89,7 @@ export function TwoStepForm({
   return (
     <form method="post" onSubmit={send} className="it-login-form">
       {isReset && <h1>{t('नया पासवर्ड')}</h1>}
+      {first && !isReset && <h1 className="it-hidden">{t('लॉगिन करें')}</h1>}
       {/* Kept in the page while the code is asked, so both are sent together. */}
       <div hidden={!first}>
         {!isReset && (
@@ -97,8 +98,9 @@ export function TwoStepForm({
             <input id="field-email" name="email" type="email" autoComplete="username" required />
           </label>
         )}
-        <label>
-          {isReset ? t('नया पासवर्ड') : t('पासवर्ड')}
+        {/* The label stands beside the field: the eye button in the field is not part of its name. */}
+        <div className="it-password">
+          <label htmlFor="field-password">{isReset ? t('नया पासवर्ड') : t('पासवर्ड')}</label>
           <input
             id="field-password"
             name="password"
@@ -106,10 +108,10 @@ export function TwoStepForm({
             autoComplete={isReset ? 'new-password' : 'current-password'}
             required
           />
-        </label>
+        </div>
         {isReset && (
-          <label>
-            {t('नया पासवर्ड दोबारा')}
+          <div className="it-password">
+            <label htmlFor="field-confirm-password">{t('नया पासवर्ड दोबारा')}</label>
             <input
               id="field-confirm-password"
               name="again"
@@ -117,7 +119,7 @@ export function TwoStepForm({
               autoComplete="new-password"
               required
             />
-          </label>
+          </div>
         )}
       </div>
       {!first && <h1>{t(step === 'setup' ? 'दो कदम वाला लॉगिन चालू करें' : 'दूसरा कदम')}</h1>}
