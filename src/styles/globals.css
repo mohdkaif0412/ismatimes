@@ -256,3 +256,24 @@ body:has(main [data-band]) footer {
 .photo-viewer figcaption span {
   color: var(--highlight);
 }
+
+/* The bookmark on every card is drawn here once, not forty times in the page. */
+.save-button::before {
+  content: '';
+  width: 1.375rem;
+  height: 1.375rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linejoin='round'%3E%3Cpath d='M7 4.500h10V20l-5-4-5 4z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.save-button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.save-button[aria-pressed='true']::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.200 3.600h11.600v18L12 17l-5.800 4.600z'/%3E%3C/svg%3E");
+}
+html:not([data-js]) .save-button,
+/* The district is already chosen, so the question would only flash up for a moment. */
+html[data-district] .district-ask {
+  display: none;
+}

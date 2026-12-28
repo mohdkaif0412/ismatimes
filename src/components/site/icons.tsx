@@ -28,6 +28,11 @@ export const SearchIcon = icon(
   </>,
 )
 export const FullScreenIcon = icon(<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />)
+export const PauseIcon = icon(<path d="M8.500 6v12M15.500 6v12" strokeWidth="3" />)
+export const SpeakerIcon = icon(
+  <path d="M4 10v4h3l5 4V6L7 10zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" />,
+)
+export const BookmarkIcon = icon(<path d="M7 4.500h10V20l-5-4-5 4z" />)
 export const NextIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
 export const DownIcon = icon(<path d="M6 9l6 6 6-6" />)
 export const UpIcon = icon(<path d="M12 19V5M6 11l6-6 6 6" />)

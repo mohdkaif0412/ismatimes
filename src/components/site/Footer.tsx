@@ -79,6 +79,15 @@ export function Footer({ shell, language }: Props) {
           {shell.footerText && <p>{shell.footerText}</p>}
           <ul className="flex flex-wrap items-center gap-x-5 md:ml-auto">
             <li>
+              <Link
+                href={`${language === 'en' ? '/en' : ''}/saved/`}
+                prefetch={false}
+                className={contact}
+              >
+                {t.save}
+              </Link>
+            </li>
+            <li>
               <a href={language === 'en' ? '/en/feed/' : '/feed/'} className={contact}>
                 RSS
               </a>

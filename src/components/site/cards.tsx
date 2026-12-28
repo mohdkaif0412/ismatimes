@@ -8,6 +8,7 @@ import { TEXT, type Language } from '@/site/text'
 import { PlayIcon } from './icons'
 import { Symbol } from './Logo'
 import { NoPhoto, Photo } from './Photo'
+import { SaveButton } from './SaveButton'
 
 /*
  * The card system. Every card has one real link, the headline, which covers the whole card.
@@ -41,12 +42,15 @@ export const LiveChip = ({ text }: { text: string }) => (
 export function Meta({ card, language, className = '' }: Base & { className?: string }) {
   if (!card.time) return null
   return (
-    <p className={`text-soft text-small ${className}`}>
-      {card.place && `${card.place} · `}
-      <time dateTime={card.time} data-ago={language} suppressHydrationWarning>
-        {cardTime(card.time, language)}
-      </time>
-    </p>
+    <div className={`text-soft text-small flex items-center justify-between gap-2 ${className}`}>
+      <p>
+        {card.place && `${card.place} · `}
+        <time dateTime={card.time} data-ago={language} suppressHydrationWarning>
+          {cardTime(card.time, language)}
+        </time>
+      </p>
+      <SaveButton id={card.id} label={TEXT[language].save} headline={card.headline} />
+    </div>
   )
 }
 
@@ -158,7 +162,7 @@ export function LeadCard({
           {card.writers.length > 0 && (
             <span className="strong">{card.writers.map(({ name }) => name).join(', ')}</span>
           )}
-          <Meta card={card} language={language} />
+          <Meta card={card} language={language} className="grow" />
         </div>
       </div>
     </Shell>
@@ -234,7 +238,7 @@ export function GroundCard({ card, language }: Base) {
           {writer && <Face photo={writer.photo} className="size-14 ring-2 ring-white/80" />}
           <div>
             {writer && <p className="strong text-ui">{writer.name}</p>}
-            <Meta card={{ ...card, place: null }} language={language} />
+            <Meta card={{ ...card, place: null }} language={language} className="gap-6" />
           </div>
         </div>
       </div>
@@ -399,7 +403,7 @@ export function OpinionCard({ card, language }: Base) {
     <Shell className={`${BOX} flex h-full flex-col p-5`}>
       <div className="mb-4 flex items-center gap-3">
         <Face photo={writer?.photo ?? null} />
-        <div>
+        <div className="grow">
           {writer && <p className="text-accent strong text-ui">{writer.name}</p>}
           <Meta card={{ ...card, place: null }} language={language} />
         </div>

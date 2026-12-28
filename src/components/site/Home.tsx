@@ -23,6 +23,7 @@ import {
   StandardCard,
   TextCard,
 } from './cards'
+import { MyDistrict } from './MyDistrict'
 import { Hint } from './Notice'
 import { Photo } from './Photo'
 import { Slider } from './Slider'
@@ -60,9 +61,27 @@ export function HomePage({ home, shell, language }: Props & { home: Home; shell:
   return (
     <>
       <h1 className="sr-only">{t.siteTitle}</h1>
-      {home.lead ? (
-        <Top home={home} lead={home.lead} latest={latest} language={language} />
-      ) : (
+      {home.lead && <Top home={home} lead={home.lead} latest={latest} language={language} />}
+      {home.lead && shell.districts.length > 0 && (
+        <MyDistrict
+          districts={shell.districts.map(({ label, href }) => ({
+            slug: href.split('/').at(-2)!,
+            name: label,
+            href,
+          }))}
+          language={language}
+          labels={{
+            title: t.myDistrict,
+            ask: t.districtAsk,
+            note: t.districtNote,
+            change: t.districtChange,
+            more: t.more,
+            failed: t.errorText,
+            save: t.save,
+          }}
+        />
+      )}
+      {!home.lead && (
         <>
           <Ad place="home_top" language={language} />
           <div className="wrap pt-10">

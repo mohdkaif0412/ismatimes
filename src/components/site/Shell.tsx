@@ -31,12 +31,13 @@ export const siteMetadata = (language: Language): Metadata => ({
     images: [SHARE_IMAGE],
   },
   twitter: { card: 'summary_large_image' },
-  icons: { icon: '/brand/icon.png', apple: '/brand/icon.png' },
+  icons: { icon: '/brand/icon.png', apple: '/brand/app-180.png' },
+  manifest: '/manifest.webmanifest',
   robots,
 })
 
-/** Runs before the first paint: the reader's own text size and dark colours. */
-const choices = `try{var d=document.documentElement.dataset,t=localStorage.getItem('text');if(t)d.text=t;if(localStorage.getItem('theme')==='dark')d.theme='dark'}catch(e){}`
+/** Runs before the first paint: the reader's own text size, dark colours and district. */
+const choices = `try{var d=document.documentElement.dataset;d.js='';var s=localStorage,t=s.getItem('text'),p=s.getItem('district');if(t)d.text=t;if(p)d.district=p;if(localStorage.getItem('theme')==='dark')d.theme='dark'}catch(e){}`
 
 /** The frame around every public page. Hindi and English pages each have their own <html>. */
 export async function SiteShell({

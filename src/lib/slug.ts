@@ -5,7 +5,7 @@ export const RESERVED_SLUGS = new Set([
   'about-us', 'admin', 'ads.txt', 'advertise', 'api', 'author', 'brand', 'category', 'contact-us',
   'corrections', 'editorial-policy', 'en', 'fact-check-policy', 'feed', 'form', 'healthz', 'hi', 'home',
   'live', 'media', 'news-sitemap.xml', 'newsletter', 'ownership', 'page', 'preview',
-  'privacy-policy', 'robots.txt', 'search', 'sitemap.xml', 'sitemap', 'tag', 'team', 'terms',
+  'privacy-policy', 'robots.txt', 'saved', 'search', 'sitemap.xml', 'sitemap', 'tag', 'team', 'terms',
   'wp-admin', 'wp-content', 'wp-includes', 'wp-json', 'wp-login',
 ]) // prettier-ignore
 
