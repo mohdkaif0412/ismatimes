@@ -191,7 +191,6 @@ body:has(main [data-band]) footer [data-band] {
   display: none;
 }
 body:has(main [data-band]) footer {
-  border-top: 1px solid var(--line);
   margin-top: 0;
 }
 
