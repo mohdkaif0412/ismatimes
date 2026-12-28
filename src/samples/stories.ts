@@ -279,7 +279,7 @@ const FIRST_SAMPLES: Sample[] = [
 type Plan = [
   key: string,
   section: string,
-  options?: Partial<Sample> & { after?: number; add?: Block[] },
+  options?: Partial<Sample> & { after?: number; add?: Block[]; upright?: boolean },
 ]
 type Block = Record<string, unknown>
 
@@ -340,7 +340,11 @@ const PLANS: Plan[] = [
   ['apple-harvest', 'jammu-kashmir', { label: 'ground_report' }],
   ['snow-road', 'jammu-kashmir'],
   ['wood-carving', 'jammu-kashmir'],
-  ['lake-boats', 'jammu-kashmir'],
+  [
+    'lake-boats',
+    'jammu-kashmir',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
   ['saffron-field', 'jammu-kashmir'],
   ['winter-school', 'jammu-kashmir'],
 
@@ -369,12 +373,20 @@ const PLANS: Plan[] = [
     },
   ],
   ['postal-van', 'india', { shape: 'small' }],
-  ['sea-beach', 'india'],
+  [
+    'sea-beach',
+    'india',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
 
   ['island-ferry', 'world'],
   ['desert-train', 'world'],
   ['lighthouse', 'world', { shape: 'tall' }],
-  ['kite-day', 'world'],
+  [
+    'kite-day',
+    'world',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
   [
     'mountain-bakery',
     'world',
@@ -387,7 +399,11 @@ const PLANS: Plan[] = [
   ['calligraphy-class', 'muslim-world', { topics: ['three'] }],
   ['carpet-school', 'muslim-world', { topics: ['three'] }],
   ['oasis-library', 'muslim-world'],
-  ['spice-market', 'muslim-world'],
+  [
+    'spice-market',
+    'muslim-world',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
   ['old-observatory', 'muslim-world'],
   ['football-cup', 'muslim-world', { topics: ['four'] }],
 
@@ -407,7 +423,7 @@ const PLANS: Plan[] = [
   ['computer-course', 'press-release', { label: 'press_release', authors: ['four'] }],
   ['health-walk', 'press-release', { label: 'press_release', authors: ['four'] }],
 
-  ['village-kabaddi', 'sports'],
+  ['village-kabaddi', 'sports', { upright: true }],
   [
     'marathon',
     'sports',
@@ -422,19 +438,31 @@ const PLANS: Plan[] = [
       ],
     },
   ],
-  ['chess-class', 'sports'],
+  ['chess-class', 'sports', { upright: true }],
 
-  ['weather-app', 'tech'],
-  ['school-robot', 'tech'],
+  ['weather-app', 'tech', { upright: true }],
+  ['school-robot', 'tech', { upright: true }],
   ['radio-club', 'tech'],
 
   ['en-pond-cleaning', 'bihar', { district: 'aurangabad', translationOf: 'pond-cleaning' }],
   ['en-apple-harvest', 'jammu-kashmir', { translationOf: 'apple-harvest' }],
   ['en-tea-garden', 'india', { label: 'exclusive' }],
-  ['en-night-market', 'delhi-ncr'],
+  [
+    'en-night-market',
+    'delhi-ncr',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
   ['en-mountain-radio', 'world'],
-  ['en-toy-lab', 'tech'],
-  ['en-craft-fair', 'muslim-world'],
+  [
+    'en-toy-lab',
+    'tech',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
+  [
+    'en-craft-fair',
+    'muslim-world',
+    { add: [{ blockType: 'gallery', images: ['photo', 'tall photo', 'photo'] }] },
+  ],
   ['en-lake-school', 'world', { label: 'ground_report' }],
   ['en-reading-essay', 'opinion', { label: 'opinion', authors: ['one'] }],
 ]
@@ -458,7 +486,7 @@ function partsOf(key: string, add: Block[], after = 3): Part[] {
 }
 
 function fromText(
-  [key, section, { add = [], after, ...options } = {}]: Plan,
+  [key, section, { add = [], after, upright, ...options } = {}]: Plan,
   index: number,
 ): Sample {
   if (!TEXTS[key]) throw new Error(`No sample text for "${key}"`)
@@ -467,8 +495,9 @@ function fromText(
   const blocks = [...add]
   // Every third story also has a photo in the text.
   if (index % 3 === 0) blocks.push({ blockType: 'image', image: 'photo' })
-  if (section === 'video' && SAMPLE_VIDEO) {
-    blocks.push({ blockType: 'embed', url: SAMPLE_VIDEO, caption: 'नमूना: वीडियो ऐसा दिखेगा' })
+  if ((section === 'video' || upright) && SAMPLE_VIDEO) {
+    const caption = upright ? 'नमूना: खड़ा वीडियो ऐसा दिखेगा' : 'नमूना: वीडियो ऐसा दिखेगा'
+    blocks.push({ blockType: 'embed', url: SAMPLE_VIDEO, caption, ...(upright && { upright }) })
   }
   return {
     key,

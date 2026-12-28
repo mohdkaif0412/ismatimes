@@ -11,6 +11,12 @@ const WIDTHS = {
 }
 const HEIGHTS = { banner: 'h-[100px] md:h-[120px]', box: 'h-[250px]', tall: 'h-[600px]' }
 
+/** So that a page can lay out its rows with or without the ad. */
+export async function hasAd(place: AdPlace) {
+  const ad = (await readAds())[place]
+  return Boolean(ad && ad.kind !== 'empty')
+}
+
 /** One ad place. Shows nothing at all when there is no ad for it. */
 export async function Ad({
   place,

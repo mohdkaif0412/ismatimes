@@ -28,6 +28,7 @@ export type Card = {
   picture: Picture | null
   writers: Writer[]
   videoId: string | null
+  videoUpright: boolean
 }
 
 /** Only what a card shows, so the server reads little from the database. */
@@ -44,6 +45,7 @@ export const cardFields = {
   leadImage: true,
   firstPublishedAt: true,
   videoId: true,
+  videoUpright: true,
 } as const satisfies ArticlesSelect<true>
 export type CardStory = Pick<Article, 'id' | keyof typeof cardFields>
 
@@ -110,5 +112,6 @@ export function toCard(story: CardStory, language: Language): Card {
         photo: toPicture(author.photo),
       })),
     videoId: story.videoId ?? null,
+    videoUpright: Boolean(story.videoUpright),
   }
 }

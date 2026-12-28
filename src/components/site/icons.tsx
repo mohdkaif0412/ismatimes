@@ -27,6 +27,7 @@ export const SearchIcon = icon(
     <path d="M15 15l5 5" />
   </>,
 )
+export const FullScreenIcon = icon(<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />)
 export const NextIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
 export const DownIcon = icon(<path d="M6 9l6 6 6-6" />)
 export const UpIcon = icon(<path d="M12 19V5M6 11l6-6 6 6" />)

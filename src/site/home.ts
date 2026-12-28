@@ -9,9 +9,10 @@ import { MOST_READ, mostRead } from './views'
 export type District = { slug: string; name: string }
 export type HomeBlock =
   | {
-      kind: 'latest' | 'ground_reports' | 'opinion' | 'videos' | 'sponsored' | 'most_read'
+      kind: 'latest' | 'ground_reports' | 'opinion' | 'sponsored' | 'most_read' | 'photo_stories'
       cards: Card[]
     }
+  | { kind: 'videos'; cards: Card[]; shorts: Card[] }
   | {
       kind: 'section'
       section: { slug: string; name: string }
@@ -26,6 +27,10 @@ const HOW_MANY = { latest: 7, section: 6, ground_reports: 3, opinion: 4, videos:
 const LEAST = { latest: 1, section: 3, ground_reports: 1, opinion: 2, videos: 1, sponsored: 1 }
 /** A smaller photo looks blurred as the main one. */
 const LEAD_PHOTO_WIDTH = 1000
+const SHORTS = 8
+const PHOTO_STORIES = 8
+/** Fewer than three look like a mistake, not like a row. */
+const LEAST_PHOTO_STORIES = 3
 
 /** Opinion has its own block. Press releases and paid stories reach the top only by an editor's choice. */
 const isNews: Where = { label: { not_in: ['press_release', 'sponsored', 'opinion'] } }
@@ -127,6 +132,21 @@ export async function readHome(
   const beside = picks(settings.secondary)
   const secondary = await take(Math.max(2, beside.length), isNews, beside)
 
+  // Chosen right after the top, or the sections would use these stories up one by one.
+  const galleries = (await withGallery(payload, language)).filter(
+    (id) => !used.has(id) && !reserved.has(id),
+  )
+  const photoStories =
+    galleries.length < LEAST_PHOTO_STORIES
+      ? []
+      : (
+          await take(
+            Math.min(PHOTO_STORIES, galleries.length),
+            {},
+            galleries.slice(0, PHOTO_STORIES),
+          )
+        ).filter((card) => card.picture)
+
   const ready: HomeBlock[] = []
   for (const { kind, section: sectionId, picks: chosen } of blocks) {
     if (kind === 'sign_up') {
@@ -169,7 +189,27 @@ export async function readHome(
       sponsored: { label: { equals: 'sponsored' } },
     }[kind]
     if (!(await isEnough(LEAST[kind], where, picks(chosen)))) continue
+    if (kind === 'videos') {
+      const wide: Where = { and: [where, { videoUpright: { not_equals: true } }] }
+      const upright: Where = { and: [where, { videoUpright: { equals: true } }] }
+      const all = [
+        ...(await take(HOW_MANY.videos, wide, picks(chosen))),
+        ...(await take(SHORTS, upright)),
+      ]
+      ready.push({
+        kind,
+        cards: all.filter((card) => !card.videoUpright),
+        shorts: all.filter((card) => card.videoUpright),
+      })
+      continue
+    }
     ready.push({ kind, cards: await take(HOW_MANY[kind], where, picks(chosen)) })
+  }
+
+  // Comes by itself when there are enough stories with a gallery. It stands beside the videos.
+  if (photoStories.length >= LEAST_PHOTO_STORIES) {
+    const at = ready.findIndex(({ kind }) => ['videos', 'most_read', 'sign_up'].includes(kind))
+    ready.splice(at < 0 ? ready.length : at, 0, { kind: 'photo_stories', cards: photoStories })
   }
   return { lead, related, secondary, blocks: ready }
 
@@ -189,6 +229,20 @@ export async function readHome(
     })
     return totalDocs >= least
   }
+}
+
+/** The newest stories with a photo gallery in their text. More than needed: some are already used. */
+async function withGallery(payload: Payload, language: Language): Promise<number[]> {
+  const { rows } = await payload.db.pool.query(
+    `select id from articles
+     where _status = 'published' and language = $1
+       and coalesce(label::text, 'news') not in ('sponsored', 'press_release', 'opinion')
+       and lead_image_id is not null
+       and body @? '$.root.children[*].fields ? (@.blockType == "gallery")'
+     order by first_published_at desc nulls last limit 40`,
+    [language],
+  )
+  return rows.map((row: { id: number }) => row.id)
 }
 
 export type Breaking = { text: string; href: string | null; time: string | null }

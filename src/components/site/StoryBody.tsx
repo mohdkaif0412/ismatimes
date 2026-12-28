@@ -2,7 +2,7 @@ import { RichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexic
 import Link from 'next/link'
 
 import { bodyBlocks } from '@/blocks'
-import { parseEmbed } from '@/lib/embeds'
+import { isUpright, parseEmbed } from '@/lib/embeds'
 import { fullTime } from '@/lib/time'
 import type { Article, Document, Media } from '@/payload-types'
 import { toCard } from '@/site/cards'
@@ -10,6 +10,7 @@ import { tableRows, toShot, type BodyNode, type Shot } from '@/site/story'
 import { TEXT, type Language } from '@/site/text'
 import { AlsoRead } from './AlsoRead'
 import { Photo } from './Photo'
+import { PhotoViewer } from './PhotoViewer'
 import { VideoPlayer } from './VideoPlayer'
 
 const STORY_SIZES = '(width >= 48rem) 680px, 100vw'
@@ -45,7 +46,15 @@ type Fields = Record<string, unknown> & { blockType: string }
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const list = <T,>(value: unknown) => (Array.isArray(value) ? (value as T[]) : [])
 
-function StoryBlock({ fields, language }: { fields: Fields; language: Language }) {
+type Options = {
+  language: Language
+  /** Ground reports let people speak in larger letters. */
+  largeQuotes?: boolean
+  /** The gallery that the photo row on the homepage opens. */
+  mainGallery?: unknown
+}
+
+function StoryBlock({ fields, language, largeQuotes, mainGallery }: Options & { fields: Fields }) {
   const t = TEXT[language]
   switch (fields.blockType) {
     case 'image': {
@@ -59,35 +68,51 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
         </figure>
       )
     }
-    case 'gallery':
+    case 'gallery': {
+      const id = fields === mainGallery ? 'photos' : `photos-${text(fields.id)}`
       return (
-        <ul className="grid grid-cols-2 gap-3">
-          {list<Media>(fields.images).map((image, index, all) => {
-            const shot = toShot(image)
-            // The first photo fills the row, and so does a last one that would stand alone.
-            const fills = index === 0 || (index === all.length - 1 && index % 2 === 1)
-            return (
-              shot && (
-                <li key={index} className={fills ? 'col-span-2' : ''}>
-                  <figure>
-                    <Photo
-                      picture={shot.picture}
-                      shape={fills ? 'wide' : 'classic'}
-                      sizes={fills ? STORY_SIZES : '(width >= 48rem) 335px, 50vw'}
-                      className="rounded-card"
-                    />
-                    <Caption {...shot} />
-                  </figure>
-                </li>
+        <>
+          <ul id={id} className="grid grid-cols-2 gap-3 [&_picture]:cursor-zoom-in">
+            {list<Media>(fields.images).map((image, index, all) => {
+              const shot = toShot(image)
+              // The first photo fills the row, and so does a last one that would stand alone.
+              const fills = index === 0 || (index === all.length - 1 && index % 2 === 1)
+              return (
+                shot && (
+                  <li key={index} className={fills ? 'col-span-2' : ''}>
+                    <figure>
+                      <Photo
+                        picture={shot.picture}
+                        shape={fills ? 'wide' : 'classic'}
+                        sizes={fills ? STORY_SIZES : '(width >= 48rem) 335px, 50vw'}
+                        className="rounded-card"
+                      />
+                      <Caption {...shot} />
+                    </figure>
+                  </li>
+                )
               )
-            )
-          })}
-        </ul>
+            })}
+          </ul>
+          <PhotoViewer
+            gallery={id}
+            labels={{
+              title: t.photoStories,
+              open: `${t.fullScreen} (${t.photoCount(list(fields.images).length)})`,
+              close: t.close,
+              next: t.nextPhoto,
+              last: t.lastPhoto,
+            }}
+          />
+        </>
       )
+    }
     case 'quote':
       return (
         <figure className="border-line before:text-highlight relative border-y py-6 pl-14 before:absolute before:top-4 before:left-0 before:font-serif before:text-[5rem] before:leading-none before:font-bold before:content-['“']">
-          <blockquote className="text-h3 font-serif font-bold whitespace-pre-line">
+          <blockquote
+            className={`${largeQuotes ? 'text-h1' : 'text-h3'} font-serif font-bold whitespace-pre-line`}
+          >
             {text(fields.text)}
           </blockquote>
           {text(fields.speaker) && (
@@ -191,8 +216,13 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
       const caption = text(fields.caption)
       if (embed.platform === 'youtube') {
         return (
-          <figure>
-            <VideoPlayer id={embed.id} title={caption || 'YouTube'} label={t.playVideo}>
+          <figure className={isUpright(fields) ? 'mx-auto max-w-80' : ''}>
+            <VideoPlayer
+              id={embed.id}
+              title={caption || 'YouTube'}
+              label={t.playVideo}
+              upright={isUpright(fields)}
+            >
               <span className="text-ui absolute inset-x-4 top-4">{caption || 'YouTube'}</span>
             </VideoPlayer>
             <Caption caption={caption} credit="" />
@@ -274,7 +304,7 @@ function StoryBlock({ fields, language }: { fields: Fields; language: Language }
 }
 
 const converters =
-  (language: Language): JSXConvertersFunction =>
+  (options: Options): JSXConvertersFunction =>
   ({ defaultConverters }) => ({
     ...defaultConverters,
     link: ({ node, nodesToJSX }) => {
@@ -304,17 +334,17 @@ const converters =
         slug,
         ({ node }: { node: { fields: Fields } }) => (
           <div className="my-7">
-            <StoryBlock fields={node.fields} language={language} />
+            <StoryBlock fields={node.fields} {...options} />
           </div>
         ),
       ]),
     ),
   })
 
-export function StoryBody({ nodes, language }: { nodes: BodyNode[]; language: Language }) {
+export function StoryBody({ nodes, ...options }: Options & { nodes: BodyNode[] }) {
   if (!nodes.length) return null
   const data = {
     root: { type: 'root', format: '', indent: 0, version: 1, direction: null, children: nodes },
   } as Parameters<typeof RichText>[0]['data']
-  return <RichText className="story" data={data} converters={converters(language)} />
+  return <RichText className="story" data={data} converters={converters(options)} />
 }

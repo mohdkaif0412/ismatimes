@@ -78,7 +78,7 @@ export function HeadlineLink({ card, marked }: { card: Card; marked?: string }) 
 
 type Shape = 'wide' | 'classic' | 'square'
 
-function CardPhoto({
+export function CardPhoto({
   card,
   shape = 'classic',
   sizes,
@@ -118,7 +118,7 @@ const PlayMark = ({ className = 'size-9' }: { className?: string }) => (
   </span>
 )
 
-const Shell = ({ children, className }: { children: ReactNode; className: string }) => (
+export const Shell = ({ children, className }: { children: ReactNode; className: string }) => (
   <article className={`group/card relative ${className}`}>{children}</article>
 )
 const BOX = 'rounded-card border-line bg-card calm hover:shadow-card overflow-hidden border'
@@ -147,7 +147,10 @@ export function LeadCard({
           <HeadlineLink card={card} />
         </h2>
         {card.summary && (
-          <p lang={card.language} className="text-soft mt-2 line-clamp-3 max-w-[62ch]">
+          <p
+            lang={card.language}
+            className={`text-soft mt-2 line-clamp-3 max-w-[62ch] ${first ? '' : 'max-md:hidden'}`}
+          >
             {card.summary}
           </p>
         )}
@@ -194,6 +197,46 @@ export function OverlayCard({
           <HeadlineLink card={card} />
         </h3>
         <Meta card={card} language={language} className="mt-2" />
+      </div>
+    </Shell>
+  )
+}
+
+/** A ground report: the place, a wide photo, a large headline, and the face of who was there. */
+export function GroundCard({ card, language }: Base) {
+  const [writer] = card.writers
+  return (
+    <Shell className="bg-brand md:rounded-card flex min-h-104 items-end overflow-hidden max-md:-mx-4 md:min-h-120 lg:min-h-140">
+      {card.picture ? (
+        <Photo
+          picture={{ ...card.picture, alt: '' }}
+          shape="own"
+          sizes="(width >= 80rem) 1232px, 100vw"
+          className="calm absolute! inset-0 aspect-auto! h-full group-hover/card:scale-103"
+        />
+      ) : (
+        <Symbol className="absolute top-1/6 left-1/2 h-1/3 -translate-x-1/2" />
+      )}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-t from-[#080d16] from-15% via-[#080d16]/75 via-50% to-transparent"
+      />
+      <div className="relative w-full p-4 pb-6 text-white [--soft:#d5dce6] md:p-8 lg:p-10">
+        {card.place && (
+          <p className="text-h4 strong text-highlight before:bg-highlight flex items-center gap-3 before:h-0.5 before:w-8">
+            {card.place}
+          </p>
+        )}
+        <h3 className="text-lead clamp-4 mt-2 max-w-[24ch] md:max-w-[28ch]">
+          <HeadlineLink card={card} />
+        </h3>
+        <div className="mt-4 flex items-center gap-3">
+          {writer && <Face photo={writer.photo} className="size-14 ring-2 ring-white/80" />}
+          <div>
+            {writer && <p className="strong text-ui">{writer.name}</p>}
+            <Meta card={{ ...card, place: null }} language={language} />
+          </div>
+        </div>
       </div>
     </Shell>
   )
@@ -315,13 +358,15 @@ export function NumberedCard({ card, language, number }: Base & { number: number
     <Shell className="flex items-start gap-4">
       <span
         aria-hidden="true"
-        className="outline-number w-9 shrink-0 text-center font-serif text-[3rem] leading-[1.05] font-bold"
+        className="outline-number w-9 shrink-0 text-center font-serif text-[2.25rem] leading-[1.05] font-bold md:text-[3rem]"
       >
         {number}
       </span>
       <div className="min-w-0">
-        <Kicker card={card} language={language} />
-        <h3 className="text-h4 clamp-3">
+        <div className="max-md:hidden">
+          <Kicker card={card} language={language} />
+        </div>
+        <h3 className="text-h4 clamp-2 md:clamp-3">
           <HeadlineLink card={card} />
         </h3>
       </div>

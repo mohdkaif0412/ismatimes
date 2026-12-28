@@ -58,6 +58,13 @@ const everyBlock = () => [
   { kind: 'most_read' as const },
 ]
 
+/** Editors' choices for the top, so that the newest stories are free for the blocks. */
+const fixedTop = () => ({
+  lead: ids['bihar-1'],
+  leadRelated: [ids['bihar-3'], ids['bihar-4']],
+  secondary: [ids['bihar-5'], ids['bihar-6']],
+})
+
 describe('the homepage', () => {
   beforeEach(() => setHome({}))
 
@@ -121,6 +128,34 @@ describe('the homepage', () => {
     await setHome({ lead: ids['india-11'] })
     await room.save('editor', ids['india-11'], { headline: 'गुप्त बदलाव' })
     expect((await readHome(room.payload, 'hi')).lead?.headline).toBe('india-11')
+  })
+
+  it('puts upright videos in a row of their own', async () => {
+    const link = { id: 'a', blockType: 'embed' }
+    const watch = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    const shorts = 'https://www.youtube.com/shorts/dQw4w9WgXcQ'
+    await publish('ticked', { body: bodyWithBlock({ ...link, url: watch, upright: true }) })
+    await publish('from-shorts', { body: bodyWithBlock({ ...link, url: shorts }) })
+    await setHome({ blocks: [{ kind: 'videos' }], ...fixedTop() })
+    const block = (await readHome(room.payload, 'hi')).blocks.find((b) => b.kind === 'videos')!
+    expect(names(block.cards)).toContain('video-1')
+    expect(names(block.shorts).sort()).toEqual(['from-shorts', 'ticked'])
+    for (const name of ['ticked', 'from-shorts']) {
+      expect((await room.api('editor', 'DELETE', `/articles/${ids[name]}`)).status).toBeLessThan(
+        500,
+      )
+    }
+  })
+
+  it('shows photo stories only when there are three, before the videos', async () => {
+    const photo = room.photo.id
+    const body = bodyWithBlock({ id: 'g', blockType: 'gallery', images: [photo, photo] })
+    await setHome({ blocks: [{ kind: 'videos' }], ...fixedTop() })
+    const kinds = async () => (await readHome(room.payload, 'hi')).blocks.map(({ kind }) => kind)
+    for (const name of ['photos-1', 'photos-2']) await publish(name, { body })
+    expect(await kinds()).toEqual(['videos'])
+    await publish('photos-3', { body })
+    expect(await kinds()).toEqual(['photo_stories', 'videos'])
   })
 
   it('keeps languages apart', async () => {
