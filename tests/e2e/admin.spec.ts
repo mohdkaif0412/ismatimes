@@ -1,4 +1,7 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+import { codeOf, enter, remember } from './accounts'
 
 const email = 'first-admin@example.com'
 const password = 'Correct-Horse-27'
@@ -37,7 +40,41 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.locator('#field-email').fill(email)
   await page.locator('#field-password').fill(password)
   await page.locator('button[type="submit"]').click()
-  await expect(page).toHaveURL(/\/admin\/?$/)
+
+  // The password is right, but an admin does not get in without the second step.
+  await expect(page.getByRole('img', { name: 'QR code for the app' })).toBeVisible()
+  await page.goto('/admin/collections/users')
+  await expect(page).toHaveURL(/\/admin\/login/)
+  await page.locator('#field-email').fill(email)
+  await page.locator('#field-password').fill(password)
+  await page.locator('button[type="submit"]').click()
+  const secret = (await page.locator('.it-two-step code').textContent())!.replaceAll(' ', '')
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
+  await page.locator('#field-code').fill('000000')
+  await page.locator('button[type="submit"]').click()
+  await expect(page.getByText('The code is not right.')).toBeVisible()
+  await page.locator('#field-code').fill(codeOf(secret))
+  await page.locator('button[type="submit"]').click()
+  await expect(page.locator('.it-codes li')).toHaveCount(10)
+  const [backup, ...others] = await page.locator('.it-codes code').allTextContents()
+  remember(email, secret, others)
+  await page.getByLabel('I have saved the codes').check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page).toHaveURL(/\/admin\/collections\/users/)
+
+  // Next time: the password, then a code. A backup code works too, but only once.
+  for (const works of [true, false]) {
+    await page.goto('/admin/logout')
+    await page.goto('/admin/login')
+    await page.locator('#field-email').fill(email)
+    await page.locator('#field-password').fill(password)
+    await page.locator('button[type="submit"]').click()
+    await page.locator('#field-code').fill(backup)
+    await page.locator('button[type="submit"]').click()
+    if (works) await expect(page).toHaveURL(/\/admin\/?$/)
+    else await expect(page.getByText('The code is not right.')).toBeVisible()
+  }
+  await enter(page.request, email)
 
   await page.goto('/admin/collections/users')
   await page.getByRole('table').getByRole('link', { name: 'Test Admin' }).click()

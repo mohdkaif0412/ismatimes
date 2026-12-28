@@ -84,6 +84,7 @@ export interface Config {
     'ad-slots': AdSlot;
     'audit-log': AuditLog;
     'old-site': OldSite;
+    'second-steps': SecondStep;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -109,6 +110,7 @@ export interface Config {
     'ad-slots': AdSlotsSelect<false> | AdSlotsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'old-site': OldSiteSelect<false> | OldSiteSelect<true>;
+    'second-steps': SecondStepsSelect<false> | SecondStepsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -801,6 +803,31 @@ export interface OldSite {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "second-steps".
+ */
+export interface SecondStep {
+  id: number;
+  userId: number;
+  secret?: string | null;
+  pending?: string | null;
+  backupCodes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lastCounter?: number | null;
+  wrong?: number | null;
+  lockedUntil?: string | null;
+  enabledAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -991,6 +1018,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'old-site';
         value: number | OldSite;
+      } | null)
+    | ({
+        relationTo: 'second-steps';
+        value: number | SecondStep;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1466,6 +1497,22 @@ export interface OldSiteSelect<T extends boolean = true> {
   media?: T;
   sourceHash?: T;
   savedHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "second-steps_select".
+ */
+export interface SecondStepsSelect<T extends boolean = true> {
+  userId?: T;
+  secret?: T;
+  pending?: T;
+  backupCodes?: T;
+  lastCounter?: T;
+  wrong?: T;
+  lockedUntil?: T;
+  enabledAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

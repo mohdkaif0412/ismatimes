@@ -20,7 +20,9 @@ import { env } from '../env'
 import { audit } from '../lib/audit'
 import { isAllowed } from '../lib/server/limit'
 import { passwordProblem } from '../lib/password'
+import { secondStep } from '../lib/server/second-step'
 import type { User } from '../payload-types'
+import { askSecondStep, giveBackupCodes } from '../workflow/two-step-login'
 
 const refuse = (message: string, status = 400) => new APIError(message, status, undefined, true)
 
@@ -66,6 +68,7 @@ const guardDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
   const user = await req.payload.findByID({ collection: 'users', id, depth: 0, req })
   if (isActiveAdmin(user)) await requireAnotherAdmin(id, req)
   await audit(req, { action: 'delete', collection: 'users', id, title: user.name })
+  await secondStep(req.payload).clear(Number(id), false)
 }
 
 export const Users: CollectionConfig = {
@@ -112,7 +115,9 @@ export const Users: CollectionConfig = {
       ({ user }) => {
         if (user.disabled) throw refuse('यह अकाउंट बंद है। एडमिन से बात करें।', 403)
       },
+      askSecondStep,
     ],
+    afterLogin: [giveBackupCodes],
     beforeChange: [guardUser],
     beforeDelete: [guardDelete],
     afterChange: [
@@ -184,6 +189,11 @@ export const Users: CollectionConfig = {
         condition: (_data, _siblings, { user }) => Boolean(user),
         description: 'जो व्यक्ति चला गया हो, उसका अकाउंट मिटाने की जगह बंद करें।',
       },
+    },
+    {
+      name: 'secondStep',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/SecondStepPanel#SecondStepPanel' } },
     },
     {
       // Payload applies this rule to new accounts, password changes and password resets.

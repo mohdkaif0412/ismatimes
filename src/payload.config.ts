@@ -16,12 +16,14 @@ import { Documents, Media } from './collections/Files'
 import { AuditLog, ContactMessages, Pages, Redirects, Subscribers } from './collections/Operations'
 import { OldSite } from './collections/OldSite'
 import { Newsletters } from './collections/Newsletters'
+import { SecondSteps } from './collections/SecondSteps'
 import { Districts, Sections, Topics } from './collections/Taxonomy'
 import { Users } from './collections/Users'
 import { env } from './env'
 import { storyEditor } from './fields/editor'
 import { BreakingNews, Footer, Homepage, Menu, ReaderSupport, SiteSettings } from './globals'
 import { mailAdapter } from './lib/server/mail'
+import { secondStepEndpoints } from './workflow/two-step-login'
 import { NEWSROOM_QUEUE, publishScheduledTask } from './workflow/publish-scheduled'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -47,7 +49,11 @@ export default buildConfig({
       afterLogin: ['/components/admin/HeaderActions#LanguageSwitch'],
       graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
       Nav: '/components/admin/Nav#Nav',
-      views: { dashboard: { Component: '/components/admin/Dashboard#Dashboard' } },
+      views: {
+        dashboard: { Component: '/components/admin/Dashboard#Dashboard' },
+        login: { Component: '/components/admin/TwoStepLogin#LoginPage', path: '/login' },
+        reset: { Component: '/components/admin/TwoStepLogin#ResetPage', path: '/reset/:token' },
+      },
     },
   },
   collections: bilingualCollections([
@@ -68,7 +74,9 @@ export default buildConfig({
     AdSlots,
     AuditLog,
     OldSite,
+    SecondSteps,
   ]),
+  endpoints: secondStepEndpoints,
   bin: [
     { key: 'old-site', scriptPath: path.resolve(dirname, 'import/run.ts') },
     { key: 'approved-lists', scriptPath: path.resolve(dirname, 'import/approved.ts') },
@@ -76,6 +84,10 @@ export default buildConfig({
     { key: 'search-list', scriptPath: path.resolve(dirname, 'site/search-list.ts') },
     { key: 'photo-shapes', scriptPath: path.resolve(dirname, 'import/photo-shapes.ts') },
     { key: 'policy-pages', scriptPath: path.resolve(dirname, 'import/policy-pages.ts') },
+    {
+      key: 'second-step-reset',
+      scriptPath: path.resolve(dirname, 'workflow/second-step-reset.ts'),
+    },
     { key: 'sample-data', scriptPath: path.resolve(dirname, 'samples/run.ts') },
   ],
   globals: bilingualGlobals([Homepage, BreakingNews, Menu, Footer, ReaderSupport, SiteSettings]),

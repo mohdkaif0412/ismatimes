@@ -20,6 +20,7 @@
     "policy-pages": "payload policy-pages",
     "policy-review": "payload run scripts/policy-review.ts",
     "sample-data": "payload sample-data",
+    "second-step-reset": "payload second-step-reset",
     "generate": "payload generate:types && payload generate:importmap",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
@@ -36,11 +37,13 @@
     "@payloadcms/ui": "3.97.0",
     "graphql": "^16.8.1",
     "next": "16.5.3",
+    "otpauth": "9.6.0",
     "parse5": "^8.1.1",
     "payload": "3.97.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "sharp": "0.35.6",
+    "uqr": "0.1.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

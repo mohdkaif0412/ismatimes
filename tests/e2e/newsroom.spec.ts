@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test'
 import sharp from 'sharp'
 
+import { enter } from './accounts'
+
 const site = 'http://localhost:3401'
 const password = 'Correct-Horse-27'
 const headers = { Origin: site }
@@ -12,11 +14,7 @@ async function logIn(browser: Browser, email: string) {
     baseURL: site,
     viewport: { width: 1440, height: 900 },
   })
-  const response = await context.request.post('/api/users/login', {
-    data: { email, password },
-    headers,
-  })
-  expect(response.ok()).toBe(true)
+  await enter(context.request, email)
   return context
 }
 

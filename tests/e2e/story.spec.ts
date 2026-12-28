@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 
+import { enter } from './accounts'
+
 import { testEnv } from '../test-env'
 
 test.beforeAll(() => {
@@ -134,10 +136,7 @@ test('a changed address leads on, a correction shows at once, a removed story is
   const context = await browser.newContext({ baseURL: origin })
   const { request } = context
   const headers = { Origin: origin }
-  await request.post('/api/users/login', {
-    data: { email: 'editor@example.com', password: 'Correct-Horse-27' },
-    headers,
-  })
+  await enter(request, 'editor@example.com')
   const found = await request.get('/api/articles?where[slug][equals]=namuna-explainer&depth=0')
   const { id } = (await found.json()).docs[0]
   expect((await request.get('/namuna-explainer/')).status()).toBe(200)

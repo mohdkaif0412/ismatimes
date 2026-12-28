@@ -180,7 +180,25 @@ less). This cannot be measured before people visit.
 
 Keep the old hosting for at least one month after the switch.
 
-## 9. A second lock in front of the newsroom
+## 9. Two-step login, and a second lock in front of the newsroom
+
+Editors and admins need a code from an authenticator app as well as their password. The first login
+after this update shows a square picture to scan, and then ten backup codes. Each works once.
+Reporters and sub-editors can switch it on themselves on their account page.
+
+**Somebody lost the phone:**
+
+1. They have a backup code: they type it in place of the app's code, and make new codes later.
+2. No backup code: another admin first makes sure it is really that person (a call, not an email),
+   opens their account in the newsroom and presses "Remove second step". This also ends all their open
+   logins. The next login sets up the new phone. The audit log keeps a note.
+3. The only admin lost both. On the server, in `~/ismatimes/deploy`:
+   `docker compose exec web node_modules/.bin/payload second-step-reset name@example.com`
+
+So keep at least **two admins**, and keep the backup codes away from the phone. If `PAYLOAD_SECRET` is
+ever changed, everybody must be reset this way, because it locks the stored app secrets.
+
+### The second lock
 
 Cloudflare → Zero Trust → Access → Applications → **Add self-hosted**: domain `ismatimes.com`, path
 `admin`. Rule: Allow, "Emails", and list the newsroom's addresses. Everybody then needs a code from

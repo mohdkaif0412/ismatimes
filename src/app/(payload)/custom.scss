@@ -1679,3 +1679,121 @@ a.it-tile:hover {
 .it-icon--missing {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.500v5.500M12 16.500h.01'/%3E%3C/svg%3E");
 }
+
+/* The login in two steps, and the same parts on the page of an account. */
+.it-login-form,
+.it-two-step,
+.it-second-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+}
+.it-login-form > div:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.it-login-form h1,
+.it-two-step h2,
+.it-second-step h3 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.it-login-form p,
+.it-two-step p,
+.it-second-step p {
+  margin: 0;
+  line-height: 1.6;
+}
+.it-login-form label:not(.it-check),
+.it-second-step label:not(.it-check) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.it-login-form input,
+.it-second-step input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 8px;
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-1000);
+  font: inherit;
+  font-size: 1rem;
+}
+.it-main-button,
+.it-quiet-button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--theme-elevation-900);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.it-main-button {
+  background: var(--theme-elevation-900);
+  color: var(--theme-elevation-0);
+}
+.it-main-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.it-quiet-button {
+  align-self: flex-start;
+  background: none;
+  color: var(--theme-elevation-1000);
+}
+.it-problem {
+  color: var(--theme-error-600);
+  font-weight: 600;
+}
+.it-problem:empty {
+  display: none;
+}
+.it-link {
+  align-self: flex-start;
+  min-height: 32px;
+  text-decoration: underline;
+}
+.it-qr {
+  width: 208px;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.it-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.it-two-step code {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.it-codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.it-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.it-check input {
+  width: 20px;
+  height: 20px;
+}
+.it-second-step {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+}
