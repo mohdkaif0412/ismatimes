@@ -171,6 +171,94 @@ describe('the homepage', () => {
     expect(lead?.picture?.avif).toMatch(/^\/api\/media\/file\/\S+-480x\d+\.avif 480w, .+ 1200w$/)
     expect(lead?.picture?.fallback).toMatch(/-800x\d+\.webp$/)
   })
+
+  describe('the ground report block', () => {
+    const ground = (home: Home) => {
+      const block = home.blocks.find(({ kind }) => kind === 'ground_reports')
+      return block?.kind === 'ground_reports' ? names(block.cards) : null
+    }
+    const noneTwice = (home: Home) => {
+      const shown = cardsOf(home).map((card) => card.id)
+      expect(new Set(shown).size).toBe(shown.length)
+    }
+    const noTop = { lead: null, leadRelated: [], secondary: [] }
+
+    it('gets the only ground report, although it is the newest story of all', async () => {
+      await publish('ground-1', { label: 'ground_report' })
+      await setHome({ blocks: everyBlock() })
+      const home = await readHome(room.payload, 'hi')
+      expect(ground(home)).toEqual(['ground-1'])
+      expect(home.lead).not.toBeNull()
+      noneTwice(home)
+      // Also when it is one of the most read stories.
+      await room.payload.db.pool.query(
+        `insert into article_views (day, article_id, views)
+         select current_date, id, 500 from articles
+         where slug in ('ground-1', 'bihar-1', 'bihar-2', 'bihar-3')`,
+      )
+      const popular = await readHome(room.payload, 'hi')
+      expect(ground(popular)).toEqual(['ground-1'])
+      expect(popular.blocks.map(({ kind }) => kind)).toContain('most_read')
+      noneTwice(popular)
+      await room.payload.db.pool.query('delete from article_views')
+    })
+
+    it('keeps nothing back while the block is hidden or not there', async () => {
+      const hidden = everyBlock().map((block) => ({
+        ...block,
+        hidden: block.kind === 'ground_reports',
+      }))
+      for (const blocks of [hidden, [{ kind: 'latest' as const }]]) {
+        await setHome({ blocks })
+        const home = await readHome(room.payload, 'hi')
+        expect(home.lead?.headline).toBe('ground-1')
+        expect(ground(home)).toBeNull()
+      }
+    })
+
+    it('lets the choices of an editor win', async () => {
+      // Chosen as the main story: it stands there, and only there.
+      await setHome({ lead: ids['ground-1'], blocks: everyBlock() })
+      const main = await readHome(room.payload, 'hi')
+      expect(main.lead?.headline).toBe('ground-1')
+      expect(ground(main)).toBeNull()
+      noneTwice(main)
+
+      // Chosen for the block: these come first, then the newest one.
+      await publish('ground-2', { label: 'ground_report' })
+      const withPicks = (picks: string[]) =>
+        setHome({
+          ...noTop,
+          blocks: everyBlock().map((block) =>
+            block.kind === 'ground_reports'
+              ? { ...block, picks: picks.map((name) => ids[name]) }
+              : block,
+          ),
+        })
+      await withPicks(['ground-1'])
+      const some = await readHome(room.payload, 'hi')
+      expect(ground(some)).toEqual(['ground-1', 'ground-2'])
+      noneTwice(some)
+
+      // A full block needs nothing kept back, so the newest story is free for the top.
+      await withPicks(['ground-1', 'bihar-1', 'bihar-2'])
+      const full = await readHome(room.payload, 'hi')
+      expect(ground(full)).toEqual(['ground-1', 'bihar-1', 'bihar-2'])
+      expect(full.lead?.headline).toBe('ground-2')
+      noneTwice(full)
+    })
+
+    it('never leaves the homepage without a main story', async () => {
+      await publish('english-ground', { language: 'en', label: 'ground_report' })
+      expect((await room.step('editor', ids['english-1'], 'remove', { note: 'x' })).status).toBe(
+        200,
+      )
+      await setHome({ blocks: everyBlock() })
+      const home = await readHome(room.payload, 'en')
+      expect(home.lead?.headline).toBe('english-ground')
+      noneTwice(home)
+    })
+  })
 })
 
 it('the breaking bar needs a switch and disappears at its time', async () => {
