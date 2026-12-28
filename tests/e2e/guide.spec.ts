@@ -61,6 +61,8 @@ async function walk(page: Page, role: Role, id: string) {
     await page.locator('.it-tour__next').click()
   }
   await expect(page.locator('.it-tour')).toHaveCount(0)
+  // Said only when it is kept, so the next page already knows it.
+  await expect(page.getByText('Guide finished.')).toBeVisible()
   return faults
 }
 

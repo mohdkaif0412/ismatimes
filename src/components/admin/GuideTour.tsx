@@ -53,8 +53,14 @@ export function GuideProvider({ children }: { children: React.ReactNode }) {
           onClose={(isFinished) => {
             setGuide(null)
             if (!isFinished) return
+            // Only after it is kept: whoever leaves the page before that would lose the mark.
             void save({ done: [guide.id] })
-            toast.success(say('गाइड पूरी हुई। इसे मेन्यू से कभी भी फिर देखें।', adminLanguage(i18n.language)))
+              .catch(() => undefined)
+              .then(() =>
+                toast.success(
+                  say('गाइड पूरी हुई। इसे मेन्यू से कभी भी फिर देखें।', adminLanguage(i18n.language)),
+                ),
+              )
           }}
         />
       )}
