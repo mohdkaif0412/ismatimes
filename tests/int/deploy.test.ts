@@ -56,7 +56,7 @@ afterEach(() => rmSync(folder, { recursive: true }))
 
 const run = (script: string) => {
   const { status, stdout } = spawnSync('sh', [path.join(folder, script)], {
-    env: { PATH: `${fake}/bin:/usr/bin:/bin`, FAKE: fake },
+    env: { PATH: `${fake}/bin:/usr/bin:/bin`, FAKE: fake, NODE_ENV: 'test' },
     encoding: 'utf8',
   })
   return { status, says: stdout }

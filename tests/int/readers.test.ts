@@ -78,7 +78,37 @@ describe('contact form', () => {
   it('stops a visitor who sends too many', async () => {
     const same = { 'x-real-ip': '10.9.9.9' }
     for (let i = 0; i < 5; i++) await contact(form('/api/contact', { ...good, name: '' }, same))
-    expect(await result(contact(form('/api/contact', good, same)))).toBe('/form/too-many/')
+    const other = { ...good, subject: 'एक और बात' }
+    expect(await result(contact(form('/api/contact', other, same)))).toBe('/form/too-many/')
+  })
+  it('counts a double press once, in one after the other and at the same moment', async () => {
+    const before = await count()
+    const twice = { ...good, subject: 'दो बार दबाया' }
+    const same = { 'x-real-ip': '10.9.9.8' }
+    const press = (fields = twice) => result(contact(form('/api/contact', fields, same)))
+    // Seven presses: more than the limit for messages, but it is one message.
+    const answers = await Promise.all(Array.from({ length: 6 }, () => press()))
+    answers.push(await press({ ...twice, email: twice.email.toUpperCase() }))
+    expect(new Set(answers)).toEqual(new Set(['/form/message-sent/']))
+    expect(await count()).toBe(before + 1)
+    // Another message from the same person is a new one. So is the same one after ten minutes.
+    await press({ ...twice, message: `${twice.message} और एक बात।` })
+    expect(await count()).toBe(before + 2)
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 11 * 60_000)
+    await press()
+    later.mockRestore()
+    expect(await count()).toBe(before + 3)
+  })
+  it('a message that could not be saved can be sent again', async () => {
+    const before = await count()
+    const fields = { ...good, subject: 'पहली बार नहीं हुआ' }
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = vi.spyOn(room.payload, 'create').mockRejectedValueOnce(new Error('off'))
+    expect(await result(contact(form('/api/contact', fields)))).toBe('/form/failed/')
+    broken.mockRestore()
+    quiet.mockRestore()
+    expect(await result(contact(form('/api/contact', fields)))).toBe('/form/message-sent/')
+    expect(await count()).toBe(before + 1)
   })
 })
 

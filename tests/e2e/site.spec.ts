@@ -125,6 +125,27 @@ test('a reader can write to the newsroom, and the editor sees it', async ({ page
   expect(docs[0].subject).toBe('नल में पानी नहीं')
 })
 
+test('a message sent twice arrives once, also without JavaScript', async ({ browser }) => {
+  const plain = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+  const page = await plain.newPage()
+  for (let press = 1; press <= 2; press++) {
+    await page.goto('/contact-us/')
+    const form = page.locator('#form')
+    await form.getByLabel('आपका नाम').fill('रहीम')
+    await form.getByLabel('ईमेल', { exact: true }).fill('rahim@example.com')
+    await form.getByLabel('विषय').fill('दो बार दबाया')
+    await form.getByLabel('संदेश').fill('यह संदेश दो बार भेजा गया है।')
+    await form.getByRole('button', { name: 'संदेश भेजें' }).click()
+    await expect(page.getByRole('heading', { name: 'संदेश मिल गया' })).toBeVisible()
+  }
+  await plain.close()
+  const { request } = await browser.newContext({ baseURL: origin })
+  await login(request)
+  const { docs } = await (await request.get('/api/contact-messages?limit=50', { headers })).json()
+  const subjects = docs.map(({ subject }: { subject: string }) => subject)
+  expect(subjects.filter((subject: string) => subject === 'दो बार दबाया')).toHaveLength(1)
+})
+
 test('files for Google are complete', async ({ request }) => {
   const text = async (path: string) => {
     const response = await request.get(path)
