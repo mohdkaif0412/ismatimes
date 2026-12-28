@@ -2,7 +2,6 @@ import { S3Client, paginateListObjectsV2 } from '@aws-sdk/client-s3'
 import type { Payload } from 'payload'
 
 import { env } from '../../env'
-import { reportError } from './report-error'
 
 /** deploy/backup.sh puts a copy of the database into this folder of the photo storage every night. */
 const FOLDER = 'db-backups/'
@@ -66,13 +65,18 @@ export function backupProblem([newest, earlier]: Backup[], now: Date): string | 
 const store = globalThis as { __backups?: { next: number; failures: number } }
 const watch = (store.__backups ??= { next: 0, failures: 0 })
 
-type Tools = { read?: () => Promise<Backup[] | null>; report?: typeof reportError }
+type Report = (error: unknown, where: string) => Promise<boolean>
+type Tools = { read?: () => Promise<Backup[] | null>; report?: Report }
+
+/** Loaded only when it is needed: it needs the settings, and the settings need this file. */
+const sendAlert: Report = async (error, where) =>
+  (await import('./report-error')).reportError(error, where)
 
 /** Called every minute, but looks only once a day, and first when the website starts. */
 export async function watchBackups(
   payload: Payload,
   now = new Date(),
-  { read = readBackups, report = reportError }: Tools = {},
+  { read = readBackups, report = sendAlert }: Tools = {},
 ) {
   if (now.getTime() < watch.next) return
   watch.next = now.getTime() + 24 * HOUR
