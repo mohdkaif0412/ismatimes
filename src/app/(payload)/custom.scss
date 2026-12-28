@@ -58,31 +58,30 @@ body {
 .it-tile-logo {
   background: #0f1b2d;
   border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 8px;
+  border-radius: 50%;
   display: inline-grid;
   flex: none;
   height: 38px;
   place-items: center;
-  width: 32px;
+  width: 38px;
 }
 .it-tile-logo img {
-  height: 27px;
+  height: 25px;
   width: auto;
 }
 .it-tile-logo--large {
   height: 92px;
-  width: 78px;
+  width: 92px;
 }
 .it-tile-logo--large img {
-  height: 68px;
+  height: 61px;
 }
 .it-tile-logo--small {
-  border-radius: 4px;
   height: 24px;
-  width: 20px;
+  width: 24px;
 }
 .it-tile-logo--small img {
-  height: 17px;
+  height: 16px;
 }
 
 /* Payload's headings are cut for English letters. Hindi needs room for matras above and below. */

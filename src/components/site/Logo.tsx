@@ -1,4 +1,4 @@
-/** The gold stroke, cut out of the original logo. It is pale, so it always stands on a dark tile. */
+/** The gold stroke, cut out of the original logo. It is pale, so it always stands on something dark. */
 export function Symbol({ className = 'h-7' }: { className?: string }) {
   return (
     <picture className="contents">
@@ -13,7 +13,7 @@ export function Symbol({ className = 'h-7' }: { className?: string }) {
   )
 }
 
-/** The name of the paper, written once, beside its symbol. */
+/** The name of the paper, written once, beside its symbol in a circle. */
 export function Brand({
   size = 'small',
   tagline,
@@ -25,9 +25,9 @@ export function Brand({
   return (
     <span className={`flex items-center ${isLarge ? 'gap-3' : 'gap-2'}`}>
       <span
-        className={`rounded-card grid shrink-0 place-items-center bg-[#0f1b2d] ring-1 ring-white/15 ${isLarge ? 'h-12 w-10' : 'h-9 w-7.5'}`}
+        className={`grid shrink-0 place-items-center rounded-full bg-[#0f1b2d] ring-1 ring-white/15 ${isLarge ? 'size-12' : 'size-9'}`}
       >
-        <Symbol className={isLarge ? 'h-9' : 'h-7'} />
+        <Symbol className={isLarge ? 'h-8' : 'h-6'} />
       </span>
       <span>
         <span
@@ -36,7 +36,7 @@ export function Brand({
           ISMA TIMES
         </span>
         {tagline && (
-          <span lang="en" className="text-soft mt-2 block text-[0.75rem] leading-none">
+          <span lang="en" className="text-soft mt-2 block text-[0.75rem] leading-none whitespace-nowrap">
             {tagline}
           </span>
         )}
