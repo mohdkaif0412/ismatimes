@@ -13,6 +13,77 @@ type Level = (typeof LEVELS)[number]
 const as = (level: Level) => (level === 'visitor' ? null : level)
 const OK = [200, 201]
 
+describe('the open address of the website', () => {
+  const LISTS = ['articles', 'sections', 'districts', 'topics', 'authors', 'pages'] as const
+  const GLOBALS = ['homepage', 'breaking-news', 'menu', 'footer', 'reader-support', 'site-settings'] as const // prettier-ignore
+  let story: number
+  beforeAll(async () => {
+    story = (await room.draft('editor', { headline: 'खुली खबर' })).id
+    expect((await room.publish('editor', story)).status).toBe(200)
+  })
+
+  it('gives visitors no list, no single entry, no count and no setting', async () => {
+    const paths = [
+      ...LISTS.flatMap((name) => [
+        `/${name}?limit=2000&depth=3`,
+        `/${name}/count`,
+        `/${name}/versions`,
+      ]),
+      ...GLOBALS.map((name) => `/globals/${name}`),
+      `/articles/${story}`,
+      `/sections/${room.bihar.id}`,
+      `/authors/${room.author.id}`,
+      '/articles?where[slug][like]=a&select[headline]=true',
+    ]
+    for (const path of paths) {
+      const { status, text } = await room.api(null, 'GET', path)
+      expect([403, 404], `${path}: ${text.slice(0, 100)}`).toContain(status)
+      expect(text, path).not.toContain('खुली खबर')
+      expect(text, path).not.toContain('बिहार')
+    }
+  })
+
+  it('still works for everybody in the newsroom', async () => {
+    for (const level of ['reporter', 'sub_editor', 'editor', 'admin'] as const) {
+      for (const name of LISTS) {
+        expect((await room.api(level, 'GET', `/${name}`)).status, `${level} ${name}`).toBe(200)
+      }
+      for (const name of GLOBALS) {
+        expect((await room.api(level, 'GET', `/globals/${name}`)).status, `${level} ${name}`).toBe(
+          200,
+        )
+      }
+      expect((await room.api(level, 'GET', `/articles/${story}`)).json.headline).toBe('खुली खबर')
+    }
+  })
+
+  it('leaves everything readable for our own pages', async () => {
+    for (const collection of LISTS.filter((name) => name !== 'pages')) {
+      const { docs } = await room.payload.find({ collection, overrideAccess: false })
+      if (collection !== 'topics') expect(docs.length, collection).toBeGreaterThan(0)
+    }
+    for (const slug of GLOBALS) await room.payload.findGlobal({ slug, overrideAccess: false })
+    const seen = await room.asVisitor(story)
+    expect(seen?.section).toMatchObject({ name: 'बिहार' })
+    expect(seen?.authors?.[0]).toMatchObject({ name: 'डेस्क' })
+    expect(seen?.leadImage).toHaveProperty('sizes')
+  })
+
+  it('never reads deeper than two steps, whatever is asked', async () => {
+    const { json } = await room.api('admin', 'GET', `/articles/${story}?depth=10`)
+    expect(json.section.name).toBe('बिहार')
+    expect(room.payload.config.maxDepth).toBe(2)
+  })
+
+  it('stays closed for an account that was switched off', async () => {
+    const id = room.people.reporter2.user.id
+    await room.payload.update({ collection: 'users', id, data: { disabled: true } })
+    const { status } = await room.api('reporter2', 'GET', '/articles')
+    await room.payload.update({ collection: 'users', id, data: { disabled: false } })
+    expect(status).not.toBe(200)
+  })
+})
+
 describe('who may create what', () => {
   const samples: [string, object, Level][] = [
     ['sections', { name: 'न', nameEnglish: 'New' }, 'editor'],

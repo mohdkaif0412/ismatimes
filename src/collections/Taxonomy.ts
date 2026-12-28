@@ -1,6 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 
-import { allow, anyone, hiddenBelow } from '../access/roles'
+import { allow, staffAndSite, hiddenBelow } from '../access/roles'
 import { slugField } from '../fields/slug'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { districtPath, sectionPath, topicPath } from '../lib/paths'
@@ -34,7 +34,7 @@ const order: Field = {
   admin: { position: 'sidebar', description: 'छोटी संख्या पहले दिखेगी।' },
 }
 const access = {
-  read: anyone,
+  read: staffAndSite,
   create: allow('editor'),
   update: allow('editor'),
   delete: allow('admin'),

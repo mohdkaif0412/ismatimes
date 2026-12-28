@@ -56,6 +56,11 @@ test('files, health check and API are not redirected', async ({ request }) => {
     ['/healthz', 200],
     ['/api/users/me', 200],
     ['/api/users', 403],
+    ['/api/articles?limit=2000&depth=3', 403],
+    ['/api/sections', 403],
+    ['/api/globals/site-settings', 403],
+    ['/api/cards', 200],
+    ['/api/menu', 200],
     ['/api/graphql', 404],
   ] as const) {
     const response = await request.get(path, { maxRedirects: 0 })

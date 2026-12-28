@@ -1,13 +1,13 @@
 import { ValidationError, type Field, type GlobalConfig } from 'payload'
 
-import { allow, anyone, hiddenBelow } from '../access/roles'
+import { allow, staffAndSite, hiddenBelow } from '../access/roles'
 import { auditGlobal } from '../lib/audit-hooks'
 import { idOf, idsOf } from '../lib/relation'
 import { refreshAfterGlobal } from '../site/refresh'
 import { HOME_BLOCKS } from './home-blocks'
 
-const editors = { read: anyone, update: allow('editor') }
-const admins = { read: anyone, update: allow('admin') }
+const editors = { read: staffAndSite, update: allow('editor') }
+const admins = { read: staffAndSite, update: allow('admin') }
 /** Chooses stories by their photos. */
 const picker = { components: { Field: '/components/admin/StoryPicker#StoryPicker' } }
 const live = { _status: { equals: 'published' } }

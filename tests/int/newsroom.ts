@@ -123,11 +123,20 @@ export async function openNewsroom() {
   /** The newest saved version, as the server sees it. */
   const latest = (id: number) =>
     payload.findByID({ collection: 'articles', id, draft: true, depth: 0 })
-  const visitorSees = async (id: number) =>
-    (await api(null, 'GET', `/articles/${id}`)).status === 200
+  /** A story as our own pages read it for a visitor. The open address /api/articles is closed. */
+  const asVisitor = async (id: number, draft = false): Promise<Article | undefined> =>
+    (
+      await payload.find({
+        collection: 'articles',
+        where: { id: { equals: id } },
+        draft,
+        overrideAccess: false,
+      })
+    ).docs[0]
+  const visitorSees = async (id: number) => Boolean(await asVisitor(id))
 
   return {
-    payload, people, api, complete, draft, step, save, publish, latest, visitorSees,
+    payload, people, api, complete, draft, step, save, publish, latest, visitorSees, asVisitor,
     bihar, india, gaya, author, photo,
   } // prettier-ignore
 }

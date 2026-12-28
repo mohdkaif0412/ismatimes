@@ -47,7 +47,8 @@ const serverField = (field: Field, isPublic = false): Field =>
 const readStories: Access = ({ req }) => {
   if (atLeast(req.user, 'sub_editor')) return true
   const published: Where = { _status: { equals: 'published' } }
-  if (!roleOf(req.user)) return published
+  // Our own pages may read what is published. Over the open address visitors get nothing.
+  if (!roleOf(req.user)) return req.payloadAPI === 'local' && published
   return { or: [published, { createdBy: { equals: req.user!.id } }] }
 }
 

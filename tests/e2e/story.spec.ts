@@ -137,7 +137,9 @@ test('a changed address leads on, a correction shows at once, a removed story is
   const { request } = context
   const headers = { Origin: origin }
   await enter(request, 'editor@example.com')
-  const found = await request.get('/api/articles?where[slug][equals]=namuna-explainer&depth=0')
+  const found = await request.get('/api/articles?where[slug][equals]=namuna-explainer&depth=0', {
+    headers,
+  })
   const { id } = (await found.json()).docs[0]
   expect((await request.get('/namuna-explainer/')).status()).toBe(200)
 

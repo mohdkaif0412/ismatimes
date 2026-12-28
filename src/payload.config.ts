@@ -138,6 +138,8 @@ export default buildConfig({
   },
   // The site does not use GraphQL, so it stays closed.
   graphQL: { disable: true },
+  // Stories hold photos, writers and sections. Nothing of ours reads deeper than this.
+  maxDepth: 2,
   telemetry: false,
   // Refused logins and incomplete forms are everyday events, not server errors.
   loggingLevels: { APIError: 'info', ValidationError: 'info' },

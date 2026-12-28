@@ -35,6 +35,13 @@ export const allowField =
     atLeast(req.user, minimum)
 
 export const anyone: Access = () => true
+
+/**
+ * For what readers see on the website. The pages read inside the server, so visitors never need the
+ * open address /api/…, where anybody could fetch everything at once. Staff use it in the newsroom.
+ */
+export const staffAndSite: Access = ({ req }) =>
+  roleOf(req.user) !== null || req.payloadAPI === 'local'
 export const nobody: Access = () => false
 
 /** For the admin menu: hides a collection the user cannot work with. */
