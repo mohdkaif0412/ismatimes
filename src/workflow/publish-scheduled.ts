@@ -1,6 +1,7 @@
 import type { Payload, TaskConfig } from 'payload'
 import { ValidationError } from 'payload'
 
+import { watchBackups } from '../lib/server/backups'
 import { forgetUnconfirmed } from '../lib/server/subscribers'
 import type { ArticleContext } from './article-hooks'
 import { sendNewsletters } from './send-newsletters'
@@ -67,6 +68,10 @@ export const publishScheduledTask: TaskConfig = {
     await publishDueStories(req.payload)
     await sendNewsletters(req.payload)
     await forgetUnconfirmed(req.payload)
+    // Not waited for: a slow storage must not hold back a story.
+    void watchBackups(req.payload).catch((error: unknown) =>
+      req.payload.logger.error({ err: error, msg: 'The backups were not checked' }),
+    )
     return { output: {} }
   },
 }

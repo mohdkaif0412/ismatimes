@@ -208,7 +208,9 @@ the reader forms use it.
 ## 10. Every day, week and month
 
 - **Every night** at 2:30 the database and all photos are copied. The database is kept 14 days on the
-  server and 60 days in R2; photos exist in R2 and on the server.
+  server and 60 days in R2; photos exist in R2 and on the server. Once a day the website looks for the
+  newest copy. If it is older than 26 hours or much smaller than the one before, `ALERT_EMAIL` gets an
+  email. Admins see its date and size at the bottom of the newsroom's first page.
 - **Every month** run `./restore.sh test`. A backup nobody has tried is only a hope.
 - **An outside watcher:** create a free check on `https://ismatimes.com/healthz` with a service such as
   UptimeRobot, with an alarm to your phone. If `ALERT_EMAIL` is set, the website also sends errors by
