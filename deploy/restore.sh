@@ -18,7 +18,8 @@ files test -f "/backups/db/$file" || { echo "No such backup. These exist:"; file
 echo "Loading $file into a separate database..."
 in_db dropdb -U ismatimes --if-exists ismatimes_restore </dev/null 2>/dev/null
 sql postgres 'create database ismatimes_restore' >/dev/null
-files cat "/backups/db/$file" | in_db pg_restore -U ismatimes -d ismatimes_restore --no-owner --exit-on-error
+sql postgres 'revoke all on database ismatimes_restore from public' >/dev/null
+files cat "/backups/db/$file" | in_db pg_restore -U ismatimes -d ismatimes_restore --no-owner --no-acl --exit-on-error
 for table in articles media users; do
   echo "$table: $(sql ismatimes_restore "select count(*) from $table") in the backup, $(sql ismatimes "select count(*) from $table" 2>/dev/null || echo '?') live"
 done
@@ -30,12 +31,16 @@ if [ "$mode" = test ]; then
   exit 0
 fi
 
+# The three users get their rights in this database too.
+./users.sh ismatimes_restore
+
 printf 'Everything saved after this backup will leave the website. Type yes to go on: '
 read -r answer
 [ "$answer" = yes ] || exit 1
 old=ismatimes_before_$(date +%Y%m%d_%H%M)
 docker compose stop web backup
 sql postgres "alter database ismatimes rename to $old" >/dev/null
+sql postgres "revoke connect on database $old from ismatimes_web, ismatimes_backup" >/dev/null
 sql postgres 'alter database ismatimes_restore rename to ismatimes' >/dev/null
 docker compose up -d web backup
 echo "Done. The earlier database is kept as $old."

@@ -10,6 +10,8 @@ const password = 'Correct-Horse-27'
 /** Only ever runs on the test database. */
 export async function emptyDatabase(payload: Payload) {
   const { rows } = await payload.db.pool.query('select current_database() as name')
+  // rights.test.ts makes its own database, fresh every time.
+  if (rows[0].name === 'ismatimes_rights') return
   if (rows[0].name !== 'ismatimes_test') throw new Error('Not the test database')
   const { rows: tables } = await payload.db.pool.query(
     `select tablename from pg_tables where schemaname = 'public' and tablename <> 'payload_migrations'`,

@@ -10,7 +10,7 @@ mkdir -p /backups/db /backups/media
 day=$(date +%Y-%m-%d-%H%M)
 file=/backups/db/$day.dump
 
-pg_dump -h db -U ismatimes -d ismatimes -Fc -f "$file.part"
+pg_dump -h db -U ismatimes_backup -d ismatimes -Fc -f "$file.part"
 # A dump that cannot be read is no backup.
 pg_restore --list "$file.part" | grep -q 'TABLE DATA public articles ' || { echo "BACKUP FAILED: the dump is not complete"; exit 1; }
 mv "$file.part" "$file"

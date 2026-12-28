@@ -45,7 +45,8 @@ cp env.example .env && chmod 600 .env && nano .env
 ```
 
 For a private GitHub project, first add a read-only "deploy key" under Settings → Deploy keys.
-Fill in every line of `.env` that is not marked optional. The website names any missing line and does
+Fill in every line of `.env` that is not marked optional. Keep a copy of the finished file in a password
+manager: without it a lost server cannot be rebuilt. The website names any missing line and does
 not start without it.
 
 ### Try it before readers see it
@@ -223,3 +224,17 @@ the reader forms use it.
   empty), and the old version does not notice. Removing or renaming takes two updates: first a version
   that does not use the old field any more, and only in a later update the change that removes it.
 - Look at free space now and then: `df -h`. Old versions go away with `docker image prune -a`.
+
+### Who may do what on the server
+
+The database has three users, each with its own password in `deploy/.env`:
+
+| User               | May                               | Used by                      |
+| ------------------ | --------------------------------- | ---------------------------- |
+| `ismatimes_owner`  | change tables                     | updates and restores only    |
+| `ismatimes_web`    | read and write rows, nothing else | the website and its commands |
+| `ismatimes_backup` | read                              | the backup                   |
+
+`users.sh` makes them, and `update.sh` and `restore.sh` call it by themselves. The master account
+`ismatimes` has no password: it works only from inside the database container. Each container also gets
+only the settings it needs. A new setting must be written into `docker-compose.yml` by name.

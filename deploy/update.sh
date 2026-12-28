@@ -60,20 +60,23 @@ main() {
   echo "Building version $RELEASE. The present version stays online meanwhile..."
   docker compose build web backup
   docker compose up -d --wait db
+  ./users.sh
   if [ -n "$good" ]; then
     echo "Saving a backup first..."
     docker compose up -d backup
     docker compose exec -T backup backup
   fi
   echo "Updating the database..."
-  docker compose run --rm --no-deps web node_modules/.bin/payload migrate
-  docker compose run --rm --no-deps web node_modules/.bin/payload run src/seed.ts
+  docker compose run --rm --no-deps migrate node_modules/.bin/payload migrate
+  docker compose run --rm --no-deps migrate node_modules/.bin/payload run src/seed.ts
 
   switched=yes
   start "$RELEASE"
   if [ -n "$good" ] && [ "$good" != "$RELEASE" ]; then write "$good" .release-before; fi
   write "$RELEASE" .release
   finished=yes
+  # From now on the master account of the database works only inside its own container.
+  docker compose exec -T db psql -U ismatimes -d postgres -qc 'alter role ismatimes password null'
 
   # Keep only this version and the one before it, so the disk does not fill up.
   before=$(saved .release-before)
