@@ -64,7 +64,10 @@ export default buildConfig({
       actions: ['/components/admin/HeaderActions#HeaderActions'],
       afterLogin: ['/components/admin/HeaderActions#LanguageSwitch'],
       graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
-      providers: ['/components/admin/GuideTour#GuideProvider'],
+      providers: [
+        '/components/admin/GuideTour#GuideProvider',
+        '/components/admin/PasswordEye#PasswordEyes',
+      ],
       Nav: '/components/admin/Nav#Nav',
       views: {
         dashboard: { Component: '/components/admin/Dashboard#Dashboard' },

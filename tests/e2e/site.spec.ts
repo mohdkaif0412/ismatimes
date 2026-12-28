@@ -536,3 +536,40 @@ test('an editor changes a policy page in the panel, and it is public only withou
   }).toPass({ timeout: 15_000 })
   expect(await main()).toContain('बदला शीर्षक')
 })
+
+test('the footer: sections, lists that fold only on phones, contact and newest stories', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const footer = page.locator('footer')
+  const sections = footer.getByRole('navigation', { name: 'सभी सेक्शन' })
+  await expect(sections.getByRole('link').first()).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'संपर्क करें' })).toBeVisible()
+  await expect(footer.locator('article').first()).toBeVisible()
+  const about = footer.getByRole('link', { name: 'हमारे बारे में' })
+  await expect(about).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(about).toBeHidden()
+  await footer.getByText('ISMA TIMES के बारे में').click()
+  await expect(about).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).include('footer').analyze()
+  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([])
+})
+
+test('the logo stands in a circle in the header, the footer and the newsroom', async ({ page }) => {
+  const isCircle = async (area: string) => {
+    const logo = page.locator(`${area} span:has(> img[src*="symbol"]), ${area} span:has(> picture)`)
+    const shape = await logo.first().evaluate((node) => {
+      const { width, height } = node.getBoundingClientRect()
+      return { wide: width === height, round: parseFloat(getComputedStyle(node).borderRadius) }
+    })
+    expect(shape.wide).toBe(true)
+    expect(shape.round).toBeGreaterThanOrEqual(50)
+  }
+  await page.goto('/')
+  await isCircle('header')
+  await isCircle('footer')
+  await page.goto('/admin/login')
+  await isCircle('.it-login')
+})
