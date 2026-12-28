@@ -188,6 +188,17 @@ it('a password that is missing or has strange signs stops the update before anyt
   expect(state()).toEqual({ online: 'good 1', release: 'v1', before: null })
 })
 
+it('during an update visitors wait, and no form is sent twice', () => {
+  const rules = readFileSync('deploy/caddy/Caddyfile', 'utf8')
+  expect(rules).toMatch(/^\s+lb_try_duration 30s$/m)
+  // Without it the text of a waiting form is lost at the second try.
+  expect(rules).toMatch(/^\s+request_buffers 1MB$/m)
+  // An old connection could break after the form was sent. A new one either opens or does not.
+  expect(rules).toMatch(/^\s+keepalive off$/m)
+  // This line would allow sending a form again after it arrived.
+  expect(rules).not.toContain('lb_retry_match')
+})
+
 describe('restore.sh', () => {
   const calls = () => readFileSync(path.join(fake, 'calls'), 'utf8').split('\n')
   it('takes the newest file by itself, and brings it up to date before anything is switched', () => {

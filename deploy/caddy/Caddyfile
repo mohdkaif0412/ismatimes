@@ -22,6 +22,8 @@
 		# because an old one could break after the form was already sent.
 		lb_try_duration 30s
 		lb_try_interval 250ms
+		# Without this the text of a waiting form or story would be lost at the second try.
+		request_buffers 1MB
 		transport http {
 			keepalive off
 		}
