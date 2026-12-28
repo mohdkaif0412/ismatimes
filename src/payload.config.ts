@@ -64,9 +64,11 @@ export default buildConfig({
       actions: ['/components/admin/HeaderActions#HeaderActions'],
       afterLogin: ['/components/admin/HeaderActions#LanguageSwitch'],
       graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
+      providers: ['/components/admin/GuideTour#GuideProvider'],
       Nav: '/components/admin/Nav#Nav',
       views: {
         dashboard: { Component: '/components/admin/Dashboard#Dashboard' },
+        guide: { Component: '/components/admin/GuidePage#GuidePage', path: '/guide' },
         login: { Component: '/components/admin/TwoStepLogin#LoginPage', path: '/login' },
         // Payload does not let us change its own "/reset" page, which has no room for the code.
         newPassword: {

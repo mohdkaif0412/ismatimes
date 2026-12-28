@@ -63,11 +63,17 @@ export default defineConfig({
       dependencies: ['language'],
     },
     {
+      name: 'guide',
+      testMatch: 'guide.spec.ts',
+      use: devices['Desktop Chrome'],
+      dependencies: ['site'],
+    },
+    {
       // Last, and with its own website: here the database stops answering.
       name: 'hanging',
       testMatch: 'hanging.spec.ts',
       use: devices['Desktop Chrome'],
-      dependencies: ['site'],
+      dependencies: ['guide'],
     },
   ],
   webServer: {

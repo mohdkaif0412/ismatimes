@@ -101,6 +101,7 @@ export async function Nav({ payload, user, i18n, visibleEntities }: Props) {
   return (
     <NavFrame
       home={{ id: 'nav-dashboard', label: t('डैशबोर्ड'), href: '/admin', icon: 'dashboard' }}
+      guide={{ id: 'nav-guide', label: t('ऑनबोर्डिंग गाइड'), href: '/admin/guide', icon: 'guide' }}
       groups={groups.filter(({ items }) => items.length)}
       write={{ label: t('नई खबर लिखें'), href: NEW_STORY }}
       account={{ name: user.name, label: t('मेरा अकाउंट') }}

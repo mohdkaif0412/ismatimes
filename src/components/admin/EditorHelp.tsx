@@ -19,11 +19,16 @@ function goTo(field: string, tab: number | null) {
     document.querySelectorAll<HTMLButtonElement>('.tabs-field__tab-button')[tab]?.click()
   }
   setTimeout(() => {
-    const place = document.getElementById(`field-${field.replace(/\./g, '__')}`)
+    const place =
+      document.getElementById(`field-${field.replace(/\./g, '__')}`) ??
+      // The large text editor is the only field without a name of its own on the page.
+      (field === 'body'
+        ? document.querySelector<HTMLElement>('.rich-text-lexical [contenteditable="true"]')
+        : null)
     const box = place?.closest<HTMLElement>('.field-type') ?? place
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     box?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
-    const target = place?.matches('input, textarea, button')
+    const target = place?.matches('input, textarea, button, [contenteditable]')
       ? place
       : box?.querySelector<HTMLElement>('input, textarea, button, [contenteditable="true"]')
     target?.focus({ preventScroll: true })
