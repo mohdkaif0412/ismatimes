@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { bodyBlocks } from '@/blocks'
 import { isUpright, parseEmbed } from '@/lib/embeds'
+import { linkIn } from '@/lib/other-language'
 import { fullTime } from '@/lib/time'
 import type { Article, Document, Media } from '@/payload-types'
 import { toCard } from '@/site/cards'
@@ -324,7 +325,11 @@ const converters =
       // Old links to this paper stay on the new site, whatever its domain is while testing.
       const own = url.match(/^https?:\/\/(?:www\.)?ismatimes\.com(\/.*)?$/i)
       return (
-        <a href={own ? (own[1] ?? '/') : url} rel={own ? undefined : 'noopener'} className="link">
+        <a
+          href={linkIn(own ? (own[1] ?? '/') : url, options.language)}
+          rel={own ? undefined : 'noopener'}
+          className="link"
+        >
           {children}
         </a>
       )

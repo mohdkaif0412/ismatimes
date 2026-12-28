@@ -10,6 +10,7 @@ import { FIRST_DRAFTS, updatePolicyPages } from '@/import/policy-pages'
 import { missingFacts, plainLines } from '@/lib/missing-facts'
 import type { Page } from '@/payload-types'
 import { POLICY_TEXTS } from '@/policy-texts'
+import { POLICY_TEXTS_ENGLISH } from '@/policy-texts-english'
 import { pageBody, PAGE_SEEDS } from '@/seed-pages'
 import { readPage } from '@/site/pages'
 import { openNewsroom, type Newsroom } from './newsroom'
@@ -72,6 +73,24 @@ describe('the texts', () => {
       // Every missing fact names what is missing.
       expect(missingFacts(text)).not.toContain('?')
       expect(missingFacts(text).length).toBeGreaterThan(0)
+    },
+  )
+  it.each(POLICY_TEXTS.map((page) => [page.slug, page] as const))(
+    '%s says the same in English: headings, lists, links, numbers and missing facts',
+    (slug, { text }) => {
+      const english = POLICY_TEXTS_ENGLISH[slug]
+      const kinds = (value: string) =>
+        value.split('\n').map((line) => line.match(/^(## |- )/)?.[0] ?? 'text')
+      expect(kinds(english.text)).toEqual(kinds(text))
+      const facts = (value: string) =>
+        value.split('\n').map((line) => ({
+          links: [...line.matchAll(/\]\(([^)]*)\)/g)].map((match) => match[1]).sort(),
+          numbers: (line.match(/\d+/g) ?? []).sort(),
+          missing: missingFacts(line).length,
+        }))
+      expect(facts(english.text)).toEqual(facts(text))
+      expect(`${english.title}${english.description}${english.text}`).not.toMatch(/[\u0900-\u097f]/)
+      expect(english.description.length).toBeLessThanOrEqual(300)
     },
   )
   it('uses the contact address from the site settings and no phone number', () => {
@@ -199,6 +218,8 @@ describe('the update of old drafts', () => {
     expect(textOf(page)).toContain('खबर रिपोर्टर से पाठक तक')
     expect([page._status, page.title]).toEqual(['draft', 'संपादकीय नीति'])
     expect(page.seoDescription).toBeTruthy()
+    expect(page.titleEnglish).toBe('Editorial policy')
+    expect(plainLines(page.bodyEnglish)).toContain('Our independence')
     expect(await readPage(room.payload, 'editorial-policy', true)).toBeNull()
     for (const slug of [
       'corrections',
@@ -211,6 +232,22 @@ describe('the update of old drafts', () => {
 
     const again = { ...expected, 'editorial-policy': 'ready' }
     expect(await outcomes(true)).toEqual(again)
+
+    // A draft from before the translation gets it. The Hindi text stays, and English of an editor too.
+    const english = (data: object) =>
+      room.payload.update({ collection: 'pages', id: page.id, draft: true, data })
+    await english({ titleEnglish: null, bodyEnglish: null, seoDescriptionEnglish: null })
+    expect((await outcomes(false))['editorial-policy']).toBe('english')
+    expect((await newest('editorial-policy')).bodyEnglish).toBeNull()
+    expect((await outcomes(true))['editorial-policy']).toBe('english')
+    const filled = await newest('editorial-policy')
+    expect([filled._status, filled.body]).toEqual(['draft', page.body])
+    expect(plainLines(filled.bodyEnglish)).toContain('Our independence')
+    await english({ bodyEnglish: pageBody('Written by an editor') })
+    expect(await outcomes(true)).toEqual(again)
+    expect(plainLines((await newest('editorial-policy')).bodyEnglish)).toEqual([
+      'Written by an editor',
+    ])
     // Once somebody edits the new text, it is theirs.
     await room.api('editor', 'PATCH', `/pages/${page.id}?draft=true`, {
       title: 'बदला',

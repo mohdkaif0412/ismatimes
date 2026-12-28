@@ -1,11 +1,13 @@
 import Link from 'next/link'
 
+import { linkIn } from '@/lib/other-language'
 import type { NavLink, Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 import { Band } from './Band'
 import { TextCard } from './cards'
 import { Social } from './Header'
 import { DownIcon, MailIcon, PenIcon, PhoneIcon, UpIcon } from './icons'
+import { LanguageLink } from './LanguageLink'
 import { Brand } from './Logo'
 import { buttonStyle } from './Notice'
 
@@ -16,10 +18,11 @@ const ABOUT = ['/about-us/', '/team/', '/ownership/', '/advertise/', '/contact-u
 
 export function Footer({ shell, language }: Props) {
   const t = TEXT[language]
-  const about = shell.trust.filter(({ href }) => ABOUT.includes(href))
-  const rules = shell.trust.filter(({ href }) => !ABOUT.includes(href))
-  const mistake = shell.trust.find(({ href }) => href === '/corrections/') ?? {
-    href: '/contact-us/',
+  const paper = ABOUT.map((path) => linkIn(path, language))
+  const about = shell.trust.filter(({ href }) => paper.includes(href))
+  const rules = shell.trust.filter(({ href }) => !paper.includes(href))
+  const mistake = shell.trust.find(({ href }) => href === linkIn('/corrections/', language)) ?? {
+    href: linkIn('/contact-us/', language),
   }
   return (
     <footer className="brand-band mt-14 lg:mt-20 print:hidden">
@@ -109,15 +112,12 @@ export function Footer({ shell, language }: Props) {
               </a>
             </li>
             <li>
-              <Link
-                href={language === 'hi' ? '/en/' : '/'}
-                prefetch={false}
-                lang={language === 'hi' ? 'en' : 'hi'}
-                hrefLang={language === 'hi' ? 'en' : 'hi'}
+              <LanguageLink
+                to={language === 'hi' ? 'en' : 'hi'}
                 className={`${contact} font-system`}
               >
                 {t.otherLanguage}
-              </Link>
+              </LanguageLink>
             </li>
             <li>
               <a href="#content" data-top="" className={contact}>

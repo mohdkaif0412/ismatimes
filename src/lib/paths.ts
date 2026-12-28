@@ -7,10 +7,12 @@ export const sectionPath = (section: string, language: Language = 'hi') =>
   `${homePath(language)}category/${section}/`
 export const districtPath = (section: string, district: string, language: Language = 'hi') =>
   `${sectionPath(section, language)}${district}/`
-export const topicPath = (topic: string) => `/tag/${topic}/`
+export const topicPath = (topic: string, language: Language = 'hi') =>
+  `${homePath(language)}tag/${topic}/`
 /** Page 1 has the plain address. */
 export const pagePath = (base: string, page: number) => (page > 1 ? `${base}page/${page}/` : base)
-export const authorPath = (author: string) => `/author/${author}/`
+export const authorPath = (author: string, language: Language = 'hi') =>
+  `${homePath(language)}author/${author}/`
 
 /** One spelling for each address, so redirects always match: "/गया", "/%E0..." -> "/गया/" */
 export function cleanPath(value: string): string {

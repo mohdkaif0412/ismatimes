@@ -1,5 +1,6 @@
 import type { Page } from './payload-types'
 import { POLICY_TEXTS } from './policy-texts'
+import { POLICY_TEXTS_ENGLISH } from './policy-texts-english'
 
 type Seed = {
   slug: Page['slug']
@@ -103,6 +104,18 @@ function inline(line: string): object[] {
   }
   if (end < line.length || !parts.length) parts.push(text(line.slice(end)))
   return parts
+}
+
+/** The English boxes of a page in the newsroom. Only the policy pages start with a translation. */
+export function englishFields(slug: Page['slug']) {
+  const english = Object.entries(POLICY_TEXTS_ENGLISH).find(([key]) => key === slug)?.[1]
+  return english
+    ? {
+        titleEnglish: english.title,
+        bodyEnglish: pageBody(english.text),
+        seoDescriptionEnglish: english.description,
+      }
+    : {}
 }
 
 export function pageBody(source: string): Page['body'] {

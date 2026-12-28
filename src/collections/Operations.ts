@@ -35,6 +35,9 @@ const refuseUnfinished: CollectionBeforeValidateHook = ({ data, originalDoc, req
     ['title', missingFacts(page.title ?? '')],
     ['body', plainLines(page.body).flatMap(missingFacts)],
     ['seoDescription', missingFacts(page.seoDescription ?? '')],
+    ['titleEnglish', missingFacts(page.titleEnglish ?? '')],
+    ['bodyEnglish', plainLines(page.bodyEnglish).flatMap(missingFacts)],
+    ['seoDescriptionEnglish', missingFacts(page.seoDescriptionEnglish ?? '')],
   ] as const
   const errors = places
     .filter(([, missing]) => missing.length)
@@ -83,6 +86,23 @@ export const Pages: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     { name: 'body', type: 'richText', label: 'पेज', editor: pageEditor, required: true },
+    {
+      type: 'collapsible',
+      label: 'अंग्रेज़ी पेज',
+      admin: {
+        description: 'अंग्रेज़ी चुनने वाले पाठक यह देखते हैं। खाली रहे तो अंग्रेज़ी पेज पर ऊपर का लेख दिखता है।',
+      },
+      fields: [
+        { name: 'titleEnglish', type: 'text', label: 'शीर्षक (अंग्रेज़ी)', maxLength: 150 },
+        { name: 'bodyEnglish', type: 'richText', label: 'पेज (अंग्रेज़ी)', editor: pageEditor },
+        {
+          name: 'seoDescriptionEnglish',
+          type: 'textarea',
+          label: 'Google के लिए विवरण (अंग्रेज़ी)',
+          maxLength: 300,
+        },
+      ],
+    },
     {
       name: 'slug',
       type: 'select',

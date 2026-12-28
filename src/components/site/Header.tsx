@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { homePath } from '@/lib/paths'
 import { fullDate } from '@/lib/time'
 import { canSendMail } from '@/lib/server/mail'
 import type { NavLink, Shell } from '@/site/shell'
@@ -14,6 +15,7 @@ import {
   SOCIAL_ICONS,
   ThemeIcon,
 } from './icons'
+import { LanguageLink } from './LanguageLink'
 import { Brand } from './Logo'
 import { NavHover } from './NavHover'
 import { buttonStyle, chipStyle } from './Notice'
@@ -28,7 +30,7 @@ const round = 'hover:bg-paper calm grid size-11 shrink-0 place-items-center roun
 
 export function Header({ shell, language }: Props) {
   const t = TEXT[language]
-  const home = language === 'hi' ? '/' : '/en/'
+  const home = homePath(language)
   // The language has its own switch, so the menu does not repeat it.
   const nav = shell.nav.filter(({ href }) => href !== (language === 'hi' ? '/en/' : '/'))
 
@@ -40,7 +42,7 @@ export function Header({ shell, language }: Props) {
             <MenuIcon />
           </button>
           <Link
-            href="/search/"
+            href={`${home}search/`}
             prefetch={false}
             data-open="search"
             aria-label={t.search}
@@ -80,7 +82,7 @@ export function Header({ shell, language }: Props) {
             </Link>
             <SectionNav nav={nav} label={t.sections} more={t.moreSections} />
             <Link
-              href="/search/"
+              href={`${home}search/`}
               prefetch={false}
               data-open="search"
               aria-label={t.search}
@@ -181,26 +183,23 @@ function Trending({ topics, label }: { topics: NavLink[]; label: string }) {
 
 function LanguageLinks({ language }: { language: Language }) {
   const options = [
-    { code: 'hi', href: '/', name: 'हिन्दी' },
-    { code: 'en', href: '/en/', name: 'English' },
-  ]
+    { code: 'hi', name: 'हिन्दी' },
+    { code: 'en', name: 'English' },
+  ] as const
   return (
     <ul
       aria-label={TEXT[language].language}
       className="border-line text-small flex rounded-full border p-0.5"
     >
-      {options.map(({ code, href, name }) => (
+      {options.map(({ code, name }) => (
         <li key={code}>
-          <Link
-            href={href}
-            prefetch={false}
-            hrefLang={code}
-            lang={code}
-            aria-current={code === language ? 'true' : undefined}
+          <LanguageLink
+            to={code}
+            current={code === language}
             className={`flex h-9 items-center rounded-full px-3 ${code === language ? 'bg-paper strong hang' : 'text-soft hover:text-ink font-system'}`}
           >
             {name}
-          </Link>
+          </LanguageLink>
         </li>
       ))}
     </ul>
@@ -233,7 +232,7 @@ function JoinButton({ shell, language }: Props) {
   }
   if (!canSendMail) return null
   return (
-    <Link href="/newsletter/" prefetch={false} className={buttonStyle}>
+    <Link href={`${homePath(language)}newsletter/`} prefetch={false} className={buttonStyle}>
       {t.forms.newsletter}
     </Link>
   )
@@ -274,7 +273,7 @@ function MenuPanel({ shell, nav, language }: Props & { nav: NavLink[] }) {
           </nav>
         )}
         <Link
-          href={`${language === 'en' ? '/en' : ''}/saved/`}
+          href={`${homePath(language)}saved/`}
           prefetch={false}
           className="strong hover:text-accent flex min-h-11 items-center gap-2"
         >

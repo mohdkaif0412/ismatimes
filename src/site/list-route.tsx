@@ -6,6 +6,7 @@ import { cache } from 'react'
 
 import { JsonLd } from '@/components/site/JsonLd'
 import { ListPage, type Head } from '@/components/site/ListPage'
+import { linkIn } from '@/lib/other-language'
 import {
   authorPath,
   cleanPath,
@@ -29,7 +30,7 @@ import {
 } from './lists'
 import { crumbData, profileData } from './seo'
 import { readShell } from './shell'
-import { findRedirect } from './story'
+import { findRedirect, readable } from './story'
 import { TEXT, type Language } from './text'
 
 type Kind = 'category' | 'tag' | 'author'
@@ -74,8 +75,8 @@ async function readHead(
       head: {
         kind,
         title: named(topic),
-        text: topic.description ?? null,
-        base: topicPath(topic.slug),
+        text: readable(topic.description, language),
+        base: topicPath(topic.slug, language),
         crumbs: [home],
       },
     }
@@ -88,12 +89,12 @@ async function readHead(
       head: {
         kind,
         title: named(author),
-        text: author.bio ?? null,
-        base: authorPath(author.slug),
+        text: readable(author.bio, language),
+        base: authorPath(author.slug, language),
         crumbs: [home],
         person: {
-          jobTitle: author.jobTitle ?? null,
-          beat: author.beat ?? null,
+          jobTitle: readable(author.jobTitle, language),
+          beat: readable(author.beat, language),
           photo: toPicture(author.photo),
           links: (author.links ?? []).map(({ label, url }) => ({ label, href: url })),
         },
@@ -151,8 +152,10 @@ const read = cache(async (kind: Kind, address: string, language: Language) => {
   const payload = await getPayload({ config })
   const found = await readHead(payload, kind, path.names, language)
   if (!found) return null
-  // Topics and authors have one page for both languages. Sections have one for each.
-  const only = kind === 'category' ? language : undefined
+  // Sections have one page for each language. Hindi topics and writers show the stories of both
+  // languages. The English page shows the English ones, or everything while there are none yet.
+  const count = async () => (await readList(payload, found.where, 1, language, language))?.total
+  const only = kind === 'category' || (language === 'en' && (await count())) ? language : undefined
   const list = await readList(payload, found.where, path.page, language, only)
   if (!list) return null
   const [explainer, newest, popular, { topics }] = await Promise.all([
@@ -200,12 +203,13 @@ export async function ListRoute({ kind, path, language }: Input) {
   if (!found) {
     const place = readListPath(path)
     if (place) {
-      const start = `${language === 'en' ? '/en' : ''}/${kind}/`
+      // The newsroom notes a new name of a topic or writer once, for the Hindi address.
+      const start = `${language === 'en' && kind === 'category' ? '/en' : ''}/${kind}/`
       const to = await findRedirect(
         await getPayload({ config }),
         cleanPath(`${start}${place.names.join('/')}/`),
       )
-      if (to) permanentRedirect(encodeURI(to))
+      if (to) permanentRedirect(encodeURI(linkIn(to, language)))
     }
     notFound()
   }
