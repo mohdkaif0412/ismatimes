@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 
 import { missingFacts } from '../src/lib/missing-facts'
 import { POLICY_TEXTS } from '../src/policy-texts'
+import { POLICY_TEXTS_ENGLISH } from '../src/policy-texts-english'
 
 /**
  * corepack pnpm policy-review writes docs/policy-review.html: the six policy pages for the meeting
@@ -298,6 +299,10 @@ ${POLICY_TEXTS.map(
 <p><small>पता: /${slug}/</small></p>
 <p><small>Google के लिए विवरण: ${safe(description)}</small></p>
 ${page(text)}
+<h2 lang="en">English: ${safe(POLICY_TEXTS_ENGLISH[slug].title)}</h2>
+<p lang="en"><small>Address: /en/${slug}/</small></p>
+<p lang="en"><small>Description for Google: ${safe(POLICY_TEXTS_ENGLISH[slug].description)}</small></p>
+<div lang="en">${page(POLICY_TEXTS_ENGLISH[slug].text)}</div>
 <div class="sign">
 <p>☐ मंज़ूर &nbsp;&nbsp;&nbsp; ☐ बदलाव चाहिए</p>
 <p>बदलाव: ${line}</p>
