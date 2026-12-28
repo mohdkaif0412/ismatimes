@@ -1,6 +1,7 @@
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 
 import { env } from '../../env'
+import { MAIL_LIMITS } from './time-limits'
 
 export const hasMail = Boolean(env.SMTP_HOST)
 /** On your own computer emails are printed in the terminal, so forms can be tried there too. */
@@ -18,6 +19,7 @@ export const mailAdapter = hasMail
         secure: Number(env.SMTP_PORT) === 465,
         requireTLS: Number(env.SMTP_PORT) !== 465,
         auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+        ...MAIL_LIMITS,
       },
     })
   : undefined

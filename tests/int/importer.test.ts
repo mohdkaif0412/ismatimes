@@ -72,7 +72,7 @@ it('a dry run saves nothing and downloads nothing', async () => {
 it('copies a story with its old date, even without alt text or credit', async () => {
   const [line] = await run([post(1)])
   expect(line).toMatchObject({ outcome: 'new', photos: 2 })
-  const { json } = await room.api(null, 'GET', `/articles/${(await bySlug('old-story-1')).id}`)
+  const json = (await room.asVisitor((await bySlug('old-story-1')).id))!
   expect(json).toMatchObject({
     headline: 'पुरानी खबर & फ़ोटो',
     summary: 'पुराना सारांश',
@@ -81,8 +81,8 @@ it('copies a story with its old date, even without alt text or credit', async ()
     language: 'hi',
     label: 'news',
   })
-  expect(json.authors[0].slug).toBe('isma-times-desk')
-  expect(json.section.slug).toBe('india')
+  expect((json.authors![0] as { slug: string }).slug).toBe('isma-times-desk')
+  expect((json.section as { slug: string }).slug).toBe('india')
   expect(json.meaningfullyUpdatedAt).toBeFalsy()
 })
 

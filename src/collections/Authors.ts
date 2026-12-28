@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { allow, allowField, anyone, hiddenBelow } from '../access/roles'
+import { allow, allowField, staffAndSite, hiddenBelow } from '../access/roles'
 import { slugField } from '../fields/slug'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { authorPath } from '../lib/paths'
@@ -20,7 +20,7 @@ export const Authors: CollectionConfig = {
     hidden: hiddenBelow('editor'),
   },
   access: {
-    read: anyone,
+    read: staffAndSite,
     create: allow('editor'),
     update: allow('editor'),
     delete: allow('admin'),

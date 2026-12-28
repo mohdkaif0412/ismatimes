@@ -62,6 +62,13 @@ export default defineConfig({
       use: devices['Desktop Chrome'],
       dependencies: ['language'],
     },
+    {
+      // Last, and with its own website: here the database stops answering.
+      name: 'hanging',
+      testMatch: 'hanging.spec.ts',
+      use: devices['Desktop Chrome'],
+      dependencies: ['site'],
+    },
   ],
   webServer: {
     command: 'node_modules/.bin/next start -H localhost -p 3401',

@@ -6,7 +6,7 @@ import {
   type CollectionConfig,
 } from 'payload'
 
-import { allow, atLeast, hiddenBelow, nobody } from '../access/roles'
+import { allow, atLeast, hiddenBelow, nobody, staffAndSite } from '../access/roles'
 import { pageEditor } from '../fields/editor'
 import { auditChange, auditDelete } from '../lib/audit-hooks'
 import { missingFacts, plainLines } from '../lib/missing-facts'
@@ -59,7 +59,9 @@ export const Pages: CollectionConfig = {
     hidden: hiddenBelow('editor'),
   },
   access: {
-    read: ({ req }) => atLeast(req.user, 'editor') || { _status: { equals: 'published' } },
+    read: ({ req }) =>
+      atLeast(req.user, 'editor') ||
+      (staffAndSite({ req }) && { _status: { equals: 'published' } }),
     readVersions: allow('editor'),
     create: allow('editor'),
     update: allow('editor'),

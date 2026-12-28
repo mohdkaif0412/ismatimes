@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Payload, TypedUser, Where } from 'payload'
+import { Suspense } from 'react'
 
 import { atLeast, roleOf } from '../../access/roles'
 import {
@@ -17,6 +18,7 @@ import { idOf } from '../../lib/relation'
 import { fullDate, shortTime, startOfDayInIndia } from '../../lib/time'
 import type { Article } from '../../payload-types'
 import { STAGE_LABELS, stageOf } from '../../workflow/rules'
+import { BackupNote } from './BackupNote'
 import { readThumb, Thumb } from './cells'
 import { ViewsChart } from './ViewsChart'
 
@@ -66,6 +68,11 @@ export async function Dashboard({ payload, user, i18n, searchParams }: Props) {
       <Desk {...{ payload, user, language, t }} />
       {atLeast(user, 'sub_editor') && (
         <Numbers {...{ payload, user, language, t }} period={readPeriod(searchParams?.days)} />
+      )}
+      {atLeast(user, 'admin') && (
+        <Suspense>
+          <BackupNote language={language} />
+        </Suspense>
       )}
     </div>
   )

@@ -208,10 +208,18 @@ the reader forms use it.
 ## 10. Every day, week and month
 
 - **Every night** at 2:30 the database and all photos are copied. The database is kept 14 days on the
-  server and 60 days in R2; photos exist in R2 and on the server.
+  server and 60 days in R2; photos exist in R2 and on the server. Once a day the website looks for the
+  newest copy. If it is older than 26 hours or much smaller than the one before, `ALERT_EMAIL` gets an
+  email. Admins see its date and size at the bottom of the newsroom's first page.
 - **Every month** run `./restore.sh test`. A backup nobody has tried is only a hope.
 - **An outside watcher:** create a free check on `https://ismatimes.com/healthz` with a service such as
   UptimeRobot, with an alarm to your phone. If `ALERT_EMAIL` is set, the website also sends errors by
   email.
-- **Updates:** `cd ~/ismatimes/deploy && ./update.sh`. It saves a backup, updates, and starts.
+- **Updates:** `cd ~/ismatimes/deploy && ./update.sh`. It saves a backup, updates, and starts. If the
+  new version does not work, the last good one is started again by itself, and the last lines say
+  "THE UPDATE FAILED". Then nothing is lost: send those lines to the developer.
+- **Rule for developers: a database change must work with the version before it.** Going back changes
+  the website, never the database. So a change may add things (a new table, a new field that may be
+  empty), and the old version does not notice. Removing or renaming takes two updates: first a version
+  that does not use the old field any more, and only in a later update the change that removes it.
 - Look at free space now and then: `df -h`. Old versions go away with `docker image prune -a`.

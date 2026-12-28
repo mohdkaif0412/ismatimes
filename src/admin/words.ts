@@ -6,6 +6,10 @@ export type AdminLanguage = 'en' | 'hi'
 export const adminLanguage = (value: unknown): AdminLanguage => (value === 'hi' ? 'hi' : 'en')
 
 const ENGLISH: Record<string, string> = {
+  'सबसे नया बैकअप': 'Newest backup',
+  'कोई नहीं': 'none',
+  'बैकअप की जानकारी अभी नहीं मिली।': 'The backups could not be looked up just now.',
+  'बैकअप में गड़बड़ है। डेवलपर को बताएँ।': 'Something is wrong with the backups. Tell the developer.',
   // The redesigned panel
   'AI टूल (ChatGPT, Gemini आदि)': 'AI tools (ChatGPT, Gemini and others)',
   'कई AI टूल अपना पता नहीं बताते। इसलिए AI की असली संख्या इससे ज़्यादा हो सकती है।':
