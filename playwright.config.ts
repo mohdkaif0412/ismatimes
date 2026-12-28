@@ -51,10 +51,16 @@ export default defineConfig({
       dependencies: ['looks'],
     },
     {
+      name: 'language',
+      testMatch: 'language.spec.ts',
+      use: devices['Desktop Chrome'],
+      dependencies: ['back'],
+    },
+    {
       name: 'site',
       testMatch: 'site.spec.ts',
       use: devices['Desktop Chrome'],
-      dependencies: ['back'],
+      dependencies: ['language'],
     },
   ],
   webServer: {

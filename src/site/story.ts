@@ -123,6 +123,10 @@ export function lastChange(
   return newest > shown ? new Date(newest).toISOString() : present
 }
 
+/** A profile exists in one language only. An English page leaves out what is written in Hindi. */
+export const readable = (words: string | null | undefined, language: Language) =>
+  words && (language === 'hi' || !/\p{Script=Devanagari}/u.test(words)) ? words : null
+
 /** Turns a saved story into exactly what the page shows. Also used for the newsroom preview. */
 export function toStory(
   article: Article,
@@ -134,9 +138,6 @@ export function toStory(
   const isHindi = language === 'hi'
   const name = (item: { name: string; nameEnglish?: string | null }) =>
     isHindi ? item.name : item.nameEnglish || item.name
-  // A profile exists in one language only. An English page leaves out what is written in Hindi.
-  const readable = (words?: string | null) =>
-    words && (isHindi || !/\p{Script=Devanagari}/u.test(words)) ? words : ''
   const nodes = article.body?.root.children ?? []
   const updates = liveUpdates(article)
     .map((fields, index) => ({
@@ -161,9 +162,9 @@ export function toStory(
     updatedAt: lastChange(article, updates, now),
     authors: (article.authors ?? []).filter(isDoc).map((author) => ({
       name: name(author),
-      href: authorPath(author.slug),
-      jobTitle: readable(author.jobTitle),
-      bio: readable(author.bio),
+      href: authorPath(author.slug, language),
+      jobTitle: readable(author.jobTitle, language) ?? '',
+      bio: readable(author.bio, language) ?? '',
       photo: toPicture(author.photo),
     })),
     sources: (article.sources ?? []).map((source) => ({
@@ -176,7 +177,7 @@ export function toStory(
     })),
     topics: (article.topics ?? [])
       .filter(isDoc)
-      .map((topic) => ({ name: name(topic), href: topicPath(topic.slug) })),
+      .map((topic) => ({ name: name(topic), href: topicPath(topic.slug, language) })),
     district: isDoc(article.district)
       ? { slug: article.district.slug, name: name(article.district) }
       : null,

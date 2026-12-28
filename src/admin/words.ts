@@ -325,6 +325,13 @@ const ENGLISH: Record<string, string> = {
   'जा रहा है': 'Being sent',
   'भेज दिया': 'Sent',
   'कितनों को गया': 'Sent to how many',
+  'अंग्रेज़ी पेज': 'English page',
+  'अंग्रेज़ी चुनने वाले पाठक यह देखते हैं। खाली रहे तो अंग्रेज़ी पेज पर ऊपर का लेख दिखता है।':
+    'Readers who choose English see this. While it is empty, the English page shows the text above.',
+  'शीर्षक (अंग्रेज़ी)': 'Title (English)',
+  'पेज (अंग्रेज़ी)': 'Page (English)',
+  'Google के लिए विवरण (अंग्रेज़ी)': 'Description for Google (English)',
+  '970 × 120, फ़ोन पर 320 × 100': '970 × 120, on phones 320 × 100',
   'दूसरा कदम': 'Second step',
   'ऐप का कोड लिखें।': 'Enter the code from your app.',
   'पहले दो कदम वाला लॉगिन चालू करें।': 'First switch on two-step login.',

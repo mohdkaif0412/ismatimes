@@ -436,6 +436,19 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await login(context.request)
   const find = '/api/pages?where[slug][equals]=terms&draft=true&depth=0'
   const [{ id }] = (await (await context.request.get(find, { headers })).json()).docs
+  const english = async () => (await context.request.get('/en/terms/')).text()
+
+  // Without an English text, that page shows the Hindi one and says so. Then the text comes back.
+  const draft = `/api/pages/${id}?draft=true&depth=0`
+  const { bodyEnglish } = await (await context.request.get(draft, { headers })).json()
+  const setEnglish = (value: unknown) =>
+    context.request.patch(draft, { headers, data: { bodyEnglish: value, _status: 'draft' } })
+  expect((await setEnglish(null)).status()).toBe(200)
+  await expect(async () => {
+    expect(await english()).toContain('This text is only in Hindi so far.')
+  }).toPass({ timeout: 15_000 })
+  expect((await setEnglish(bodyEnglish)).status()).toBe(200)
+
   const page = await context.newPage()
   await page.goto(`/admin/collections/pages/${id}`)
   const text = page.locator('[data-field-path="body"] [contenteditable="true"]').first()
@@ -448,7 +461,7 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await page.keyboard.type(' (बदली सूची)')
   // The editor lets a click fall through the link, so that it is edited and not followed.
   await text.locator('a').first().click({ force: true })
-  await page.locator('.link-editor .link-edit').click()
+  await page.locator('[data-field-path="body"] .link-editor .link-edit').click()
   const drawer = page.getByRole('dialog').filter({ has: page.locator('input[name="url"]') })
   await drawer.locator('input[name="url"]').fill('/team/')
   await drawer.locator('button[type="submit"]').click()
@@ -465,6 +478,18 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await text.locator('p', { hasText: 'NEEDS INPUT' }).click({ clickCount: 3 })
   await page.keyboard.type('ये नियम जाँच के दिन से लागू हैं।')
   await expect(text).not.toContainText('NEEDS INPUT')
+
+  // The English page has the same gap, and it holds the page back too.
+  await page.locator('#action-save').click()
+  await expect(
+    page.getByText('First fill in: date from which the terms apply').first(),
+  ).toBeVisible()
+  const boxEnglish = page
+    .locator('[data-field-path="bodyEnglish"] [contenteditable="true"]')
+    .first()
+  await boxEnglish.locator('p', { hasText: 'NEEDS INPUT' }).click({ clickCount: 3 })
+  await page.keyboard.type('These rules hold from today.')
+  await expect(boxEnglish).not.toContainText('NEEDS INPUT')
   await page.locator('#action-save').click()
   await expect(async () => {
     const html = await main()
@@ -473,4 +498,11 @@ test('an editor changes a policy page in the panel, and it is public only withou
     }
     expect(html).not.toContain('NEEDS INPUT')
   }).toPass({ timeout: 15_000 })
+  await expect(async () => {
+    const html = await english()
+    expect(html).toContain('These rules hold from today.')
+    expect(html).not.toContain('This text is only in Hindi so far.')
+    expect(html).not.toContain('बदला शीर्षक')
+  }).toPass({ timeout: 15_000 })
+  expect(await main()).toContain('बदला शीर्षक')
 })

@@ -107,7 +107,7 @@ All of these are in `/admin`, in the group Income, for admins only.
 
 ## The policy pages
 
-- The texts are in `src/policy-texts.ts`; `corepack pnpm policy-pages` brings untouched drafts up to date.
+- The texts are in `src/policy-texts.ts`, and in English in `src/policy-texts-english.ts`; `corepack pnpm policy-pages` brings untouched drafts up to date.
 - Change a page in `/admin` under Website → Pages. It cannot be published while it holds `[NEEDS INPUT`.
 - `docs/policy-review.html` is for the meeting with the owner and the lawyer. `corepack pnpm policy-review`
   writes it again from the texts.

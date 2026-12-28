@@ -12,7 +12,7 @@ import { stopSubscriber } from '@/lib/server/subscribers'
 export async function POST(request: Request) {
   const direct = new URL(request.url).searchParams.get('token')
   const id = readLink('stop', direct ?? (await readForm(request))?.token)
-  if (id === null) return direct ? new Response(null, { status: 400 }) : answer('old-link')
+  if (id === null) return direct ? new Response(null, { status: 400 }) : answer('old-link', request)
   await stopSubscriber(await getPayload({ config }), id)
-  return direct ? new Response(null, { status: 200 }) : answer('unsubscribed')
+  return direct ? new Response(null, { status: 200 }) : answer('unsubscribed', request)
 }

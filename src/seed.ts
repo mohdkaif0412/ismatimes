@@ -3,7 +3,7 @@ import { createLocalReq, getPayload } from 'payload'
 
 import { addRedirect } from './lib/redirects'
 import { DESCRIPTIONS } from './seed-descriptions'
-import { pageBody, PAGE_SEEDS } from './seed-pages'
+import { englishFields, pageBody, PAGE_SEEDS } from './seed-pages'
 
 /**
  * The starting structure: sections, first districts, menu and homepage order.
@@ -157,6 +157,7 @@ for (const { slug, title, language, ready, text, description } of PAGE_SEEDS) {
       language,
       body: pageBody(text),
       seoDescription: description,
+      ...englishFields(slug),
       _status: ready ? 'published' : 'draft',
     },
   })

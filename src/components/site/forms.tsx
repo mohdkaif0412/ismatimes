@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react'
 
+import { homePath } from '@/lib/paths'
 import { TRAP } from '@/lib/server/form'
 import { TEXT, type Language } from '@/site/text'
 import { SearchIcon } from './icons'
 import { buttonStyle } from './Notice'
+
+/** The answer page then speaks the same language, also when the form itself was not readable. */
+export const formAction = (path: string, language: Language) =>
+  language === 'en' ? `${path}?language=en` : path
 
 const input =
   'border-line bg-card text-ink rounded-card calm mt-1.5 block w-full border px-3.5 py-2.5 font-sans text-[1rem] font-normal leading-6 min-h-12 hover:border-soft focus:border-accent user-invalid:border-live'
@@ -36,7 +41,7 @@ export function ContactForm({ language, subject }: { language: Language; subject
   return (
     <form
       method="post"
-      action="/api/contact"
+      action={formAction('/api/contact', language)}
       className="border-line bg-card rounded-card relative space-y-5 border p-5 md:p-7"
     >
       <Trap />
@@ -82,7 +87,7 @@ export function ContactForm({ language, subject }: { language: Language; subject
 export function JoinForm({ language }: { language: Language }) {
   const t = TEXT[language].forms
   return (
-    <form method="post" action="/api/newsletter/join" className="relative">
+    <form method="post" action={formAction('/api/newsletter/join', language)} className="relative">
       <Trap />
       <input type="hidden" name="language" value={language} />
       <Field label={t.email} fix={t.fix.email}>
@@ -166,7 +171,7 @@ export function SearchForm({
   const t = words.forms
   return (
     <form
-      action="/search/"
+      action={`${homePath(language)}search/`}
       role="search"
       className="space-y-3"
       {...(sections && { 'data-auto': '' })}

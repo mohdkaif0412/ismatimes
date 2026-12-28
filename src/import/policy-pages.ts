@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto'
 import { getPayload, type Payload } from 'payload'
 
 import { POLICY_TEXTS } from '../policy-texts'
-import { pageBody } from '../seed-pages'
+import { plainLines } from '../lib/missing-facts'
+import { englishFields, pageBody } from '../seed-pages'
 
 type Node = {
   type?: string
@@ -44,7 +45,7 @@ export const FIRST_DRAFTS: Record<string, string> = {
   terms: '224020cd709cd64c64b2bae2c8f502c3b22b1b9b2231754800a6a9a06cb95de9',
 }
 
-export type Outcome = 'replace' | 'ready' | 'edited' | 'published' | 'missing'
+export type Outcome = 'replace' | 'english' | 'ready' | 'edited' | 'published' | 'missing'
 
 /** Replaces the untouched first drafts. Saves only with "go", and always as a draft. */
 export async function updatePolicyPages(payload: Payload, go: boolean) {
@@ -77,8 +78,22 @@ export async function updatePolicyPages(payload: Payload, go: boolean) {
     }
     const body = pageBody(text)
     const now = pageSeal(page.title, page.body, page.seoDescription)
-    if (now === pageSeal(title, body, description)) add('ready')
-    else if (now !== FIRST_DRAFTS[slug]) add('edited')
+    if (now === pageSeal(title, body, description)) {
+      // Our own Hindi text: the translation belongs to it. English that somebody wrote stays.
+      const isEmpty =
+        !page.titleEnglish &&
+        !page.seoDescriptionEnglish &&
+        !plainLines(page.bodyEnglish).some((line) => line.trim())
+      add(isEmpty ? 'english' : 'ready')
+      if (isEmpty && go) {
+        await payload.update({
+          collection: 'pages',
+          id: page.id,
+          draft: true,
+          data: { ...englishFields(slug), _status: 'draft' },
+        })
+      }
+    } else if (now !== FIRST_DRAFTS[slug]) add('edited')
     else {
       add('replace')
       if (go) {
@@ -86,7 +101,13 @@ export async function updatePolicyPages(payload: Payload, go: boolean) {
           collection: 'pages',
           id: page.id,
           draft: true,
-          data: { title, body, seoDescription: description, _status: 'draft' },
+          data: {
+            title,
+            body,
+            seoDescription: description,
+            ...englishFields(slug),
+            _status: 'draft',
+          },
         })
       }
     }
@@ -96,6 +117,7 @@ export async function updatePolicyPages(payload: Payload, go: boolean) {
 
 const WORDS: Record<Outcome, (go: boolean) => string> = {
   replace: (go) => (go ? 'new text saved as a draft' : 'would get the new text'),
+  english: (go) => (go ? 'English text added to the draft' : 'would get the English text'),
   ready: () => 'has the new text already',
   edited: () => 'LEFT ALONE: somebody has changed it',
   published: () => 'LEFT ALONE: it is or was published',

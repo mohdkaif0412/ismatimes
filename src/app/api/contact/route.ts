@@ -21,13 +21,13 @@ const message = z.object({
 })
 
 export async function POST(request: Request) {
-  if (!isAllowed('contact', request.headers, 5, 60)) return answer('too-many')
+  if (!isAllowed('contact', request.headers, 5, 60)) return answer('too-many', request)
   const form = await readForm(request)
-  if (!form) return answer('failed')
+  if (!form) return answer('failed', request)
   // A spam program thinks it worked and does not try again.
-  if (form[TRAP]) return answer('message-sent')
+  if (form[TRAP]) return answer('message-sent', request)
   const data = message.safeParse(form)
-  if (!data.success) return answer('incomplete')
+  if (!data.success) return answer('incomplete', request)
   try {
     const payload = await getPayload({ config })
     await payload.create({ collection: 'contact-messages', data: data.data })
@@ -47,12 +47,12 @@ export async function POST(request: Request) {
           )
       }
     }
-    return answer('message-sent')
+    return answer('message-sent', request)
   } catch (error) {
     console.error(
       'A contact message was not saved:',
       error instanceof Error ? error.message : error,
     )
-    return answer('failed')
+    return answer('failed', request)
   }
 }

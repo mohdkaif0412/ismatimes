@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { cache } from 'react'
 
 import { env } from '../env'
+import { linkIn } from '../lib/other-language'
 import { districtPath, sectionPath, topicPath } from '../lib/paths'
 import { cardFields, toCard } from './cards'
 import { openPages } from './pages'
@@ -65,7 +66,7 @@ export async function readTopics(payload: Payload, language: Language, limit = 8
   )
   return rows.map((row): NavLink => ({
     label: language === 'hi' ? row.name : row.name_english || row.name,
-    href: topicPath(row.slug),
+    href: topicPath(row.slug, language),
   }))
 }
 
@@ -145,7 +146,7 @@ export const readShell = cache(async (payload: Payload, language: Language) => {
     // On English pages "होम" and "English" become one link: Home.
     if (language === 'en' && item.path === '/') return []
     if (language === 'en' && item.path === '/en/') return [{ label: 'Home', href: '/en/' }]
-    return [{ label: item.label, href: item.path }]
+    return [{ label: item.label, href: linkIn(item.path, language) }]
   })
   if (language === 'en') nav.sort((a, b) => Number(b.href === '/en/') - Number(a.href === '/en/'))
 
@@ -161,8 +162,16 @@ export const readShell = cache(async (payload: Payload, language: Language) => {
   return {
     nav,
     trust: footer.links?.length
-      ? footer.links.map(({ label, path }) => ({ label, href: path }))
-      : TRUST_LINKS[language].filter(({ href }) => open.has(href.slice(1, -1))),
+      ? footer.links.map(({ label, path }) => ({
+          // The newsroom writes this list once, in Hindi. Our own pages have a name in English too.
+          label:
+            TRUST_LINKS[language].find(({ href }) => language === 'en' && href === path)?.label ??
+            label,
+          href: linkIn(path, language),
+        }))
+      : TRUST_LINKS[language]
+          .filter(({ href }) => open.has(href.slice(1, -1)))
+          .map(({ label, href }) => ({ label, href: linkIn(href, language) })),
     footerText: footer.text ?? null,
     tagline: settings.tagline ?? null,
     email: settings.email ?? null,

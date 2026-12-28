@@ -108,7 +108,7 @@ export function toCard(story: CardStory, language: Language): Card {
       .filter((author) => author !== null)
       .map((author) => ({
         name: name(author),
-        href: authorPath(author.slug),
+        href: authorPath(author.slug, language),
         photo: toPicture(author.photo),
       })),
     videoId: story.videoId ?? null,

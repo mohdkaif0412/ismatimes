@@ -8,6 +8,7 @@ import { LEAST_FOR_GOOGLE } from './limits'
 import { openPages } from './pages'
 import type { Head } from '../components/site/ListPage'
 import type { Story } from './story'
+import { pageIn } from './page-english'
 import { TEXT, type Language } from './text'
 
 export const absolute = (path: string) =>
@@ -218,7 +219,17 @@ export async function sitemap(payload: Payload) {
      union all select case language when 'en' then '/en/' else '/' end || slug || '/', time, 6 from live
      order by rank, time desc limit 50000`,
   )
-  const urls = rows.map(
+  const { docs: pages } = await payload.find({
+    collection: 'pages',
+    where: { _status: { equals: 'published' } },
+    pagination: false,
+    depth: 0,
+    overrideAccess: false,
+  })
+  const english = pages
+    .filter((page) => pageIn(page.slug, page, 'en')?.isReady)
+    .map((page) => ({ path: `/en/${page.slug}/`, time: page.updatedAt }))
+  const urls = [...rows, ...english].map(
     ({ path, time }) =>
       `<url><loc>${xmlSafe(absolute(path))}</loc>${time ? `<lastmod>${indianTime(time)}</lastmod>` : ''}</url>`,
   )
@@ -350,6 +361,7 @@ export function robotsText(
     'Disallow: /api/',
     'Disallow: /preview/',
     'Disallow: /form/',
+    'Disallow: /en/form/',
     '',
     ...(blocked.length ? [...blocked.map((name) => `User-agent: ${name}`), 'Disallow: /', ''] : []),
     `Sitemap: ${env.SITE_URL}/sitemap.xml`,

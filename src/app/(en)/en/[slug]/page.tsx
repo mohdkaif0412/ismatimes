@@ -1,3 +1,4 @@
+import { isFixed, PageRoute, pageMetadata } from '@/site/page-route'
 import { storyMetadata, StoryRoute } from '@/site/story-route'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -6,9 +7,16 @@ type Props = { params: Promise<{ slug: string }> }
 export const revalidate = 60
 export const generateStaticParams = () => []
 
-export const generateMetadata = async ({ params }: Props) =>
-  storyMetadata('en', (await params).slug)
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params
+  return isFixed(slug) ? pageMetadata(slug, 'en') : storyMetadata('en', slug)
+}
 
 export default async function Page({ params }: Props) {
-  return <StoryRoute language="en" slug={(await params).slug} />
+  const { slug } = await params
+  return isFixed(slug) ? (
+    <PageRoute slug={slug} language="en" />
+  ) : (
+    <StoryRoute language="en" slug={slug} />
+  )
 }

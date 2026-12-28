@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 
 import { MissingPage } from '@/components/site/MissingPage'
+import { SearchForm } from '@/components/site/forms'
 import { buttonStyle } from '@/components/site/Notice'
 import { readNewest } from '@/site/lists'
 import { readShell } from '@/site/shell'
@@ -16,7 +17,8 @@ export default async function NotFound() {
   ])
   return (
     <MissingPage links={shell.sections} newest={newest} language="en">
-      <Link href="/en/" prefetch={false} className={buttonStyle}>
+      <SearchForm language="en" />
+      <Link href="/en/" prefetch={false} className={`${buttonStyle} mt-5`}>
         {TEXT.en.goHome}
       </Link>
     </MissingPage>
