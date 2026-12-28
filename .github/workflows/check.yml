@@ -1,0 +1,57 @@
+# Runs on every pull request: types, lint, unit tests, the build and the browser tests.
+# It uses an empty throwaway database and made-up values. No real secret is needed or available.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, lint and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      db:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: ismatimes
+          POSTGRES_DB: ismatimes
+          POSTGRES_PASSWORD: only-for-this-check
+        ports:
+          - 127.0.0.1:5440:5432
+        options: >-
+          --health-cmd "pg_isready -U ismatimes -d ismatimes"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      APP_ENV: development
+      SITE_URL: http://localhost:3400
+      DATABASE_URL: postgres://ismatimes:only-for-this-check@127.0.0.1:5440/ismatimes
+      PAYLOAD_SECRET: only-for-the-automatic-check-0123456789
+    steps:
+      # Pinned to exact versions, so nobody can swap them later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Make the two test databases
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docker/create-test-databases.sql
+      # The build looks into the database once, so its tables must exist.
+      - run: pnpm migrate
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: ./scripts/check.sh
