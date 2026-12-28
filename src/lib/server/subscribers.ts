@@ -2,13 +2,14 @@ import type { Payload } from 'payload'
 
 import { env } from '../../env'
 import type { Language } from '../../site/text'
+import { homePath } from '../paths'
 import { mailHtml } from './mail'
 import { signLink } from './signed'
 
 const CONFIRM_DAYS = 3
-const link = (step: 'confirm' | 'stop', id: number, days: number) =>
-  `${env.SITE_URL}/newsletter/?${step}=${signLink(step, id, days)}`
-export const stopLink = (id: number) => link('stop', id, 3650)
+const link = (step: 'confirm' | 'stop', id: number, days: number, language: Language) =>
+  `${env.SITE_URL}${homePath(language)}newsletter/?${step}=${signLink(step, id, days)}`
+export const stopLink = (id: number, language: Language = 'hi') => link('stop', id, 3650, language)
 /** Mail programs use this address for their own "unsubscribe" button. */
 export const oneClickStop = (id: number) =>
   `${env.SITE_URL}/api/newsletter/stop?token=${signLink('stop', id, 3650)}`
@@ -43,7 +44,7 @@ export async function askToSubscribe(payload: Payload, email: string, language: 
     ? await payload.update({ collection: 'subscribers', id: docs[0].id, data })
     : await payload.create({ collection: 'subscribers', data: { ...data, email } })
   const words = WORDS[language]
-  const url = link('confirm', id, CONFIRM_DAYS)
+  const url = link('confirm', id, CONFIRM_DAYS, language)
   await payload.sendEmail({
     to: email,
     subject: words.subject,

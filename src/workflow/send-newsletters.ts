@@ -25,7 +25,7 @@ export function newsletterMail(letter: Newsletter, subscriber: { id: number; ema
     headline: story.headline ?? '',
     summary: story.summary ?? '',
   }))
-  const stop = stopLink(subscriber.id)
+  const stop = stopLink(subscriber.id, letter.language)
   return {
     to: subscriber.email,
     subject: letter.subject,

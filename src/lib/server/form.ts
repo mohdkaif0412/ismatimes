@@ -1,6 +1,6 @@
 import { env } from '../../env'
 
-/** Shows the reader what happened, on a normal page. Works without JavaScript. */
+/** Shows the reader what happened, on a normal page. Works without JavaScript. Our forms name their language. */
 export type FormResult =
   | 'message-sent'
   | 'check-email'
@@ -11,8 +11,10 @@ export type FormResult =
   | 'old-link'
   | 'failed'
 
-export const answer = (result: FormResult) =>
-  new Response(null, { status: 303, headers: { Location: `/form/${result}/` } })
+export const answer = (result: FormResult, request?: Request) => {
+  const start = request && new URL(request.url).searchParams.get('language') === 'en' ? '/en' : ''
+  return new Response(null, { status: 303, headers: { Location: `${start}/form/${result}/` } })
+}
 
 const MOST_BYTES = 20_000
 

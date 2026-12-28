@@ -7,7 +7,7 @@ import { confirmSubscriber } from '@/lib/server/subscribers'
 
 export async function POST(request: Request) {
   const id = readLink('confirm', (await readForm(request))?.token)
-  if (id === null) return answer('old-link')
+  if (id === null) return answer('old-link', request)
   const found = await confirmSubscriber(await getPayload({ config }), id)
-  return answer(found ? 'subscribed' : 'old-link')
+  return answer(found ? 'subscribed' : 'old-link', request)
 }

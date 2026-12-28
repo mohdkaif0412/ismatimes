@@ -603,6 +603,23 @@ export interface Page {
     };
     [k: string]: unknown;
   };
+  titleEnglish?: string | null;
+  bodyEnglish?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  seoDescriptionEnglish?: string | null;
   slug:
     | 'about-us'
     | 'contact-us'
@@ -1349,6 +1366,9 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   language?: T;
   body?: T;
+  titleEnglish?: T;
+  bodyEnglish?: T;
+  seoDescriptionEnglish?: T;
   slug?: T;
   seoDescription?: T;
   updatedAt?: T;

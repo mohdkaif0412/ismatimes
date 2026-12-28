@@ -27,7 +27,11 @@ export function BreakingBar({ breaking, language }: { breaking: Breaking; langua
             />
             {t.breaking}
           </p>
-          <p className="text-ui min-w-0 grow py-1.5 font-serif font-bold">
+          {/* The newsroom writes one line for both languages. */}
+          <p
+            lang={/\p{Script=Devanagari}/u.test(breaking.text) ? 'hi' : 'en'}
+            className="text-ui min-w-0 grow py-1.5 font-serif font-bold"
+          >
             {breaking.href ? (
               <Link
                 href={breaking.href}

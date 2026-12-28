@@ -13,21 +13,21 @@ const wish = z.object({
 })
 
 export async function POST(request: Request) {
-  if (!canSendMail) return answer('failed')
-  if (!isAllowed('newsletter', request.headers, 5, 60)) return answer('too-many')
+  if (!canSendMail) return answer('failed', request)
+  if (!isAllowed('newsletter', request.headers, 5, 60)) return answer('too-many', request)
   const form = await readForm(request)
-  if (!form) return answer('failed')
-  if (form[TRAP]) return answer('check-email')
+  if (!form) return answer('failed', request)
+  if (form[TRAP]) return answer('check-email', request)
   const data = wish.safeParse(form)
-  if (!data.success) return answer('incomplete')
+  if (!data.success) return answer('incomplete', request)
   // Nobody can use our form to fill a stranger's inbox.
   if (!isAllowed(`newsletter ${data.data.email}`, new Headers(), 3, 24 * 60))
-    return answer('check-email')
+    return answer('check-email', request)
   try {
     await askToSubscribe(await getPayload({ config }), data.data.email, data.data.language)
-    return answer('check-email')
+    return answer('check-email', request)
   } catch (error) {
     console.error('A newsletter sign-up failed:', error instanceof Error ? error.message : error)
-    return answer('failed')
+    return answer('failed', request)
   }
 }

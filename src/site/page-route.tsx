@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
 
+import { say } from '@/admin/words'
 import { Face } from '@/components/site/cards'
 import { Crumbs } from '@/components/site/Crumbs'
 import { ContactForm } from '@/components/site/forms'
@@ -13,13 +14,15 @@ import { SectionLink } from '@/components/site/SectionLink'
 import { StoryBody } from '@/components/site/StoryBody'
 import { env } from '@/env'
 import { AD_PLACES, AD_SIZES, type AdPlace } from '@/lib/ad-places'
-import { authorPath } from '@/lib/paths'
+import { FIXED_PAGES, linkIn } from '@/lib/other-language'
+import { authorPath, homePath } from '@/lib/paths'
 import { robots } from '@/lib/robots'
 import { toPicture } from './cards'
+import { pageIn } from './page-english'
 import { readPage, type FixedSlug } from './pages'
 import { readShell, type Shell } from './shell'
-import type { BodyNode } from './story'
-import { TEXT } from './text'
+import { readable, type BodyNode } from './story'
+import { TEXT, type Language } from './text'
 
 const isLiveSite = env.APP_ENV === 'production'
 const find = cache(async (slug: FixedSlug) =>
@@ -31,34 +34,43 @@ const FALLBACK: Partial<Record<FixedSlug, string>> = {
   advertise: 'विज्ञापन दें',
 }
 
-export async function pageMetadata(slug: FixedSlug): Promise<Metadata> {
+/** Stories can never take these addresses: see RESERVED_SLUGS. */
+export const isFixed = (slug: string): slug is FixedSlug =>
+  FIXED_PAGES.some((value) => value === slug)
+
+export async function pageMetadata(slug: FixedSlug, language: Language): Promise<Metadata> {
   const found = await find(slug)
   if (!found) return {}
-  const title = found.page?.title ?? FALLBACK[slug]!
+  const shown = pageIn(slug, found.page, language)
+  const title = shown?.title ?? FALLBACK[slug]!
+  const hasBoth = pageIn(slug, found.page, 'en')!.isReady
+  const paths = { hi: `/${slug}/`, en: `/en/${slug}/` }
   return {
     title,
-    description: found.page?.seoDescription || `${title}: ISMA TIMES`,
-    alternates: { canonical: `/${slug}/` },
-    robots: found.isDraft ? { index: false } : robots,
+    description: shown?.description || `${title}: ISMA TIMES`,
+    alternates: { canonical: paths[language], ...(hasBoth && { languages: paths }) },
+    // An English page that still shows the Hindi text is for readers, not for Google.
+    robots: found.isDraft || shown?.isReady === false ? { index: false } : robots,
   }
 }
 
 /** About, contact, team, policies and advertising. */
-export async function PageRoute({ slug }: { slug: FixedSlug }) {
+export async function PageRoute({ slug, language }: { slug: FixedSlug; language: Language }) {
   const found = await find(slug)
   if (!found) notFound()
-  const { page, isDraft } = found
-  const t = TEXT.hi
-  const shell = await readShell(await getPayload({ config }), 'hi')
+  const { isDraft } = found
+  const page = pageIn(slug, found.page, language)
+  const t = TEXT[language]
+  const shell = await readShell(await getPayload({ config }), language)
   const hasForm = slug === 'contact-us' || slug === 'advertise'
   const title = page?.title ?? FALLBACK[slug]!
   return (
     <>
       <header className="border-line bg-paper border-b">
         <div className="wrap pt-2 pb-6 lg:pb-9">
-          <Crumbs crumbs={[{ name: t.home, href: '/' }]} language="hi" />
+          <Crumbs crumbs={[{ name: t.home, href: homePath(language) }]} language={language} />
           <h1
-            lang={page?.language ?? 'hi'}
+            lang={language === 'en' ? 'en' : (page?.language ?? 'hi')}
             className="text-title before:bg-highlight flex items-center gap-4 before:h-[0.95em] before:w-1.5 before:shrink-0 before:rounded-full"
           >
             {title}
@@ -72,20 +84,25 @@ export async function PageRoute({ slug }: { slug: FixedSlug }) {
               {t.draftPage}
             </p>
           )}
-          {page && (
+          {page?.isReady === false && (
+            <p className="border-line bg-paper rounded-card text-ui mb-6 border px-4 py-3">
+              {t.onlyHindi}
+            </p>
+          )}
+          {page?.body && (
             <article lang={page.language} className="text-story">
-              <StoryBody nodes={page.body.root.children as BodyNode[]} language="hi" />
+              <StoryBody nodes={page.body.root.children as BodyNode[]} language={language} />
             </article>
           )}
-          {slug === 'team' && <Writers />}
-          {slug === 'contact-us' && <ContactCards shell={shell} />}
-          {slug === 'advertise' && <AdList />}
+          {slug === 'team' && <Writers language={language} />}
+          {slug === 'contact-us' && <ContactCards shell={shell} language={language} />}
+          {slug === 'advertise' && <AdList language={language} />}
           {hasForm && (
             <section id="form" className="mt-10 scroll-mt-20">
               <h2 className="text-h2 mb-4">
                 {slug === 'advertise' ? t.forms.askAd : t.forms.write}
               </h2>
-              <ContactForm language="hi" subject={slug === 'advertise' ? 'विज्ञापन' : undefined} />
+              <ContactForm language={language} subject={slug === 'advertise' ? t.ad : undefined} />
             </section>
           )}
         </div>
@@ -129,12 +146,12 @@ export async function readWriters(payload: Payload) {
   return docs.filter(({ jobTitle, bio }) => jobTitle?.trim() || bio?.trim())
 }
 
-async function Writers() {
+async function Writers({ language }: { language: Language }) {
   const writers = await readWriters(await getPayload({ config }))
   if (!writers.length) return null
   return (
     <section className="mt-9">
-      <h2 className="text-h2 mb-4">{TEXT.hi.ourWriters}</h2>
+      <h2 className="text-h2 mb-4">{TEXT[language].ourWriters}</h2>
       <ul className="grid gap-4 md:grid-cols-2">
         {writers.map((writer) => (
           <li
@@ -145,15 +162,17 @@ async function Writers() {
             <div className="min-w-0">
               <h3 className="text-h4">
                 <Link
-                  href={authorPath(writer.slug)}
+                  href={authorPath(writer.slug, language)}
                   prefetch={false}
                   className="card-link group-hover/card:text-accent"
                 >
-                  {writer.name}
+                  {language === 'en' ? writer.nameEnglish || writer.name : writer.name}
                 </Link>
               </h3>
-              {writer.jobTitle && <p className="text-small text-soft">{writer.jobTitle}</p>}
-              {writer.beat && <p className="text-small">{writer.beat}</p>}
+              {readable(writer.jobTitle, language) && (
+                <p className="text-small text-soft">{writer.jobTitle}</p>
+              )}
+              {readable(writer.beat, language) && <p className="text-small">{writer.beat}</p>}
             </div>
           </li>
         ))}
@@ -163,9 +182,9 @@ async function Writers() {
 }
 
 /** Only details from the site settings, and only pages that exist. */
-function ContactCards({ shell }: { shell: Shell }) {
-  const t = TEXT.hi
-  const corrections = shell.trust.find(({ href }) => href === '/corrections/')
+function ContactCards({ shell, language }: { shell: Shell; language: Language }) {
+  const t = TEXT[language]
+  const corrections = shell.trust.find(({ href }) => href === linkIn('/corrections/', language))
   const cards = [
     {
       Icon: MailIcon,
@@ -188,7 +207,7 @@ function ContactCards({ shell }: { shell: Shell }) {
       Icon: MegaphoneIcon,
       title: t.ad,
       text: t.adText,
-      links: [{ label: t.forms.askAd, href: '/advertise/' }],
+      links: [{ label: t.forms.askAd, href: linkIn('/advertise/', language) }],
     },
   ]
   return (
@@ -216,8 +235,8 @@ function ContactCards({ shell }: { shell: Shell }) {
 }
 
 /** Taken from the same list that the website uses, so it is always right. */
-function AdList() {
-  const t = TEXT.hi.forms
+function AdList({ language }: { language: Language }) {
+  const t = TEXT[language].forms
   return (
     <section className="mt-10">
       <h2 className="text-h2">{t.adPlaces}</h2>
@@ -235,8 +254,10 @@ function AdList() {
         <tbody>
           {(Object.keys(AD_PLACES) as AdPlace[]).map((place) => (
             <tr key={place} className="border-line even:bg-paper border-t align-top">
-              <td className="px-4 py-2.5">{AD_PLACES[place].label.replace(/ \([^)]*\)/, '')}</td>
-              <td className="px-4 py-2.5">{AD_SIZES[AD_PLACES[place].shape]}</td>
+              <td className="px-4 py-2.5">
+                {say(AD_PLACES[place].label, language).replace(/ \([^)]*\)/, '')}
+              </td>
+              <td className="px-4 py-2.5">{say(AD_SIZES[AD_PLACES[place].shape], language)}</td>
             </tr>
           ))}
         </tbody>

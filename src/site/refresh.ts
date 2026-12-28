@@ -27,6 +27,8 @@ const PAGES = [
   '/(en)/en',
   '/(en)/en/[slug]',
   '/(en)/en/category/[...path]',
+  '/(en)/en/tag/[...path]',
+  '/(en)/en/author/[...path]',
 ]
 const FEEDS = ['/feed', '/(en)/en/feed', '/sitemap.xml', '/news-sitemap.xml', '/robots.txt']
 

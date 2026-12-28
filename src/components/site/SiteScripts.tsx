@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
 import { ago } from '@/lib/ago'
+import { chosenPath, keepLanguage } from '@/lib/other-language'
 import { markSaved, toggleSaved } from '@/lib/saved'
 
 const keep = (store: Storage | undefined, key: string, value: string) => {
@@ -74,6 +75,20 @@ export function SiteScripts() {
         act[NAMES.find((name) => name in target.dataset)!](target)
         return
       }
+      // The language switch: the choice stays on this device, and the same page opens.
+      const language = place.closest<HTMLAnchorElement>('a[data-language]')
+      if (language) {
+        const to = language.dataset.language as 'hi' | 'en'
+        keepLanguage(to)
+        const story = document.querySelector<HTMLLinkElement>(
+          `link[rel="alternate"][hreflang="${to}"]`,
+        )
+        if (story) language.href = new URL(story.href).pathname
+        else if (/\/(search|newsletter)\/?$/.test(language.pathname)) {
+          language.search = window.location.search
+        }
+        return
+      }
       // A link inside a panel, or a press beside it, closes the panel.
       const dialog = place.closest('dialog')
       if (dialog && (place === dialog || place.closest('a'))) dialog.close()
@@ -102,6 +117,12 @@ export function SiteScripts() {
       navigator.serviceWorker?.register('/sw.js').catch(() => undefined)
     }
   }, [])
+
+  useEffect(() => {
+    // The first page is checked before it is painted. This is for the pages after it.
+    const chosen = chosenPath(path)
+    if (chosen) window.location.replace(chosen + window.location.search)
+  }, [path])
 
   useEffect(() => {
     markTheme()

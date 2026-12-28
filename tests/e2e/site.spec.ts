@@ -448,7 +448,7 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await page.keyboard.type(' (बदली सूची)')
   // The editor lets a click fall through the link, so that it is edited and not followed.
   await text.locator('a').first().click({ force: true })
-  await page.locator('.link-editor .link-edit').click()
+  await page.locator('[data-field-path="body"] .link-editor .link-edit').click()
   const drawer = page.getByRole('dialog').filter({ has: page.locator('input[name="url"]') })
   await drawer.locator('input[name="url"]').fill('/team/')
   await drawer.locator('button[type="submit"]').click()
@@ -473,4 +473,18 @@ test('an editor changes a policy page in the panel, and it is public only withou
     }
     expect(html).not.toContain('NEEDS INPUT')
   }).toPass({ timeout: 15_000 })
+
+  // Until somebody writes English, that page shows the Hindi text and says so.
+  const english = async () => (await context.request.get('/en/terms/')).text()
+  expect(await english()).toContain('This text is only in Hindi so far.')
+  await page.locator('[data-field-path="bodyEnglish"] [contenteditable="true"]').first().click()
+  await page.keyboard.type('These rules hold from today.')
+  await page.locator('#action-save').click()
+  await expect(async () => {
+    const html = await english()
+    expect(html).toContain('These rules hold from today.')
+    expect(html).not.toContain('This text is only in Hindi so far.')
+    expect(html).not.toContain('बदला शीर्षक')
+  }).toPass({ timeout: 15_000 })
+  expect(await main()).toContain('बदला शीर्षक')
 })

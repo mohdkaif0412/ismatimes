@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import type { ReactNode } from 'react'
 
 import { env } from '@/env'
+import { followChoice, linkIn } from '@/lib/other-language'
 import { robots } from '@/lib/robots'
 import { readBreaking } from '@/site/home'
 import { readShell } from '@/site/shell'
@@ -61,7 +62,7 @@ export async function SiteShell({
           title={TEXT[language].siteTitle}
           href={`${env.SITE_URL}${language === 'en' ? '/en' : ''}/feed/`}
         />
-        <InlineScript code={choices} />
+        <InlineScript code={followChoice + choices} />
         <a
           href="#content"
           className="bg-button text-on-button rounded-card fixed top-2 left-2 z-30 -translate-y-20 px-4 py-3 focus:translate-y-0"
@@ -79,7 +80,9 @@ export async function SiteShell({
         {env.APP_ENV === 'production' && (
           <CookieNotice
             language={language}
-            policy={shell.trust.find(({ href }) => href === '/privacy-policy/')?.href}
+            policy={
+              shell.trust.find(({ href }) => href === linkIn('/privacy-policy/', language))?.href
+            }
           />
         )}
         <SiteScripts />

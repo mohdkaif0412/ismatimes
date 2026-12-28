@@ -200,7 +200,7 @@ body:has(main [data-band]) footer {
   nav,
   aside,
   button,
-  header a[href^='/search/'],
+  header a[href$='/search/'],
   a[href='#content'] {
     display: none !important;
   }
