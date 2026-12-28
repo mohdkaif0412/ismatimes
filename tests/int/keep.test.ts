@@ -26,7 +26,7 @@ describe('ready answers', () => {
   })
 
   it('an answer that began before a change is not given to anybody after it', async () => {
-    let finish = (_: string) => {}
+    let finish: (text: string) => void = () => {}
     const old = keep('a', 60, () => new Promise<string>((resolve) => (finish = resolve)))
     forgetKept()
     const fresh = keep('a', 60, async () => 'new')

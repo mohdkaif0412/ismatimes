@@ -1,14 +1,19 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { within } from '@/lib/server/time-limits'
+
 export const dynamic = 'force-dynamic'
 
 /** For uptime monitoring: 200 when the site and database work, otherwise 503. */
 export async function GET() {
   const headers = { 'Cache-Control': 'no-store' }
   try {
-    const payload = await getPayload({ config })
-    await payload.db.pool.query('select 1')
+    // The watcher and Docker give up after five seconds, so the answer must come before that.
+    await within(
+      3000,
+      getPayload({ config }).then((payload) => payload.db.pool.query('select 1')),
+    )
     return Response.json({ status: 'ok' }, { headers })
   } catch (error) {
     console.error('Health check failed:', error instanceof Error ? error.message : error)

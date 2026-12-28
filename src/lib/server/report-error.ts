@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 
 import { env } from '../../env'
 import { hasMail } from './mail'
+import { withoutValues } from './no-values'
 
 const QUIET_MINUTES = 30
 const store = globalThis as { __alerts?: { last: number; missed: number } }
@@ -14,7 +15,8 @@ const alerts = (store.__alerts ??= { last: 0, missed: 0 })
  * they could hold private words.
  */
 export async function reportError(error: unknown, where: string, now = Date.now()) {
-  const message = error instanceof Error ? error.message : String(error)
+  const clean = withoutValues(error)
+  const message = clean instanceof Error ? clean.message : String(clean)
   console.error(
     JSON.stringify({ level: 'error', time: new Date(now).toISOString(), where, message }),
   )
