@@ -317,8 +317,8 @@ function Share({ story, url }: { story: Story; url: string }) {
   const links = shareLinks(story, url)
   const { WhatsApp, Facebook, X } = SOCIAL_ICONS
   const others = [
-    { name: 'Facebook', href: links.facebook, Icon: Facebook },
-    { name: 'X', href: links.x, Icon: X },
+    { name: 'Facebook', href: links.facebook, Icon: Facebook, color: 'text-[#0866ff]' },
+    { name: 'X', href: links.x, Icon: X, color: '' },
   ]
   return (
     <>
@@ -334,7 +334,7 @@ function Share({ story, url }: { story: Story; url: string }) {
               <WhatsApp className="size-5" /> <span className="max-md:sr-only">WhatsApp</span>
             </a>
           </li>
-          {others.map(({ name, href, Icon }) => (
+          {others.map(({ name, href, Icon, color }) => (
             <li key={name}>
               <a
                 href={href}
@@ -343,7 +343,7 @@ function Share({ story, url }: { story: Story; url: string }) {
                 aria-label={name}
                 className={`${quietButton} w-11 px-0!`}
               >
-                <Icon className="size-5" />
+                <Icon className={`size-5 ${color}`} />
               </a>
             </li>
           ))}

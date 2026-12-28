@@ -4,6 +4,7 @@ import { getPayload, type Where } from 'payload'
 import { isAllowed } from '@/lib/server/limit'
 import { cardFields, toCard } from '@/site/cards'
 import { MOST_SAVED, toSmallCard } from '@/site/small-cards'
+import { readTranslations } from '@/site/translation'
 
 const DISTRICT_STORIES = 3
 
@@ -36,17 +37,31 @@ export async function GET(request: Request) {
       }
     : { id: { in: ids } }
   const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'articles',
-    // A removed story is not published any more, so it can never come out of here.
-    where: { and: [{ _status: { equals: 'published' } }, where] },
-    sort: '-firstPublishedAt',
-    limit: isDistrict ? DISTRICT_STORIES : MOST_SAVED,
-    depth: 2,
-    pagination: false,
-    select: cardFields,
-    overrideAccess: false,
+  const find = (where: Where) =>
+    payload.find({
+      collection: 'articles',
+      // A removed story is not published any more, so it can never come out of here.
+      where: { and: [{ _status: { equals: 'published' } }, where] },
+      sort: '-firstPublishedAt',
+      limit: isDistrict ? DISTRICT_STORIES : MOST_SAVED,
+      depth: 2,
+      pagination: false,
+      select: cardFields,
+      overrideAccess: false,
+    })
+  const { docs } = await find(where)
+  const card = (story: (typeof docs)[number]) => toSmallCard(toCard(story, language), language)
+
+  // A saved story is shown in the language of the page when an editor has linked its translation.
+  // It keeps the number that was saved, so the reader's list and its button stay right.
+  const foreign = docs.filter((story) => story.language !== language).map(({ id }) => id)
+  const pairs = await readTranslations(payload, foreign)
+  // With both languages saved, each stays as it is: the same story twice would look like a mistake.
+  const others = [...pairs.values()].map(({ id }) => id).filter((id) => !ids.includes(id))
+  const translated = others.length ? (await find({ id: { in: others } })).docs : []
+  const cards = docs.map((story) => {
+    const other = translated.find(({ id }) => id === pairs.get(story.id)?.id)
+    return other ? { ...card(other), id: story.id } : card(story)
   })
-  const cards = docs.map((story) => toSmallCard(toCard(story, language), language))
   return answer(cards, isDistrict ? 'public, max-age=60' : 'no-store')
 }
