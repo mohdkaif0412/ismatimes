@@ -1,6 +1,6 @@
 import type { Language } from '@/site/text'
 
-/** Long sentences are cut at a comma: some browsers stop in the middle of long texts. */
+/** Some browsers stop in the middle of long texts. */
 const LONGEST = 220
 
 // No "look behind" in these patterns: older iPhones cannot read it, and the whole page would break.
@@ -32,8 +32,22 @@ const INITIALS = new RegExp(
   'gu',
 )
 const WORDS = {
-  hi: { rupees: 'रुपये', percent: 'प्रतिशत', and: 'और' },
-  en: { rupees: 'rupees', percent: 'percent', and: 'and' },
+  hi: {
+    rupees: 'रुपये',
+    percent: 'प्रतिशत',
+    and: 'और',
+    dollars: 'डॉलर',
+    degrees: 'डिग्री',
+    point: ' दशमलव ',
+  },
+  en: {
+    rupees: 'rupees',
+    percent: 'percent',
+    and: 'and',
+    dollars: 'dollars',
+    degrees: 'degrees',
+    point: '.',
+  },
 }
 // Stand in for a decimal point and an apostrophe while the other signs are taken out.
 const POINT = '\uE000'
@@ -56,6 +70,8 @@ function plain(text: string, language: Language): string {
     .replace(/(\d)\.(?=\d)/g, `$1${POINT}`)
     .replace(/(\d)[:/‑–-](?=\d)/g, '$1 ')
     .replace(/(\d)\s*%/g, `$1 ${say.percent}`)
+    .replace(/\$\s*(\d+(?:\uE000\d+)?)/g, `$1 ${say.dollars}`)
+    .replace(/°/g, ` ${say.degrees} `)
     .replace(/&/g, ` ${say.and} `)
   for (const [short, long] of [...SHORT[language], ...SHORT_ENGLISH]) own = own.replace(short, long)
   return (
@@ -69,42 +85,36 @@ function plain(text: string, language: Language): string {
       .replace(/…|\.{2,}|[:;()[\]{}—|]|\s[-–]+\s/g, ', ')
       // Everything else that is not a word: quotation marks, bullets, stars, small pictures.
       .replace(/[\u200B\u2060\uFEFF]/g, '')
-      .replace(/[^\p{L}\p{M}\p{N}\s,.!?।$°\u200C\u200D\uE000\uE001]/gu, (sign) =>
+      .replace(/[^\p{L}\p{M}\p{N}\s,.!?।\u200C\u200D\uE000\uE001]/gu, (sign) =>
         /[‘’“”"'«»″`]/.test(sign) ? '' : ' ',
       )
       .replace(/\s+/g, ' ')
-      .replace(/ (?=[,.!?।])/g, '')
-      .replace(/,[\s,]*(?=[,.!?।]|$)/g, '')
-      .replaceAll(POINT, '.')
-      .replaceAll(APOSTROPHE, '’')
+      .replaceAll(POINT, say.point)
+      .replaceAll(APOSTROPHE, "'")
   )
 }
 
 const hasWord = (text: string) => /[\p{L}\p{N}]/u.test(text)
 
-/** A sentence that is too long, cut where a reader would breathe. */
-function shorter(sentence: string): string[] {
-  if (sentence.length <= LONGEST) return [sentence]
+/** Words that go on for too long without any sign. */
+function shorter(part: string): string[] {
   const pieces = ['']
-  const add = (part: string) => {
-    const joined = `${pieces.at(-1)} ${part}`.trim()
+  for (const word of part.split(' ')) {
+    const joined = `${pieces.at(-1)} ${word}`.trim()
     if (joined.length <= LONGEST) pieces[pieces.length - 1] = joined
-    else pieces.push(part)
+    else pieces.push(word)
   }
-  for (const part of sentence.split(/,\s*/)) {
-    if (part.length < LONGEST) add(`${part},`)
-    else part.split(' ').forEach(add)
-  }
-  return pieces.filter(hasWord)
+  return pieces
 }
 
-/** What the voice says, sentence by sentence. A sign alone would be read out as "full stop". */
+/**
+ * What the voice says, in the pieces between two signs. Some voices read signs aloud ("comma,
+ * comma"), so they never get one: the short break between two pieces is the pause.
+ */
 export function spoken(text: string, language: Language): string[] {
-  // A point between two digits belongs to the number.
-  const sentences = plain(text, language).match(/(?:[^।.!?]|\.(?=\d))+[!?]?/g) ?? []
-  return sentences
-    .map((sentence) => sentence.replace(/^[\s,]+|[\s,]+$/g, ''))
+  return plain(text, language)
+    .split(/[,!?।]|\.(?!\d)/)
+    .map((part) => part.trim())
     .filter(hasWord)
     .flatMap(shorter)
-    .map((piece) => piece.replace(/,$/, ''))
 }

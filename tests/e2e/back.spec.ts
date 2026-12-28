@@ -137,37 +137,42 @@ test('the cards of readers are never drafts, and odd questions get nothing', asy
 })
 
 /** A voice that only writes down what it is asked to say. */
-const mockVoice = (page: Page, voices: object[]) =>
-  page.addInitScript((voices) => {
-    const store = window as unknown as { said: { text: string; rate: number }[] }
-    store.said = []
-    let line: SpeechSynthesisUtterance[] = []
-    const say = () => {
-      const [words] = line
-      if (!words) return
-      store.said.push({ text: words.text, rate: words.rate })
-      setTimeout(() => {
-        if (line[0] !== words) return
-        line.shift()
-        words.onend?.({} as SpeechSynthesisEvent)
-        say()
-      }, 60)
-    }
-    const speech = {
-      getVoices: () => voices,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      cancel: () => (line = []),
-      speak(words: SpeechSynthesisUtterance) {
-        line.push(words)
-        if (line.length === 1) say()
-      },
-    }
-    Object.defineProperty(window, 'speechSynthesis', { value: speech })
-    window.SpeechSynthesisUtterance = class {
-      constructor(public text: string) {}
-    } as unknown as typeof SpeechSynthesisUtterance
-  }, voices)
+const mockVoice = (page: Page, voices: object[], silentAt = -1) =>
+  page.addInitScript(
+    ({ voices, silentAt }) => {
+      const store = window as unknown as { said: { text: string; rate: number }[] }
+      store.said = []
+      let line: SpeechSynthesisUtterance[] = []
+      const say = () => {
+        const [words] = line
+        if (!words) return
+        store.said.push({ text: words.text, rate: words.rate })
+        // Like a real voice that falls silent and tells nobody.
+        if (store.said.length === silentAt) return
+        setTimeout(() => {
+          if (line[0] !== words) return
+          line.shift()
+          words.onend?.({} as SpeechSynthesisEvent)
+          say()
+        }, 60)
+      }
+      const speech = {
+        getVoices: () => voices,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        cancel: () => (line = []),
+        speak(words: SpeechSynthesisUtterance) {
+          line.push(words)
+          if (line.length === 1) say()
+        },
+      }
+      Object.defineProperty(window, 'speechSynthesis', { value: speech })
+      window.SpeechSynthesisUtterance = class {
+        constructor(public text: string) {}
+      } as unknown as typeof SpeechSynthesisUtterance
+    },
+    { voices, silentAt },
+  )
 const said = (page: Page) =>
   page.evaluate(() => (window as unknown as { said: { text: string; rate: number }[] }).said)
 
@@ -191,11 +196,23 @@ test('a story is read aloud: only its own words, with pause and three speeds', a
   expect(Math.max(...all.map((piece) => piece.text.length))).toBeLessThanOrEqual(260)
   expect(text).toContain('यह सिर्फ़ नमूने का पैराग्राफ़ है')
   // Signs are never read out, neither alone nor inside a sentence.
-  for (const { text } of all) expect(text).not.toMatch(/[।:;'"“”‘()|•]|^[^\p{L}\p{N}]*$/u)
+  for (const { text } of all) expect(text).toMatch(/^[\p{L}\p{M}\p{N}\s\u200C\u200D]+$/u)
   expect(text).toContain('किसी की कही हुई ज़रूरी बात')
   for (const silent of ['विज्ञापन', '©', 'यह भी पढ़ें', 'लाइव अपडेट का पेज', 'नमूना तालिका', 'नमूना गाँव']) {
     expect(text, silent).not.toContain(silent)
   }
+})
+
+test('a voice that falls silent is woken, and no word is lost', async ({ page }) => {
+  await mockVoice(page, [{ lang: 'hi-IN', localService: true, name: 'mock' }], 3)
+  await page.goto('/namuna-ground-report/')
+  await page.getByRole('button', { name: 'खबर सुनें' }).click()
+  await expect.poll(async () => (await said(page)).length).toBe(3)
+  // The third piece is said again, and the story goes on to its end.
+  await expect(page.getByRole('button', { name: 'खबर सुनें' })).toBeVisible({ timeout: 20_000 })
+  const all = (await said(page)).map(({ text }) => text)
+  expect(all[3]).toBe(all[2])
+  expect(all.length).toBeGreaterThan(5)
 })
 
 test('the bar at the top keeps its sections in the middle, with the language beside them', async ({
