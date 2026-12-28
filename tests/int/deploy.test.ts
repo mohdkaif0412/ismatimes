@@ -209,6 +209,7 @@ describe('each container gets only what it needs', () => {
       expect(partOf(name), name).not.toMatch(/\$\{(PAYLOAD_SECRET|SMTP|CLOUDFLARE|INDEXNOW|DB_WEB)/)
     }
     expect(partOf('backup')).not.toMatch(/DB_OWNER/)
+    for (const name of ['db', 'web', 'migrate', 'caddy']) expect(partOf(name)).not.toContain('BACKUP_S3') // prettier-ignore
     expect(partOf('migrate')).not.toMatch(/\$\{S3/)
   })
 })

@@ -14,9 +14,16 @@ Write down the present DNS entries of ismatimes.com, or take a picture of them. 
 ## 2. Cloudflare
 
 1. Add the domain `ismatimes.com` to Cloudflare. **Do not change the nameservers yet.**
-2. **R2 → Create bucket** `ismatimes`. Leave "Public access" off.
-3. **R2 → Manage API tokens → Create token**: "Object Read & Write", only for this bucket. Keep the
-   Access Key, the Secret Key and the endpoint for step 4.
+2. **R2 → Create bucket** twice: `ismatimes` for the photos and `ismatimes-backups` for the backups.
+   Leave "Public access" off for both.
+3. **R2 → Account Details → API Tokens → Manage → Create Account API token**, twice. Choose
+   "Object Read & Write" both times, never "Admin". Limit the first one to the bucket `ismatimes` and
+   the second one to `ismatimes-backups`. Keep both Access Keys, both Secret Keys and the endpoint for
+   step 4. The second key goes only into the lines that begin with `BACKUP_`.
+   **Protect the backups from deletion:** open the bucket `ismatimes-backups` → **Settings** → **Bucket
+   lock rules** → **Add rule**: name `nightly`, prefix `nightly/`, retention 30 days → **Save changes**.
+   For 30 days nobody can delete or overwrite these files, also not somebody who broke into the server
+   and has the key. The backup deletes them itself after 60 days.
 4. **My Profile → API Tokens → Create token**: permission "Zone → Cache Purge", only for ismatimes.com.
    Keep the token and the Zone ID. With them a corrected or removed story also leaves Cloudflare at once.
 
@@ -209,8 +216,8 @@ the reader forms use it.
 ## 10. Every day, week and month
 
 - **Every night** at 2:30 the database and all photos are copied. The database is kept 14 days on the
-  server and 60 days in R2; photos exist in R2 and on the server. Once a day the website looks for the
-  newest copy. If it is older than 26 hours or much smaller than the one before, `ALERT_EMAIL` gets an
+  server and 60 days in R2, in a bucket of their own; photos exist in R2 and on the server. The backup
+  leaves a small note about the newest copy for the website, which looks at it once a day. If it is older than 26 hours or much smaller than the one before, `ALERT_EMAIL` gets an
   email. Admins see its date and size at the bottom of the newsroom's first page.
 - **Every month** run `./restore.sh test`. A backup nobody has tried is only a hope.
 - **An outside watcher:** create a free check on `https://ismatimes.com/healthz` with a service such as
