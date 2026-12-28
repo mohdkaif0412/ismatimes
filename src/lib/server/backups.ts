@@ -11,13 +11,16 @@ import { env } from '../../env'
  */
 const NOTE = 'db-backups/newest.json'
 const HOUR = 3_600_000
-const OLDEST = 26 * HOUR
+/** The database is saved every hour, the photos every night. */
+const OLDEST = 3 * HOUR
+const OLDEST_PHOTOS = 26 * HOUR
 
 const Note = z.object({
   time: z.iso.datetime().transform((text) => new Date(text)),
   bytes: z.number().int().nonnegative(),
-  /** The size of the one before. */
+  /** The size of the last nightly one before it. */
   before: z.number().int().nonnegative().nullable(),
+  photos: z.iso.datetime().transform((text) => new Date(text)),
 })
 export type Backup = z.infer<typeof Note>
 type Storage = { endpoint: string; region: string; bucket: string; id: string; secret: string }
@@ -60,7 +63,11 @@ export function backupProblem(backup: Backup | 'none', now: Date): string | null
   if (backup === 'none') return 'There is no backup of the database yet.'
   const age = now.getTime() - backup.time.getTime()
   if (age > OLDEST) {
-    return `The newest backup of the database is ${Math.floor(age / HOUR)} hours old. There should be one every night.`
+    return `The newest backup of the database is ${Math.floor(age / HOUR)} hours old. There should be one every hour.`
+  }
+  const photos = now.getTime() - backup.photos.getTime()
+  if (photos > OLDEST_PHOTOS) {
+    return `The photos were last saved ${Math.floor(photos / HOUR)} hours ago. This should happen every night.`
   }
   if (backup.before && backup.bytes < backup.before / 2) {
     return `The newest backup of the database is much smaller (${megabytes(backup.bytes)}) than the one before (${megabytes(backup.before)}).`
@@ -68,8 +75,8 @@ export function backupProblem(backup: Backup | 'none', now: Date): string | null
   return null
 }
 
-const store = globalThis as { __backups?: { next: number; failures: number } }
-const watch = (store.__backups ??= { next: 0, failures: 0 })
+const store = globalThis as { __backups?: { next: number; failures: number; quietUntil: number } }
+const watch = (store.__backups ??= { next: 0, failures: 0, quietUntil: 0 })
 
 type Report = (error: unknown, where: string) => Promise<boolean>
 type Tools = { read?: typeof readBackup; report?: Report }
@@ -78,37 +85,30 @@ type Tools = { read?: typeof readBackup; report?: Report }
 const sendAlert: Report = async (error, where) =>
   (await import('./report-error')).reportError(error, where)
 
-/** Called every minute, but looks only once a day, and first when the website starts. */
+/** Called every minute, but looks only once an hour. One email a day is enough. */
 export async function watchBackups(
   payload: Payload,
   now = new Date(),
   { read = readBackup, report = sendAlert }: Tools = {},
 ) {
   if (now.getTime() < watch.next) return
-  watch.next = now.getTime() + 24 * HOUR
-  // Until an alert really left, or while the storage does not answer, look again every hour.
-  const soon = () => void (watch.next = now.getTime() + HOUR)
-  let backup: Awaited<ReturnType<typeof readBackup>>
+  watch.next = now.getTime() + HOUR
+  let problem: string | null
   try {
-    backup = await read()
+    const backup = await read()
+    if (!backup) return
     watch.failures = 0
+    // A website that was set up today may still be without one.
+    if (backup === 'none' && (await isNew(payload, now))) return
+    problem = backupProblem(backup, now)
   } catch (error) {
-    soon()
     // One bad moment of the storage is not worth an email. Three hours are.
-    if (++watch.failures === 3) {
-      const reason = error instanceof Error ? error.message : String(error)
-      await report(
-        new Error(`The note about the newest backup could not be read: ${reason}`),
-        'Backup check',
-      )
-    }
-    return
+    if (++watch.failures < 3) return
+    problem = `The note about the newest backup could not be read: ${error instanceof Error ? error.message : error}`
   }
-  if (!backup) return
-  // A website that was set up today has not seen a night yet.
-  if (backup === 'none' && (await isNew(payload, now))) return
-  const problem = backupProblem(backup, now)
-  if (problem && !(await report(new Error(problem), 'Backup check'))) soon()
+  if (!problem) watch.quietUntil = 0
+  else if (now.getTime() >= watch.quietUntil && (await report(new Error(problem), 'Backup check')))
+    watch.quietUntil = now.getTime() + 24 * HOUR
 }
 
 async function isNew(payload: Payload, now: Date) {
@@ -119,5 +119,5 @@ async function isNew(payload: Payload, now: Date) {
     depth: 0,
     pagination: false,
   })
-  return !docs[0] || now.getTime() - new Date(docs[0].createdAt).getTime() < OLDEST
+  return !docs[0] || now.getTime() - new Date(docs[0].createdAt).getTime() < OLDEST_PHOTOS
 }

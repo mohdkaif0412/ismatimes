@@ -64,7 +64,7 @@ main() {
   if [ -n "$good" ]; then
     echo "Saving a backup first..."
     docker compose up -d backup
-    docker compose exec -T backup backup
+    docker compose exec -T backup backup now
   fi
   echo "Updating the database..."
   docker compose run --rm --no-deps migrate node_modules/.bin/payload migrate

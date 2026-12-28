@@ -22,6 +22,7 @@ Write down the present DNS entries of ismatimes.com, or take a picture of them. 
    step 4. The second key goes only into the lines that begin with `BACKUP_`.
    **Protect the backups from deletion:** open the bucket `ismatimes-backups` → **Settings** → **Bucket
    lock rules** → **Add rule**: name `nightly`, prefix `nightly/`, retention 30 days → **Save changes**.
+   Then a second rule: name `hourly`, prefix `hourly/`, retention 2 days.
    For 30 days nobody can delete or overwrite these files, also not somebody who broke into the server
    and has the key. The backup deletes them itself after 60 days.
 4. **My Profile → API Tokens → Create token**: permission "Zone → Cache Purge", only for ismatimes.com.
@@ -215,9 +216,9 @@ the reader forms use it.
 
 ## 10. Every day, week and month
 
-- **Every night** at 2:30 the database and all photos are copied. The database is kept 14 days on the
-  server and 60 days in R2, in a bucket of their own; photos exist in R2 and on the server. The backup
-  leaves a small note about the newest copy for the website, which looks at it once a day. If it is older than 26 hours or much smaller than the one before, `ALERT_EMAIL` gets an
+- **Every hour** the database is copied, and kept for 48 hours. **Every night** at 2:30 also all photos.
+  The nightly database is kept 14 days on the server and 60 days in R2, in a bucket of their own; photos exist in R2 and on the server. The backup
+  leaves a small note about the newest copy for the website, which looks at it once an hour. If it is older than 3 hours or much smaller than the last nightly one, or if the photos are older than 26 hours, `ALERT_EMAIL` gets an
   email. Admins see its date and size at the bottom of the newsroom's first page.
 - **Every month** run `./restore.sh test`. A backup nobody has tried is only a hope.
 - **An outside watcher:** create a free check on `https://ismatimes.com/healthz` with a service such as
