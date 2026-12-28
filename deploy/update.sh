@@ -12,6 +12,12 @@ start() {
   RELEASE=$1 docker compose up -d --wait --wait-timeout 180 --no-build web &&
     RELEASE=$1 docker compose up -d --no-build
 }
+# A changed Caddyfile counts at once, without closing a connection. A broken one is refused, and the
+# old rules stay.
+renew_caddy() {
+  docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 ||
+    echo "Note: the web server in front kept its old rules. Look at: docker compose logs --tail 20 caddy"
+}
 
 # Runs at every end. If the update did not finish, the last good version must be online.
 ending() {
@@ -75,6 +81,7 @@ main() {
   if [ -n "$good" ] && [ "$good" != "$RELEASE" ]; then write "$good" .release-before; fi
   write "$RELEASE" .release
   finished=yes
+  renew_caddy
   # From now on the master account of the database works only inside its own container.
   docker compose exec -T db psql -U ismatimes -d postgres -qc 'alter role ismatimes password null'
 
