@@ -118,7 +118,11 @@ export function secondStep(payload: Payload) {
   return {
     async state(user: number) {
       const row = await read(user)
-      return { on: Boolean(row?.secret), left: row?.backup_codes?.length ?? 0 }
+      return {
+        on: Boolean(row?.secret),
+        begun: Boolean(row?.pending),
+        left: row?.backup_codes?.length ?? 0,
+      }
     },
 
     /** A new secret that counts only after the first right code. */

@@ -17,7 +17,7 @@ export function LoginPage({ initPageResult, params, searchParams }: AdminViewSer
   })
   if (req.user) redirect(next)
   return (
-    <>
+    <main className="it-login-page">
       <div className="login__brand">
         <Logo i18n={req.i18n} />
       </div>
@@ -27,7 +27,7 @@ export function LoginPage({ initPageResult, params, searchParams }: AdminViewSer
         importMap: req.payload.importMap,
         serverProps: { i18n: req.i18n, params, payload: req.payload, searchParams },
       })}
-    </>
+    </main>
   )
 }
 
@@ -37,10 +37,12 @@ export function ResetPage({ initPageResult, params }: AdminViewServerProps) {
   if (req.user) redirect('/admin/account')
   const segments = (params?.segments ?? []) as string[]
   return (
-    <TwoStepForm
-      next="/admin"
-      token={segments[1] ?? ''}
-      language={adminLanguage(req.i18n.language)}
-    />
+    <main className="it-login-page it-login-page--alone">
+      <TwoStepForm
+        next="/admin"
+        token={segments[1] ?? ''}
+        language={adminLanguage(req.i18n.language)}
+      />
+    </main>
   )
 }

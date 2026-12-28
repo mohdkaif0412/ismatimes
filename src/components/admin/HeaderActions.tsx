@@ -62,9 +62,11 @@ export function HeaderActions() {
   // Payload closes the menu on screens up to 1440px. Most laptops are that size, so we open it
   // again, unless this person closed it.
   useEffect(() => {
-    if (!hydrated || !matchMedia('(min-width: 1100px) and (max-width: 1440px)').matches) return
+    const isLaptop = () => matchMedia('(min-width: 1100px) and (max-width: 1440px)').matches
+    if (!hydrated || !isLaptop()) return
     void getPreference<{ open?: boolean }>('nav').then((nav) => {
-      if (nav?.open !== false) setNavOpen(true)
+      // Asked again: the window may be narrow by the time the answer comes.
+      if (nav?.open !== false && isLaptop()) setNavOpen(true)
     })
   }, [hydrated, getPreference, setNavOpen])
   return (

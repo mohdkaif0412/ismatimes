@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { createRequire } from 'node:module'
 
-import { codeOf, enter, remember } from './accounts'
+import { testEnv } from '../test-env'
+
+import { codeOf, remember, takeCode } from './accounts'
 
 const email = 'first-admin@example.com'
 const password = 'Correct-Horse-27'
@@ -74,7 +77,27 @@ test('first admin: create the account, log out, log in, open and save a page', a
     if (works) await expect(page).toHaveURL(/\/admin\/?$/)
     else await expect(page.getByText('The code is not right.')).toBeVisible()
   }
-  await enter(page.request, email)
+
+  // A new password by email: the link opens our own page, and the code is asked there too.
+  await page.goto('/admin/logout')
+  await page.request.post('/api/users/forgot-password', {
+    headers: { Origin: 'http://localhost:3401' },
+    data: { email },
+  })
+  const require = createRequire(import.meta.resolve('@payloadcms/db-postgres'))
+  const { Client } = require('pg')
+  const client = new Client({ connectionString: testEnv('ismatimes_e2e').DATABASE_URL })
+  await client.connect()
+  const { rows } = await client.query('select reset_password_token as token from users')
+  await client.end()
+  await page.goto(`/admin/new-password/${rows[0].token}`)
+  await page.locator('#field-password').fill(password)
+  await page.locator('#field-confirm-password').fill(password)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
+  await page.locator('#field-code').fill(takeCode(email)!)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page).toHaveURL(/\/admin\/?$/)
 
   await page.goto('/admin/collections/users')
   await page.getByRole('table').getByRole('link', { name: 'Test Admin' }).click()

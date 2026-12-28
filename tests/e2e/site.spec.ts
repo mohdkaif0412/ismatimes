@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
-import { enter } from './accounts'
+import { enter, takeCode } from './accounts'
 
 import { testEnv } from '../test-env'
 
@@ -287,7 +287,9 @@ test('the panel is English first, can be Hindi, and its dashboard has no faults'
   await page.goto('/admin/login')
   await page.locator('#field-email').fill('first-admin@example.com')
   await page.locator('#field-password').fill('Correct-Horse-27')
-  await page.getByRole('button', { name: 'Login' }).click()
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.locator('#field-code').fill(takeCode('first-admin@example.com')!)
+  await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Welcome')
   for (const language of ['en', 'hi']) {
     for (const width of [390, 1280]) {

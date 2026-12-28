@@ -53,6 +53,11 @@ Scheduled stories are published by the running website, which checks three times
   A test fails when one is missing.
 - The admin can download subscribers and reader messages as a list for Excel.
 
+## Two-step login
+
+Editors and admins log in with a password and a code from an authenticator app. Others may switch it on.
+`docs/DEPLOY.md`, part 9, says what to do when somebody loses a phone.
+
 ## The homepage
 
 - Editors arrange it in `/admin` under the homepage, menu, footer and breaking news settings.

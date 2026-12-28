@@ -77,6 +77,12 @@ describe('two-step login', () => {
     expect(dataOf(await login('editor'))).toEqual({ step: 'code' })
   })
 
+  it('starts the setup again when a code comes for a second step that an admin just removed', async () => {
+    const answer = await login('editor-two', '123456')
+    expect(dataOf(answer).step).toBe('setup')
+    expect(dataOf(answer).qr).toContain('<svg')
+  })
+
   it('stops guessing, also with many tries at once, and even with a right code then', async () => {
     await forget('editor')
     const tries = await Promise.all(

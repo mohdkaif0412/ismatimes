@@ -19,6 +19,7 @@ import {
 import { env } from '../env'
 import { audit } from '../lib/audit'
 import { isAllowed } from '../lib/server/limit'
+import { NEW_PASSWORD_SUBJECT, newPasswordEmail } from '../lib/server/new-password-email'
 import { passwordProblem } from '../lib/password'
 import { secondStep } from '../lib/server/second-step'
 import type { User } from '../payload-types'
@@ -81,6 +82,11 @@ export const Users: CollectionConfig = {
     hidden: hiddenBelow('admin'),
   },
   auth: {
+    // The link leads to our own page, which also asks for the code of the authenticator app.
+    forgotPassword: {
+      generateEmailSubject: () => NEW_PASSWORD_SUBJECT,
+      generateEmailHTML: (args) => newPasswordEmail(args?.token ?? ''),
+    },
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,
     tokenExpiration: 8 * 60 * 60,
@@ -100,11 +106,14 @@ export const Users: CollectionConfig = {
       // One visitor gets a limited number of tries, however many accounts they try.
       ({ args, operation, req }) => {
         const [most, minutes] = operation === 'forgotPassword' ? [5, 60] : [20, 15]
+        // The second step is a request of its own. Without its own count, an office that shares one
+        // connection would reach the limit after half as many logins as before.
+        const hasCode = Boolean((args as { data?: { code?: unknown } }).data?.code)
         const isGuarded = ['login', 'forgotPassword', 'resetPassword'].includes(operation)
         if (
           isGuarded &&
           req.payloadAPI === 'REST' &&
-          !isAllowed(operation, req.headers, most, minutes)
+          !isAllowed(hasCode ? `${operation}-code` : operation, req.headers, most, minutes)
         ) {
           throw refuse('बहुत ज़्यादा कोशिशें हुईं। थोड़ी देर बाद फिर कोशिश करें।', 429)
         }

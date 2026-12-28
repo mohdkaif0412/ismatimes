@@ -20,6 +20,16 @@ export const codeOf = (secret: string) => app(secret).generate()
 export const remember = (email: string, secret: string, codes: string[]) =>
   keep(email, { secret, codes, counter: app(secret).counter() })
 
+/** A code that was not used yet: from the app, or else the next backup code. */
+export function takeCode(email: string): string | undefined {
+  const phone = phones()[email]
+  if (!phone) return undefined
+  const counter = app(phone.secret).counter()
+  const code = counter > phone.counter ? codeOf(phone.secret) : phone.codes.shift()
+  keep(email, { ...phone, counter: Math.max(counter, phone.counter) })
+  return code
+}
+
 /**
  * Logs in like a person: password and code together, and the setup at the very first time. A code
  * of the app works only once, so quick logins one after the other use up the backup codes.
@@ -29,16 +39,13 @@ export async function enter(
   email: string,
   password = 'Correct-Horse-27',
 ) {
-  const headers = { Origin: 'http://localhost:3401' }
+  // Every login comes from another connection, like people in different places. The limit for many
+  // tries from one address is tested in tests/int/readers.test.ts.
+  const address = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250) + 1).join('.')}`
+  const headers = { Origin: 'http://localhost:3401', 'X-Real-IP': address }
   const send = (code?: string) =>
     request.post('/api/users/login', { data: { email, password, ...(code && { code }) }, headers })
-  const phone = phones()[email]
-  const counter = phone && app(phone.secret).counter()
-  const isFresh = phone && counter > phone.counter
-  const code = isFresh ? codeOf(phone.secret) : phone?.codes.shift()
-  if (phone) keep(email, { ...phone, counter: Math.max(counter, phone.counter) })
-
-  let answer = await send(code)
+  let answer = await send(takeCode(email))
   if (answer.ok()) return
   const { step, secret } = (await answer.json()).errors[0].data ?? {}
   if (step === 'setup') {

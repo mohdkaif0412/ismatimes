@@ -1681,6 +1681,17 @@ a.it-tile:hover {
 }
 
 /* The login in two steps, and the same parts on the page of an account. */
+.it-login-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+.it-login-page--alone {
+  max-width: 528px;
+  margin: 0 auto;
+  padding: 15vh 24px 48px;
+}
 .it-login-form,
 .it-two-step,
 .it-second-step {

@@ -32,7 +32,7 @@ export const askSecondStep: CollectionBeforeLoginHook = async ({ user, req }) =>
 
   const steps = secondStep(req.payload)
   const id = user.id as number
-  const { on } = await steps.state(id)
+  const { on, begun } = await steps.state(id)
   if (!on && !needsSecondStep(user)) return
   const given = (req.data as { code?: unknown } | undefined)?.code
   const code = typeof given === 'string' ? given.trim().slice(0, 40) : ''
@@ -43,7 +43,8 @@ export const askSecondStep: CollectionBeforeLoginHook = async ({ user, req }) =>
     if (result !== 'ok') throw say(result === 'wait' ? WAIT : WRONG, { step: 'code', result })
     return
   }
-  if (!code) {
+  // Also when an admin removed the old one while this person was typing a code.
+  if (!code || !begun) {
     throw say('पहले दो कदम वाला लॉगिन चालू करें।', {
       step: 'setup',
       ...(await steps.begin(id, String(user.email))),

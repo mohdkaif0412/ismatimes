@@ -86,8 +86,9 @@ describe('the texts', () => {
       expect(existsSync(path), path).toBe(true)
     }
     // A new address that takes reader data belongs into the privacy page first.
+    // "cards" stores nothing. Its words wait in docs/PRIVACY-DRAFT-READER-FEATURES.md.
     expect(readdirSync(join('src', 'app', 'api')).sort()).toEqual(
-      ['contact', 'indexnow-key', 'menu', 'newsletter', 'refresh', 'view'].sort(),
+      ['cards', 'contact', 'indexnow-key', 'menu', 'newsletter', 'refresh', 'view'].sort(),
     )
   })
 })

@@ -52,7 +52,11 @@ export default buildConfig({
       views: {
         dashboard: { Component: '/components/admin/Dashboard#Dashboard' },
         login: { Component: '/components/admin/TwoStepLogin#LoginPage', path: '/login' },
-        reset: { Component: '/components/admin/TwoStepLogin#ResetPage', path: '/reset/:token' },
+        // Payload does not let us change its own "/reset" page, which has no room for the code.
+        newPassword: {
+          Component: '/components/admin/TwoStepLogin#ResetPage',
+          path: '/new-password',
+        },
       },
     },
   },
