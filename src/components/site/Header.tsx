@@ -27,6 +27,8 @@ type Props = { shell: Shell; language: Language }
 /** How many sections fit beside each other: on small and on large computers. The rest go under "और". */
 const FIT = { small: 7, large: 9 }
 const round = 'hover:bg-paper calm grid size-11 shrink-0 place-items-center rounded-full'
+/** On wide screens the bar repeats these only while the big header is out of sight. */
+const whenStuck = 'lg:hidden lg:group-data-[stuck=true]/bar:grid'
 
 export function Header({ shell, language }: Props) {
   const t = TEXT[language]
@@ -64,32 +66,44 @@ export function Header({ shell, language }: Props) {
 
       <StickyBar>
         <NavHover language={language} className="relative">
-          <div className="wrap flex h-14 items-center justify-between gap-2">
-            <button
-              type="button"
-              data-open="menu"
-              aria-label={t.menu}
-              className={`${round} -ml-2.5 lg:hidden lg:group-data-[stuck=true]/bar:grid`}
-            >
-              <MenuIcon />
-            </button>
-            <Link
-              href={home}
-              prefetch={false}
-              className="flex h-11 items-center lg:hidden lg:group-data-[stuck=true]/bar:flex"
-            >
-              <Brand />
-            </Link>
+          {/* Both sides are equally wide, so the sections stay in the middle when the brand appears. */}
+          <div className="wrap flex h-14 items-center justify-between gap-2 lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]">
+            <div className="contents lg:flex lg:items-center lg:gap-1">
+              <button
+                type="button"
+                data-open="menu"
+                aria-label={t.menu}
+                className={`${round} -ml-2.5 ${whenStuck}`}
+              >
+                <MenuIcon />
+              </button>
+              <Link
+                href={home}
+                prefetch={false}
+                className="flex h-11 items-center lg:hidden lg:group-data-[stuck=true]/bar:flex"
+              >
+                <Brand />
+              </Link>
+            </div>
             <SectionNav nav={nav} label={t.sections} more={t.moreSections} />
-            <Link
-              href={`${home}search/`}
-              prefetch={false}
-              data-open="search"
-              aria-label={t.search}
-              className={`${round} -mr-2.5 lg:hidden lg:group-data-[stuck=true]/bar:grid`}
-            >
-              <SearchIcon />
-            </Link>
+            <div className="contents lg:flex lg:items-center lg:justify-end lg:gap-1">
+              {/* Only where they fit beside the sections. */}
+              <div
+                className={`hidden items-center gap-1 ${nav.length <= FIT.small ? 'xl:group-data-[stuck=true]/bar:flex' : ''}`}
+              >
+                <LanguageLinks language={language} />
+                <ThemeButton language={language} />
+              </div>
+              <Link
+                href={`${home}search/`}
+                prefetch={false}
+                data-open="search"
+                aria-label={t.search}
+                className={`${round} -mr-2.5 ${whenStuck}`}
+              >
+                <SearchIcon />
+              </Link>
+            </div>
           </div>
         </NavHover>
       </StickyBar>
@@ -277,7 +291,7 @@ function MenuPanel({ shell, nav, language }: Props & { nav: NavLink[] }) {
           prefetch={false}
           className="strong hover:text-accent flex min-h-11 items-center gap-2"
         >
-          <BookmarkIcon className="text-accent" /> {t.savedTitle}
+          <BookmarkIcon className="text-accent size-5" /> {t.savedTitle}
         </Link>
         <div className="flex items-center justify-between">
           <LanguageLinks language={language} />

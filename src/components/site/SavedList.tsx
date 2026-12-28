@@ -8,7 +8,14 @@ import type { Language } from '@/site/text'
 import { quietButton } from './Notice'
 import { SmallCardView } from './SmallCards'
 
-type Labels = { empty: string; how: string; failed: string; clear: string; save: string }
+type Labels = {
+  empty: string
+  how: string
+  failed: string
+  clear: string
+  save: string
+  onlyIn: string
+}
 
 /** The saved stories, asked for by their numbers. What was removed from the site is missing here. */
 export function SavedList({ language, labels }: { language: Language; labels: Labels }) {
@@ -46,7 +53,13 @@ export function SavedList({ language, labels }: { language: Language; labels: La
       <ul className="divide-line grid gap-x-10 md:grid-cols-2">
         {cards.map((card) => (
           <li key={card.id} className="border-line border-b py-5">
-            <SmallCardView card={card} language={language} save={labels.save} heading="h2" />
+            <SmallCardView
+              card={card}
+              language={language}
+              save={labels.save}
+              onlyIn={labels.onlyIn}
+              heading="h2"
+            />
           </li>
         ))}
       </ul>

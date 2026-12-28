@@ -85,6 +85,43 @@ test('a story is saved with one press, listed, and removed again', async ({ page
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain('/saved/')
 })
 
+test('saved stories follow the language of the page, and say so when they cannot', async ({
+  page,
+  request,
+}) => {
+  const idOf = async (path: string) => {
+    await page.goto(path)
+    return Number(await page.locator('#story .save-button').first().getAttribute('data-save'))
+  }
+  const pond = await idOf('/namuna-pond-cleaning/')
+  const report = await idOf('/namuna-ground-report/')
+  await page.evaluate((ids) => localStorage.setItem('saved', JSON.stringify(ids)), [pond, report])
+  await page.goto('/en/saved/')
+  const cards = page.locator('main article')
+  await expect(cards).toHaveCount(2)
+  await expect(cards.first().getByRole('link')).toHaveAttribute('href', /^\/en\//)
+  await expect(cards.first()).not.toContainText('In Hindi')
+  await expect(cards.last()).toContainText('In Hindi')
+  // The list still holds the story that was saved, and its button removes that one.
+  const saved = () => page.evaluate(() => localStorage.getItem('saved'))
+  expect(await saved()).toBe(`[${pond},${report}]`)
+  await cards.first().locator('.save-button').click()
+  expect(await saved()).toBe(`[${report}]`)
+
+  // Both languages saved: each story once, as it is.
+  const { cards: found } = await (await request.get(`/api/cards?ids=${pond}&language=en`)).json()
+  const english = await idOf(found[0].href)
+  const both = await (await request.get(`/api/cards?ids=${pond},${english}&language=en`)).json()
+  expect(new Set(both.cards.map(({ href }: { href: string }) => href)).size).toBe(2)
+})
+
+test('the bookmark in the menu is as small as its words', async ({ page }) => {
+  await page.goto('/en/')
+  await page.locator('[data-open="menu"]').first().click()
+  const box = await page.locator('#menu a[href="/en/saved/"] svg').boundingBox()
+  expect(box!.width).toBeLessThanOrEqual(24)
+})
+
 test('the cards of readers are never drafts, and odd questions get nothing', async ({
   request,
 }) => {
@@ -104,16 +141,26 @@ const mockVoice = (page: Page, voices: object[]) =>
   page.addInitScript((voices) => {
     const store = window as unknown as { said: { text: string; rate: number }[] }
     store.said = []
-    let now: SpeechSynthesisUtterance | null = null
+    let line: SpeechSynthesisUtterance[] = []
+    const say = () => {
+      const [words] = line
+      if (!words) return
+      store.said.push({ text: words.text, rate: words.rate })
+      setTimeout(() => {
+        if (line[0] !== words) return
+        line.shift()
+        words.onend?.({} as SpeechSynthesisEvent)
+        say()
+      }, 60)
+    }
     const speech = {
       getVoices: () => voices,
       addEventListener: () => {},
       removeEventListener: () => {},
-      cancel: () => (now = null),
+      cancel: () => (line = []),
       speak(words: SpeechSynthesisUtterance) {
-        now = words
-        store.said.push({ text: words.text, rate: words.rate })
-        setTimeout(() => now === words && words.onend?.({} as SpeechSynthesisEvent), 60)
+        line.push(words)
+        if (line.length === 1) say()
       },
     }
     Object.defineProperty(window, 'speechSynthesis', { value: speech })
@@ -142,11 +189,27 @@ test('a story is read aloud: only its own words, with pause and three speeds', a
   const text = all.map((piece) => piece.text).join(' ')
   expect(all.at(-1)!.rate).toBe(1.3)
   expect(Math.max(...all.map((piece) => piece.text.length))).toBeLessThanOrEqual(260)
-  expect(text).toContain('यह सिर्फ़ नमूने का पैराग्राफ़ है।')
+  expect(text).toContain('यह सिर्फ़ नमूने का पैराग्राफ़ है')
+  // Signs are never read out, neither alone nor inside a sentence.
+  for (const { text } of all) expect(text).not.toMatch(/[।:;'"“”‘()|•]|^[^\p{L}\p{N}]*$/u)
   expect(text).toContain('किसी की कही हुई ज़रूरी बात')
   for (const silent of ['विज्ञापन', '©', 'यह भी पढ़ें', 'लाइव अपडेट का पेज', 'नमूना तालिका', 'नमूना गाँव']) {
     expect(text, silent).not.toContain(silent)
   }
+})
+
+test('the bar at the top keeps its sections in the middle, with the language beside them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1288, height: 800 })
+  await page.goto('/namuna-ground-report/')
+  await page.evaluate(() => window.scrollTo(0, 900))
+  const bar = page.locator('[data-stuck="true"]')
+  await expect(bar.getByRole('link', { name: 'ISMA TIMES' })).toBeVisible()
+  const box = (await bar.locator('nav > ul').boundingBox())!
+  const width = await page.evaluate(() => document.documentElement.clientWidth)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(30)
 })
 
 test('no listen button without a voice in the device itself', async ({ page }) => {

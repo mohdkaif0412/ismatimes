@@ -13,11 +13,14 @@ export const SmallCardView = ({
   card,
   language,
   save,
+  onlyIn,
   heading: Heading = 'h3',
 }: {
   card: SmallCard
   language: Language
   save: string
+  /** Said beside the time when the story is not in the language of the page. */
+  onlyIn?: string
   heading?: 'h2' | 'h3'
 }) => (
   <article className="group/card relative flex items-start justify-between gap-4">
@@ -38,6 +41,7 @@ export const SmallCardView = ({
           <time dateTime={card.time} data-ago={language} suppressHydrationWarning>
             {cardTime(card.time, language)}
           </time>
+          {onlyIn && card.language !== language && ` · ${onlyIn}`}
         </p>
         <SaveButton id={card.id} label={save} headline={card.headline} />
       </div>
