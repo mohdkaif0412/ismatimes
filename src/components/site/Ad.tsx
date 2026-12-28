@@ -36,6 +36,7 @@ export async function Ad({
   return (
     <div
       role="group"
+      data-no-voice=""
       aria-label={label}
       className={`bg-paper px-4 pt-1.5 pb-4 print:hidden ${className}`}
     >

@@ -12,9 +12,11 @@ import { CardList, Face, HorizontalCard, LiveChip, StandardCard } from './cards'
 import { Crumbs } from './Crumbs'
 import { Chips } from './Header'
 import { SOCIAL_ICONS } from './icons'
+import { Listen } from './Listen'
 import { LiveRefresh } from './LiveRefresh'
 import { quietButton } from './Notice'
 import { Photo } from './Photo'
+import { SaveButton } from './SaveButton'
 import { Caption, Figure, StoryBody } from './StoryBody'
 import { CopyLink, ReadingLine, TextSize } from './StoryTools'
 import { SupportBox } from './SupportBox'
@@ -85,7 +87,7 @@ export function StoryPage({
       <div className="wrap grid justify-center gap-x-14 pt-2 lg:grid-cols-[minmax(0,42.5rem)_minmax(0,21rem)] lg:pt-4">
         <article id="story" className="min-w-0">
           <StoryHead story={opening ? { ...story, lead: null } : story} url={url} />
-          <div className="text-story mt-7">
+          <div data-voice="" className="text-story mt-7">
             <StoryBody nodes={body.slice(0, cut)} {...inBody} />
             {hasAds && (
               <Ad place="article_middle" language={language} className="rounded-card my-8" />
@@ -230,9 +232,13 @@ function StoryHead({ story, url }: { story: Story; url: string }) {
       {note && (
         <p className="border-line bg-paper rounded-card text-ui mb-4 border px-4 py-3">{note}</p>
       )}
-      <h1 className="text-title">{story.headline}</h1>
+      <h1 data-voice="" className="text-title">
+        {story.headline}
+      </h1>
       {card.summary && (
-        <p className="text-soft mt-3 text-[1.125rem] md:text-[1.25rem]">{card.summary}</p>
+        <p data-voice="" className="text-soft mt-3 text-[1.125rem] md:text-[1.25rem]">
+          {card.summary}
+        </p>
       )}
 
       <div className="mt-5 flex items-center gap-3">
@@ -315,37 +321,60 @@ function Share({ story, url }: { story: Story; url: string }) {
     { name: 'X', href: links.x, Icon: X },
   ]
   return (
-    <div className="border-line mt-5 flex flex-wrap items-center justify-between gap-2 border-y py-3 print:hidden">
-      <ul aria-label={t.share} className="flex flex-wrap gap-2">
-        <li>
-          <a
-            href={links.whatsapp}
-            rel="noopener"
-            target="_blank"
-            className="strong text-ui rounded-card flex min-h-11 items-center gap-2 bg-[#0b7a3e] px-3 text-white md:px-4 hover:opacity-90"
-          >
-            <WhatsApp className="size-5" /> <span className="max-md:sr-only">WhatsApp</span>
-          </a>
-        </li>
-        {others.map(({ name, href, Icon }) => (
-          <li key={name}>
+    <>
+      <div className="border-line mt-5 flex flex-wrap items-center justify-between gap-2 border-y py-3 print:hidden">
+        <ul aria-label={t.share} className="flex flex-wrap gap-2">
+          <li>
             <a
-              href={href}
+              href={links.whatsapp}
               rel="noopener"
               target="_blank"
-              aria-label={name}
-              className={`${quietButton} w-11 px-0!`}
+              className="strong text-ui rounded-card flex min-h-11 items-center gap-2 bg-[#0b7a3e] px-3 text-white md:px-4 hover:opacity-90"
             >
-              <Icon className="size-5" />
+              <WhatsApp className="size-5" /> <span className="max-md:sr-only">WhatsApp</span>
             </a>
           </li>
-        ))}
-        <li className="max-md:hidden">
-          <CopyLink url={url} label={t.copyLink} done={t.linkCopied} />
-        </li>
-      </ul>
-      <TextSize label={t.textSize} names={t.textSizes} />
-    </div>
+          {others.map(({ name, href, Icon }) => (
+            <li key={name}>
+              <a
+                href={href}
+                rel="noopener"
+                target="_blank"
+                aria-label={name}
+                className={`${quietButton} w-11 px-0!`}
+              >
+                <Icon className="size-5" />
+              </a>
+            </li>
+          ))}
+          <li className="max-md:hidden">
+            <CopyLink url={url} label={t.copyLink} done={t.linkCopied} />
+          </li>
+        </ul>
+        <TextSize label={t.textSize} names={t.textSizes} />
+      </div>
+      {/* The save button keeps this row open, so nothing moves when the voice is found. */}
+      <div className="border-line flex flex-wrap items-center gap-2 border-b py-3 print:hidden">
+        <SaveButton
+          id={story.card.id}
+          label={t.save}
+          headline={story.headline}
+          text={t.save}
+          className={quietButton}
+        />
+        <Listen
+          story="story"
+          language={story.language}
+          labels={{
+            listen: t.listen,
+            pause: t.listenPause,
+            go: t.listenGo,
+            speed: t.listenSpeed,
+            speeds: t.listenSpeeds,
+          }}
+        />
+      </div>
+    </>
   )
 }
 

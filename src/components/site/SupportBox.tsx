@@ -15,6 +15,7 @@ export async function SupportBox({
   const t = TEXT[language]
   return (
     <section
+      data-no-voice=""
       className={`border-line bg-paper rounded-card border p-5 lg:p-6 print:hidden ${className}`}
     >
       <h2 className="text-h3">{t.supportTitle}</h2>

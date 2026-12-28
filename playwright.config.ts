@@ -45,10 +45,16 @@ export default defineConfig({
       dependencies: ['colours'],
     },
     {
+      name: 'back',
+      testMatch: 'back.spec.ts',
+      use: devices['Desktop Chrome'],
+      dependencies: ['looks'],
+    },
+    {
       name: 'site',
       testMatch: 'site.spec.ts',
       use: devices['Desktop Chrome'],
-      dependencies: ['looks'],
+      dependencies: ['back'],
     },
   ],
   webServer: {
