@@ -20,6 +20,8 @@ import type { Article } from '../../payload-types'
 import { STAGE_LABELS, stageOf } from '../../workflow/rules'
 import { BackupNote } from './BackupNote'
 import { readThumb, Thumb } from './cells'
+import { GuideInvite } from './GuideCards'
+import { readGuideProgress } from './GuidePage'
 import { ViewsChart } from './ViewsChart'
 
 type Props = {
@@ -39,6 +41,7 @@ export async function Dashboard({ payload, user, i18n, searchParams }: Props) {
   if (!user || !roleOf(user)) return null
   const language = adminLanguage(i18n.language)
   const t: Words = (text) => say(text, language)
+  const { greeted } = await readGuideProgress(payload, user)
   return (
     <div className="it-dash">
       <header className="it-dash__top">
@@ -65,6 +68,16 @@ export async function Dashboard({ payload, user, i18n, searchParams }: Props) {
           </Link>
         </div>
       </header>
+      {!greeted && (
+        <GuideInvite
+          words={{
+            title: t('यहाँ नए हैं?'),
+            text: t('एक छोटी गाइड दिखाएगी कि कौन सी चीज़ कहाँ है।'),
+            yes: t('गाइड शुरू करें'),
+            no: t('अभी नहीं'),
+          }}
+        />
+      )}
       <Desk {...{ payload, user, language, t }} />
       {atLeast(user, 'sub_editor') && (
         <Numbers {...{ payload, user, language, t }} period={readPeriod(searchParams?.days)} />

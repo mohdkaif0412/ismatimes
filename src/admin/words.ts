@@ -10,6 +10,29 @@ const ENGLISH: Record<string, string> = {
   'कोई नहीं': 'none',
   'बैकअप की जानकारी अभी नहीं मिली।': 'The backups could not be looked up just now.',
   'बैकअप में गड़बड़ है। डेवलपर को बताएँ।': 'Something is wrong with the backups. Tell the developer.',
+
+  // The onboarding guide. The texts of its steps are in guides.ts.
+  'ऑनबोर्डिंग गाइड': 'Onboarding guide',
+  'आपकी भूमिका': 'Your role',
+  'कोई काम चुनें। गाइड असली पेज पर एक-एक कदम दिखाएगी। कुछ छपेगा या बदलेगा नहीं।':
+    'Choose a task. The guide shows it step by step on the real pages. Nothing is published or changed.',
+  'शुरू करें': 'Start',
+  'फिर देखें': 'See it again',
+  कदम: 'steps',
+  'देख ली': 'Done',
+  'यहाँ नए हैं?': 'New here?',
+  'एक छोटी गाइड दिखाएगी कि कौन सी चीज़ कहाँ है।': 'A short guide shows you what is where.',
+  'गाइड शुरू करें': 'Start the guide',
+  'अभी नहीं': 'Not now',
+  'गाइड बंद करें': 'Close the guide',
+  'गाइड पूरी करें': 'Finish',
+  'गाइड पूरी हुई। इसे मेन्यू से कभी भी फिर देखें।':
+    'Guide finished. You can see it again from the menu at any time.',
+  'यह अभी स्क्रीन पर नहीं है। ज़रूरत होने पर दिखेगा।':
+    'This is not on the screen right now. It appears when it is needed.',
+  पीछे: 'Back',
+  आगे: 'Next',
+
   // The redesigned panel
   'AI टूल (ChatGPT, Gemini आदि)': 'AI tools (ChatGPT, Gemini and others)',
   'कई AI टूल अपना पता नहीं बताते। इसलिए AI की असली संख्या इससे ज़्यादा हो सकती है।':

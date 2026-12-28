@@ -473,6 +473,15 @@ test('an editor changes a policy page in the panel, and it is public only withou
   const page = await context.newPage()
   await page.goto(`/admin/collections/pages/${id}`)
   const text = page.locator('[data-field-path="body"] [contenteditable="true"]').first()
+  // The editor hands its text to the form when the browser is idle. A press before that would save
+  // the text without its last letters. Idle tasks run in their order, so ours comes after that one.
+  const save = async () => {
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => requestIdleCallback(() => requestIdleCallback(() => done()))),
+    )
+    await page.locator('#action-save').click()
+  }
 
   await text.locator('h2').first().click()
   await page.keyboard.press('End')
@@ -489,7 +498,7 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await expect(drawer).toBeHidden()
 
   // One fact is still missing: the panel says which, and readers keep the draft notice.
-  await page.locator('#action-save').click()
+  await save()
   await expect(
     page.getByText('This page cannot be published yet. First fill in:').first(),
   ).toBeVisible()
@@ -501,7 +510,7 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await expect(text).not.toContainText('NEEDS INPUT')
 
   // The English page has the same gap, and it holds the page back too.
-  await page.locator('#action-save').click()
+  await save()
   await expect(
     page.getByText('First fill in: date from which the terms apply').first(),
   ).toBeVisible()
@@ -511,7 +520,7 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await boxEnglish.locator('p', { hasText: 'NEEDS INPUT' }).click({ clickCount: 3 })
   await page.keyboard.type('These rules hold from today.')
   await expect(boxEnglish).not.toContainText('NEEDS INPUT')
-  await page.locator('#action-save').click()
+  await save()
   await expect(async () => {
     const html = await main()
     for (const part of ['बदला शीर्षक', 'बदली सूची', 'href="/team/"', 'जाँच के दिन से']) {

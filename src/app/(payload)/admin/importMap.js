@@ -32,7 +32,9 @@ import { Icon as Icon_81fda60f3e3709e861f40982a767707d } from '../../../componen
 import { Logo as Logo_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { HeaderActions as HeaderActions_c9fcc4e841a7b22678cf4272fdcd73be } from '../../../components/admin/HeaderActions'
 import { LanguageSwitch as LanguageSwitch_c9fcc4e841a7b22678cf4272fdcd73be } from '../../../components/admin/HeaderActions'
+import { GuideProvider as GuideProvider_1c0a96d5cda4a6061a577337ce8d25a2 } from '../../../components/admin/GuideTour'
 import { Dashboard as Dashboard_16b88e9b8c48e393fa86591406efd08f } from '../../../components/admin/Dashboard'
+import { GuidePage as GuidePage_6d16e0bf81a2e0945963b87ba03c20c3 } from '../../../components/admin/GuidePage'
 import { LoginPage as LoginPage_4e7073229f1181edee11206e036ee83d } from '../../../components/admin/TwoStepLogin'
 import { ResetPage as ResetPage_4e7073229f1181edee11206e036ee83d } from '../../../components/admin/TwoStepLogin'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -74,7 +76,9 @@ export const importMap = {
   "/components/admin/Brand#Logo": Logo_81fda60f3e3709e861f40982a767707d,
   "/components/admin/HeaderActions#HeaderActions": HeaderActions_c9fcc4e841a7b22678cf4272fdcd73be,
   "/components/admin/HeaderActions#LanguageSwitch": LanguageSwitch_c9fcc4e841a7b22678cf4272fdcd73be,
+  "/components/admin/GuideTour#GuideProvider": GuideProvider_1c0a96d5cda4a6061a577337ce8d25a2,
   "/components/admin/Dashboard#Dashboard": Dashboard_16b88e9b8c48e393fa86591406efd08f,
+  "/components/admin/GuidePage#GuidePage": GuidePage_6d16e0bf81a2e0945963b87ba03c20c3,
   "/components/admin/TwoStepLogin#LoginPage": LoginPage_4e7073229f1181edee11206e036ee83d,
   "/components/admin/TwoStepLogin#ResetPage": ResetPage_4e7073229f1181edee11206e036ee83d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,

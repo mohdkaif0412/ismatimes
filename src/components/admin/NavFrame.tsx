@@ -12,6 +12,7 @@ export type NavGroup = { label: string; items: NavItem[] }
 /** Uses Payload's own menu state, so its open and close buttons keep working. */
 export function NavFrame({
   home,
+  guide,
   groups,
   write,
   account,
@@ -19,6 +20,7 @@ export function NavFrame({
   close,
 }: {
   home: NavItem
+  guide: NavItem
   groups: NavGroup[]
   write: { label: string; href: string }
   account: { name: string; label: string }
@@ -87,6 +89,7 @@ export function NavFrame({
         </Link>
         <nav className="nav__wrap">
           {line(home)}
+          {line(guide)}
           {groups.map(({ label, items }) => (
             <section key={label} aria-label={label}>
               <h2>{label}</h2>
