@@ -23,6 +23,7 @@ export function SavedPage({ language }: { language: Language }) {
           failed: t.errorText,
           clear: t.savedClear,
           save: t.save,
+          onlyIn: t.onlyIn,
         }}
       />
       <noscript>{t.savedNoScript}</noscript>
