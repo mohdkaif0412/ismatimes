@@ -54,7 +54,7 @@ cp env.example .env && chmod 600 .env && nano .env
 
 For a private GitHub project, first add a read-only "deploy key" under Settings → Deploy keys.
 Fill in every line of `.env` that is not marked optional. Keep a copy of the finished file in a password
-manager: without it a lost server cannot be rebuilt. The website names any missing line and does
+manager: without it a lost server cannot be rebuilt (part 11). The website names any missing line and does
 not start without it.
 
 ### Try it before readers see it
@@ -184,6 +184,7 @@ less). This cannot be measured before people visit.
 | ------------------------ | --------------------------------------------------------------------- |
 | A new version is broken  | `./rollback.sh` (about a minute, content stays)                       |
 | Content was destroyed    | `./restore.sh live FILE.dump`                                         |
+| The whole server is gone | Part 11                                                               |
 | The whole move failed    | Put the old DNS entries from step 1 back. The old site is still there |
 | The site is slow or down | `docker compose ps`, then `docker compose logs --tail 100 web`        |
 
@@ -246,3 +247,51 @@ The database has three users, each with its own password in `deploy/.env`:
 `users.sh` makes them, and `update.sh` and `restore.sh` call it by themselves. The master account
 `ismatimes` has no password: it works only from inside the database container. Each container also gets
 only the settings it needs. A new setting must be written into `docker-compose.yml` by name.
+
+**Changing a database password:** write the new one into `deploy/.env`, then run `./update.sh`.
+
+## 11. The whole server is lost
+
+For the worst day: the server is broken, deleted or locked. The stories are in the bucket
+`ismatimes-backups`, the photos in the bucket `ismatimes`. At most the last hour of work is missing.
+
+You need: your copy of `deploy/.env` from the password manager, the Cloudflare login and the Hostinger
+login. Write down the time when you begin (docs/TARGETS.md).
+
+1. **A new server.** Order it and do part 3 of this page. Leave the DNS alone for now: nobody visits the
+   new server until step 5.
+2. **An empty website.**
+
+   ```sh
+   su - site
+   git clone https://github.com/mohdkaif0412/ismatimes.git && cd ismatimes/deploy
+   nano .env        # paste your saved copy
+   chmod 600 .env
+   ./update.sh
+   ```
+
+3. **The stories.**
+
+   ```sh
+   ./restore.sh list                 # shows what is in the storage
+   ./restore.sh fetch                # copies the newest one to this server
+   ./restore.sh live FILE.dump       # the file name that "fetch" printed; type yes
+   ```
+
+   If somebody destroyed stories before the server was lost, choose an older file: `./restore.sh fetch
+FILE.dump`. The photos need nothing: the website reads them from their bucket.
+
+4. **Look at it first.** Add the line `NEW-SERVER-ADDRESS ismatimes.com www.ismatimes.com` to `/etc/hosts` on
+   your own computer, as in part 4. Open the homepage, a story with a photo, and log in.
+5. **Send the readers there.** Cloudflare → DNS: change both A entries to the new address, with the **grey**
+   cloud. When https://ismatimes.com opens without a warning, turn both clouds **orange**. Remove the line
+   from `/etc/hosts`.
+6. **If somebody broke in**, change every password and key in `.env` before step 2, and make new storage
+   keys in Cloudflare. A new `PAYLOAD_SECRET` means that everybody sets up the second login step again.
+
+**The photo bucket is gone, but the server is there:** the photos are also in `deploy/backups/media`. Make
+the bucket again and ask the developer to copy them back.
+
+Tried on 28 December 2026 with a full copy on a normal computer (2,069 stories): steps 2 and 3 took
+2 minutes 31 seconds, and every story was there. A small server builds the website more slowly. Ordering
+the server and part 3 come on top, and so does the wait for the DNS.

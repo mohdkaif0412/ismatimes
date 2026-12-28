@@ -79,8 +79,8 @@ printf '{"time":"%s","bytes":%s,"before":%s,"photos":"%s"}\n' \
   "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(stat -c %s "$file")" "${before:-null}" \
   "$(date -u -r /backups/.photos +%Y-%m-%dT%H:%M:%SZ)" | rclone rcat "$photos/db-backups/newest.json"
 
-# Cleaning up comes last. The storage refuses to delete younger files (bucket lock), so nobody with this key can destroy
-# them. That is not a reason for this script to fail.
+# Cleaning up comes last. The storage refuses to delete younger files (bucket lock), so nobody with
+# this key can destroy them. That is not a reason for this script to fail.
 find "/backups/db/$folder" -name '*.dump' -mmin "+$minutes" -delete
 rclone delete "$safe/$folder" --min-age "$storage_age" --retries 1 --low-level-retries 1 || echo "Note: some old backups could not be deleted yet."
 echo "BACKUP OK $kind $name: $(du -h "$file" | cut -f1) database, $(find /backups/media -type f | wc -l) photo files"
