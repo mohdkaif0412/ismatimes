@@ -15,6 +15,8 @@ export default defineConfig({
     include: ['tests/int/**/*.test.ts'],
     globalSetup: ['tests/vitest-setup.ts'],
     env: testEnv('ismatimes_test'),
+    // Parts of the panel load style files, which only Vite can read and Node cannot.
+    server: { deps: { inline: [/@payloadcms\/(next|ui)/, /react-image-crop/] } },
     // All tests share one test database.
     fileParallelism: false,
     // Photos are really resized in some tests, which takes longer on a busy computer.
