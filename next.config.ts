@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex' },
         ],
       },
+      // The browser asks for these every time, so a mistake in them can always be corrected.
+      ...['/sw.js', '/offline.html', '/manifest.webmanifest'].map((source) => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      })),
       {
         source: '/brand/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],

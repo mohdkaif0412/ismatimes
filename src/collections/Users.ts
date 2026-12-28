@@ -19,8 +19,11 @@ import {
 import { env } from '../env'
 import { audit } from '../lib/audit'
 import { isAllowed } from '../lib/server/limit'
+import { NEW_PASSWORD_SUBJECT, newPasswordEmail } from '../lib/server/new-password-email'
 import { passwordProblem } from '../lib/password'
+import { secondStep } from '../lib/server/second-step'
 import type { User } from '../payload-types'
+import { askSecondStep, giveBackupCodes } from '../workflow/two-step-login'
 
 const refuse = (message: string, status = 400) => new APIError(message, status, undefined, true)
 
@@ -66,6 +69,7 @@ const guardDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
   const user = await req.payload.findByID({ collection: 'users', id, depth: 0, req })
   if (isActiveAdmin(user)) await requireAnotherAdmin(id, req)
   await audit(req, { action: 'delete', collection: 'users', id, title: user.name })
+  await secondStep(req.payload).clear(Number(id), false)
 }
 
 export const Users: CollectionConfig = {
@@ -78,6 +82,11 @@ export const Users: CollectionConfig = {
     hidden: hiddenBelow('admin'),
   },
   auth: {
+    // The link leads to our own page, which also asks for the code of the authenticator app.
+    forgotPassword: {
+      generateEmailSubject: () => NEW_PASSWORD_SUBJECT,
+      generateEmailHTML: (args) => newPasswordEmail(args?.token ?? ''),
+    },
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,
     tokenExpiration: 8 * 60 * 60,
@@ -97,11 +106,14 @@ export const Users: CollectionConfig = {
       // One visitor gets a limited number of tries, however many accounts they try.
       ({ args, operation, req }) => {
         const [most, minutes] = operation === 'forgotPassword' ? [5, 60] : [20, 15]
+        // The second step is a request of its own. Without its own count, an office that shares one
+        // connection would reach the limit after half as many logins as before.
+        const hasCode = Boolean((args as { data?: { code?: unknown } }).data?.code)
         const isGuarded = ['login', 'forgotPassword', 'resetPassword'].includes(operation)
         if (
           isGuarded &&
           req.payloadAPI === 'REST' &&
-          !isAllowed(operation, req.headers, most, minutes)
+          !isAllowed(hasCode ? `${operation}-code` : operation, req.headers, most, minutes)
         ) {
           throw refuse('बहुत ज़्यादा कोशिशें हुईं। थोड़ी देर बाद फिर कोशिश करें।', 429)
         }
@@ -112,7 +124,9 @@ export const Users: CollectionConfig = {
       ({ user }) => {
         if (user.disabled) throw refuse('यह अकाउंट बंद है। एडमिन से बात करें।', 403)
       },
+      askSecondStep,
     ],
+    afterLogin: [giveBackupCodes],
     beforeChange: [guardUser],
     beforeDelete: [guardDelete],
     afterChange: [
@@ -184,6 +198,11 @@ export const Users: CollectionConfig = {
         condition: (_data, _siblings, { user }) => Boolean(user),
         description: 'जो व्यक्ति चला गया हो, उसका अकाउंट मिटाने की जगह बंद करें।',
       },
+    },
+    {
+      name: 'secondStep',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/SecondStepPanel#SecondStepPanel' } },
     },
     {
       // Payload applies this rule to new accounts, password changes and password resets.

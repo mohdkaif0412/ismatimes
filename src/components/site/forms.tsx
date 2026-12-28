@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 
 import { TRAP } from '@/lib/server/form'
-import { canSendMail } from '@/lib/server/mail'
 import { TEXT, type Language } from '@/site/text'
 import { SearchIcon } from './icons'
 import { buttonStyle } from './Notice'
@@ -106,42 +105,6 @@ export function JoinForm({ language }: { language: Language }) {
       </Field>
       <p className="text-small text-soft mt-2">{t.newsletterNote}</p>
     </form>
-  )
-}
-
-/** Hidden on the live site until an email service is set up, because it could not work. */
-export function NewsletterBox({
-  language,
-  className = '',
-}: {
-  language: Language
-  className?: string
-}) {
-  if (!canSendMail) return null
-  const t = TEXT[language].forms
-  return (
-    <section className={`brand-band rounded-card p-5 print:hidden ${className}`}>
-      <h2 className="text-h3">{t.newsletter}</h2>
-      <p className="text-ui text-soft mt-1">{t.newsletterText}</p>
-      <form method="post" action="/api/newsletter/join" className="relative mt-4">
-        <Trap />
-        <input type="hidden" name="language" value={language} />
-        <Field label={t.email} fix={t.fix.email}>
-          <input
-            type="email"
-            name="email"
-            required
-            maxLength={200}
-            autoComplete="email"
-            className={input}
-          />
-        </Field>
-        <button type="submit" className={`${buttonStyle} mt-3 w-full`}>
-          {t.join}
-        </button>
-        <p className="text-small text-soft mt-3">{t.newsletterNote}</p>
-      </form>
-    </section>
   )
 }
 

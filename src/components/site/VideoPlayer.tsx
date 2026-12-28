@@ -9,14 +9,17 @@ export function VideoPlayer({
   id,
   title,
   label,
+  upright,
   children,
 }: {
   id: string
   title: string
   label: string
+  upright?: boolean
   children: ReactNode
 }) {
   const [playing, setPlaying] = useState(false)
+  const shape = upright ? 'aspect-9/16' : 'aspect-video'
   if (playing) {
     return (
       <iframe
@@ -24,7 +27,7 @@ export function VideoPlayer({
         title={title}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         referrerPolicy="strict-origin-when-cross-origin"
-        className="rounded-card aspect-video w-full"
+        className={`rounded-card w-full ${shape}`}
         ref={(frame) => frame?.focus()}
       />
     )
@@ -34,7 +37,7 @@ export function VideoPlayer({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={`${label}: ${title}`}
-      className="group/play rounded-card bg-brand relative text-white block aspect-video w-full overflow-hidden"
+      className={`group/play rounded-card bg-brand relative block w-full overflow-hidden text-white ${shape}`}
     >
       {children}
       <span className="bg-highlight calm absolute top-1/2 left-1/2 grid size-16 -translate-1/2 place-items-center rounded-full text-[#14171c] group-hover/play:scale-110">

@@ -3,13 +3,12 @@ import type { NavLink } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 import { BlockTitle } from './BlockTitle'
 import { CardList, HorizontalCard, NumberedCard } from './cards'
-import { NewsletterBox } from './forms'
 import { Chips } from './Header'
 import { SupportBox } from './SupportBox'
 
 export type Side = { newest: Card[]; popular: Card[]; topics: NavLink[] }
 
-/** The side column: most read (or the newest, until there is a count), topics, newsletter. */
+/** The side column: most read (or the newest, until there is a count) and topics. The newsletter is in the footer. */
 export function Aside({
   side,
   language,
@@ -47,7 +46,6 @@ export function Aside({
         </nav>
       )}
       {children}
-      <NewsletterBox language={language} />
       <SupportBox language={language} />
     </div>
   )

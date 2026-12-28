@@ -1,6 +1,6 @@
 import { APIError, type CollectionConfig } from 'payload'
 
-import { allow, hiddenBelow } from '../access/roles'
+import { allow, allowField, hiddenBelow } from '../access/roles'
 import { audit } from '../lib/audit'
 
 /** One newsletter. Saving it with "send" ticked puts it in line; the server then sends it slowly. */
@@ -11,7 +11,7 @@ export const Newsletters: CollectionConfig = {
   admin: {
     useAsTitle: 'subject',
     group: 'पाठक',
-    defaultColumns: ['subject', 'status', 'sentCount', 'updatedAt'],
+    defaultColumns: ['subject', 'status', 'sentCount', 'failedCount', 'updatedAt'],
     hidden: hiddenBelow('editor'),
   },
   access: {
@@ -100,6 +100,47 @@ export const Newsletters: CollectionConfig = {
       access: { create: () => false, update: () => false },
       admin: { position: 'sidebar', readOnly: true },
     },
+    {
+      name: 'failedCount',
+      type: 'number',
+      label: 'कितनों को नहीं जा सका',
+      defaultValue: 0,
+      access: { create: () => false, update: () => false },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'इन पतों पर तीन बार कोशिश हुई, या बीच में लाइन टूट गई।',
+      },
+    },
+    {
+      // Email addresses are only for admins, so this list is too.
+      name: 'failedReaders',
+      type: 'relationship',
+      relationTo: 'subscribers',
+      hasMany: true,
+      label: 'किन पाठकों को नहीं जा सका',
+      access: { create: () => false, update: () => false, read: allowField('admin') },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        condition: (data) => Boolean(data?.failedCount),
+      },
+    },
+    {
+      name: 'pausedUntil',
+      type: 'date',
+      label: 'ईमेल सेवा नहीं चल रही। अगली कोशिश',
+      access: { create: () => false, update: () => false },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        condition: (data) => data?.status === 'sending' && Boolean(data?.pausedUntil),
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, h:mm a' },
+      },
+    },
+    { name: 'pauses', type: 'number', defaultValue: 0, hidden: true },
+    // Single addresses that were refused, and when each one is tried again.
+    { name: 'retries', type: 'json', hidden: true },
     {
       // The last reader who got it, so a restart continues instead of sending twice.
       name: 'lastSubscriber',

@@ -5,11 +5,13 @@ import type { Card } from '@/site/cards'
 import type { Home, HomeBlock } from '@/site/home'
 import type { Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
-import { Ad } from './Ad'
+import { Ad, hasAd } from './Ad'
 import { Band } from './Band'
 import { BlockTitle, FeatureTitle } from './BlockTitle'
 import {
   CardList,
+  CardPhoto,
+  GroundCard,
   HorizontalCard,
   LeadCard,
   Meta,
@@ -17,11 +19,14 @@ import {
   NumberedCard,
   OpinionCard,
   OverlayCard,
+  Shell as CardShell,
   StandardCard,
   TextCard,
 } from './cards'
+import { MyDistrict } from './MyDistrict'
 import { Hint } from './Notice'
 import { Photo } from './Photo'
+import { Slider } from './Slider'
 import { SupportBox } from './SupportBox'
 import { VideoPlayer } from './VideoPlayer'
 
@@ -56,13 +61,33 @@ export function HomePage({ home, shell, language }: Props & { home: Home; shell:
   return (
     <>
       <h1 className="sr-only">{t.siteTitle}</h1>
-      <Ad place="home_top" language={language} />
-      {home.lead ? (
-        <Top home={home} lead={home.lead} latest={latest} language={language} />
-      ) : (
-        <div className="wrap pt-10">
-          <Hint title={t.emptyTitle} text={t.emptyText} />
-        </div>
+      {home.lead && <Top home={home} lead={home.lead} latest={latest} language={language} />}
+      {home.lead && shell.districts.length > 0 && (
+        <MyDistrict
+          districts={shell.districts.map(({ label, href }) => ({
+            slug: href.split('/').at(-2)!,
+            name: label,
+            href,
+          }))}
+          language={language}
+          labels={{
+            title: t.myDistrict,
+            ask: t.districtAsk,
+            note: t.districtNote,
+            change: t.districtChange,
+            more: t.more,
+            failed: t.errorText,
+            save: t.save,
+          }}
+        />
+      )}
+      {!home.lead && (
+        <>
+          <Ad place="home_top" language={language} />
+          <div className="wrap pt-10">
+            <Hint title={t.emptyTitle} text={t.emptyText} />
+          </div>
+        </>
       )}
       {rows.map((row, index) => (
         <Row
@@ -72,7 +97,7 @@ export function HomePage({ home, shell, language }: Props & { home: Home; shell:
           {...{ shell, language }}
         >
           {row === adAfter && (
-            <Ad place="home_middle" language={language} className="mt-9 lg:mt-14" />
+            <Ad place="home_middle" language={language} className="mt-8 lg:mt-14" />
           )}
         </Row>
       ))}
@@ -102,7 +127,9 @@ function Row({
       case 'opinion':
         return <Opinion cards={row.cards} language={language} />
       case 'videos':
-        return <Videos cards={row.cards} language={language} />
+        return <Videos cards={row.cards} shorts={row.shorts} language={language} />
+      case 'photo_stories':
+        return <PhotoStories cards={row.cards} language={language} />
       case 'sponsored':
         return <Sponsored cards={row.cards} language={language} />
       case 'most_read':
@@ -121,32 +148,71 @@ function Row({
   )
 }
 
-/** The main story, two beside it, and the newest headlines with their times. */
-function Top({ home, lead, latest, language }: Props & { home: Home; lead: Card; latest: Card[] }) {
+/** On phones a block shows one large story and two small ones. "See all" leads to the rest. */
+const forWide = (index: number, most = 2) => (index >= most ? 'max-md:hidden' : '')
+
+/**
+ * The main story, two beside it, and the newest headlines with their times. On phones the ad
+ * stands after the main story, on computers above everything. Its place is held in both.
+ */
+async function Top({
+  home,
+  lead,
+  latest,
+  language,
+}: Props & { home: Home; lead: Card; latest: Card[] }) {
   const beside = home.secondary.slice(0, 2)
   // Only when an editor chose more than two.
   const below = home.secondary.slice(2)
+  // One or two headlines would leave a tall empty box beside the main story. They stand below it.
+  const isShort = latest.length < 3
+  const main = isShort ? 'lg:col-span-8' : 'lg:col-span-6'
+  const withAd = await hasAd('home_top')
+  // The last row takes the room that is left, so nothing is pulled apart beside a tall column.
+  const rows = withAd
+    ? isShort
+      ? 'lg:grid-rows-[auto_auto_auto_1fr]'
+      : 'lg:grid-rows-[auto_auto_1fr]'
+    : isShort
+      ? 'lg:grid-rows-[auto_auto_1fr]'
+      : 'lg:grid-rows-[auto_1fr]'
+  const side = isShort ? 'lg:row-span-3' : 'lg:row-span-2'
   return (
-    <div className="wrap pt-4 lg:pt-6">
-      <div className="grid gap-x-6 gap-y-7 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+    <div className={`wrap pt-4 lg:pt-6 ${withAd ? 'md:pt-0 lg:pt-0' : ''}`}>
+      <div className={`grid gap-x-6 gap-y-7 lg:grid-flow-row-dense lg:grid-cols-12 ${rows}`}>
+        <div className={`lg:col-start-1 ${main}`}>
           <LeadCard
             card={lead}
             language={language}
             first
-            sizes="(width >= 80rem) 628px, (width >= 64rem) 48vw, 100vw"
+            sizes={
+              isShort
+                ? '(width >= 80rem) 846px, (width >= 64rem) 64vw, 100vw'
+                : '(width >= 80rem) 628px, (width >= 64rem) 48vw, 100vw'
+            }
           />
-          {home.related.length > 0 && (
-            <ul className="border-line mt-6 grid gap-x-6 gap-y-5 border-t pt-5 md:grid-cols-2">
-              {home.related.map((card) => (
-                <li key={card.id}>
-                  <HorizontalCard card={card} language={language} hideSection />
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
-        <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:col-span-3 lg:grid-cols-1">
+        {withAd && (
+          <Ad
+            place="home_top"
+            language={language}
+            className="max-md:-mx-4 md:order-first md:-mb-3 md:shadow-[0_0_0_100vmax_var(--paper)] md:[clip-path:inset(0_-100vmax)] lg:col-span-12 lg:-mb-1"
+          />
+        )}
+        {home.related.length > 0 && (
+          <ul
+            className={`border-line grid content-start gap-x-6 gap-y-5 border-t pt-5 max-md:hidden md:grid-cols-2 lg:col-start-1 lg:-mt-1 ${main}`}
+          >
+            {home.related.map((card) => (
+              <li key={card.id}>
+                <HorizontalCard card={card} language={language} hideSection />
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul
+          className={`grid content-start gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-1 ${side} ${isShort ? 'lg:col-span-4 lg:col-start-9' : 'lg:col-span-3 lg:col-start-7 lg:content-stretch'}`}
+        >
           {beside.map((card) => (
             <li key={card.id}>
               <StandardCard card={card} language={language} summary />
@@ -154,11 +220,23 @@ function Top({ home, lead, latest, language }: Props & { home: Home; lead: Card;
           ))}
         </ul>
         {latest.length > 0 && (
-          <section className="rounded-card bg-paper self-start p-4 lg:col-span-3 lg:h-full lg:p-5">
+          <section
+            className={`rounded-card bg-paper p-4 lg:p-5 ${isShort ? 'self-start lg:col-span-8 lg:col-start-1' : `self-start lg:col-span-3 lg:col-start-10 lg:h-full ${side}`}`}
+          >
             <BlockTitle title={TEXT[language].latest} language={language} />
-            <CardList cards={latest} as="ol" className="[&>li]:py-3">
-              {(card) => <TextCard card={card} language={language} />}
-            </CardList>
+            <ol
+              className={
+                isShort
+                  ? 'grid gap-x-6 gap-y-4 md:grid-cols-2'
+                  : 'divide-line divide-y [&>li]:py-3 [&>li]:first:pt-0 [&>li]:last:pb-0'
+              }
+            >
+              {latest.map((card, index) => (
+                <li key={card.id} className={forWide(index, 3)}>
+                  <TextCard card={card} language={language} />
+                </li>
+              ))}
+            </ol>
           </section>
         )}
       </div>
@@ -176,7 +254,7 @@ function Top({ home, lead, latest, language }: Props & { home: Home; lead: Card;
 }
 
 const Block = ({ children }: { children: ReactNode }) => (
-  <section className="wrap mt-9 lg:mt-14">{children}</section>
+  <section className="wrap mt-8 lg:mt-14">{children}</section>
 )
 
 /** Bihar: the home region. One large story, four beside it, and the districts in the heading. */
@@ -209,8 +287,8 @@ function MainSection({ block, language }: Props & { block: Section }) {
           />
         </div>
         <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:col-span-6">
-          {rest.map((card) => (
-            <li key={card.id}>
+          {rest.map((card, index) => (
+            <li key={card.id} className={forWide(index)}>
               <StandardCard card={card} language={language} hideSection shape="wide" />
             </li>
           ))}
@@ -237,7 +315,7 @@ function Pair({
 }: Props & { pair: [Section, Section]; style: 'side' | 'overlay' }) {
   return (
     <div className="wrap mt-9 grid gap-x-10 gap-y-9 lg:mt-14 lg:grid-cols-2">
-      {pair.map(({ section, cards }) => {
+      {pair.map(({ section, cards }, place) => {
         const [first, ...rest] = cards
         return (
           <section key={section.slug} className="min-w-0">
@@ -259,9 +337,15 @@ function Pair({
                     upright
                   />
                 </div>
-                <CardList cards={rest.slice(0, 3)} className="mt-5">
-                  {(card) => <HorizontalCard card={card} language={language} hideSection />}
-                </CardList>
+                {/* On phones the neighbour looks different: headlines in two columns, no photos. */}
+                {place === 1 && <TwoHeadlines cards={rest} language={language} />}
+                <ul className={`divide-line mt-5 divide-y ${place === 1 ? 'max-md:hidden' : ''}`}>
+                  {rest.slice(0, 3).map((card, index) => (
+                    <li key={card.id} className={`py-4 first:pt-0 last:pb-0 ${forWide(index)}`}>
+                      <HorizontalCard card={card} language={language} hideSection />
+                    </li>
+                  ))}
+                </ul>
               </>
             ) : (
               <>
@@ -270,11 +354,14 @@ function Pair({
                   language={language}
                   hideSection
                   sizes="(width >= 64rem) 620px, 92vw"
-                  className="aspect-4/3 md:aspect-video"
+                  className={place === 1 ? 'aspect-video' : 'aspect-3/2 md:aspect-video'}
                 />
-                <ul className="mt-5 grid gap-x-6 gap-y-5 md:grid-cols-2">
-                  {rest.slice(0, 4).map((card) => (
-                    <li key={card.id} className="border-line border-t pt-4">
+                {place === 0 && <TwoHeadlines cards={rest} language={language} />}
+                <ul
+                  className={`mt-5 grid gap-x-6 gap-y-5 md:grid-cols-2 ${place === 0 ? 'max-md:hidden' : ''}`}
+                >
+                  {rest.slice(0, 4).map((card, index) => (
+                    <li key={card.id} className={`border-line border-t pt-4 ${forWide(index)}`}>
                       <TextCard card={card} language={language} />
                     </li>
                   ))}
@@ -287,6 +374,17 @@ function Pair({
     </div>
   )
 }
+
+/** Only on phones: two headlines side by side under the large story. */
+const TwoHeadlines = ({ cards, language }: Cards) => (
+  <ul className="mt-4 grid grid-cols-2 gap-x-4 md:hidden">
+    {cards.slice(0, 2).map((card) => (
+      <li key={card.id} className="border-line border-t pt-3">
+        <TextCard card={card} language={language} />
+      </li>
+    ))}
+  </ul>
+)
 
 /** The largest story in the middle, two on its left, headlines on its right. */
 function CentreSection({ block, language }: Props & { block: Section }) {
@@ -318,7 +416,7 @@ function CentreSection({ block, language }: Props & { block: Section }) {
         {rest.length > 2 && (
           <CardList
             cards={rest.slice(2)}
-            className="lg:border-line lg:order-3 lg:col-span-3 lg:border-l lg:pl-6"
+            className="lg:border-line max-md:hidden lg:order-3 lg:col-span-3 lg:border-l lg:pl-6"
           >
             {(card) => (
               <div className="group/card relative">
@@ -338,92 +436,140 @@ function CentreSection({ block, language }: Props & { block: Section }) {
   )
 }
 
-function GroundReports({ cards, language }: Cards) {
-  const [first, ...rest] = cards
+/** The strongest block of the page: one report over the whole width, two more below it. */
+function GroundReports({ cards: [first, ...rest], language }: Cards) {
   return (
     <Block>
       <FeatureTitle title={TEXT[language].groundReports} language={language} />
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className={rest.length ? 'lg:col-span-6' : 'lg:col-span-12'}>
-          <OverlayCard
-            card={first}
-            language={language}
-            hideSection
-            size="text-h1"
-            sizes={rest.length ? '(width >= 64rem) 628px, 92vw' : '(width >= 80rem) 1280px, 92vw'}
-            className="h-104 lg:h-120"
-          />
-        </div>
-        {rest.map((card) => (
-          <div key={card.id} className={rest.length === 1 ? 'lg:col-span-6' : 'lg:col-span-3'}>
-            <OverlayCard
-              card={card}
-              language={language}
-              hideSection
-              size={rest.length === 1 ? 'text-h1' : 'text-h3'}
-              sizes="(width >= 64rem) 628px, 92vw"
-              className="h-88 lg:h-120"
-            />
-          </div>
+      <GroundCard card={first} language={language} />
+      {rest.length > 0 && (
+        <ul className="mt-6 grid gap-x-10 gap-y-5 md:grid-cols-2">
+          {rest.map((card, index) => (
+            <li key={card.id} className={forWide(index, 1)}>
+              <HorizontalCard card={card} language={language} hideSection />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Block>
+  )
+}
+
+/** Stories with a photo gallery. Pressing one opens its photos over the whole screen. */
+function PhotoStories({ cards, language }: Cards) {
+  const t = TEXT[language]
+  return (
+    <Block>
+      <BlockTitle title={t.photoStories} language={language} />
+      <Slider label={t.photoStories}>
+        {cards.map((card) => (
+          <li key={card.id} className="w-64 shrink-0 snap-start lg:w-72">
+            <CardShell className="">
+              <CardPhoto
+                card={{ ...card, videoId: null }}
+                shape="square"
+                sizes="288px"
+                className="rounded-card"
+              />
+              <h3 className="text-h4 clamp-3 mt-3">
+                <HeadlineLink card={{ ...card, href: `${card.href}#photos` }} />
+              </h3>
+            </CardShell>
+          </li>
         ))}
-      </div>
+      </Slider>
     </Block>
   )
 }
 
 function Opinion({ cards, language }: Cards) {
   return (
-    <section className="bg-paper mt-9 py-9 lg:mt-14 lg:py-12">
+    <section className="bg-paper mt-8 py-7 lg:mt-14 lg:py-12">
       <div className="wrap">
         <FeatureTitle
           title={TEXT[language].opinion}
           href={sectionPath('opinion', language)}
           language={language}
         />
-        <ul className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
+        <Slider grid="md:grid-cols-2 md:gap-6 xl:grid-cols-4">
           {cards.map((card) => (
-            <li key={card.id}>
+            <li key={card.id} className="shrink-0 snap-start max-md:w-72">
               <OpinionCard card={card} language={language} />
             </li>
           ))}
-        </ul>
+        </Slider>
       </div>
     </section>
   )
 }
 
 /** One player and a list of smaller videos. Pressing a small one opens its story. */
-function Videos({ cards: [first, ...rest], language }: Cards) {
+function Videos({ cards: [first, ...rest], shorts, language }: Cards & { shorts: Card[] }) {
   const t = TEXT[language]
   return (
-    <section className="brand-band mt-9 py-9 lg:mt-14 lg:py-12">
+    <section className="brand-band mt-8 py-7 lg:mt-14 lg:py-12">
       <div className="wrap">
         <BlockTitle title={t.videos} href={sectionPath('video', language)} language={language} />
-        <div className="grid gap-x-8 gap-y-7 lg:grid-cols-12">
-          <article className={rest.length ? 'lg:col-span-7' : 'lg:col-span-8'}>
-            {first.videoId && (
-              <VideoPlayer id={first.videoId} title={first.headline} label={t.playVideo}>
-                {first.picture && (
-                  <Photo
-                    picture={{ ...first.picture, alt: '' }}
-                    sizes="(width >= 64rem) 740px, 92vw"
-                  />
-                )}
-              </VideoPlayer>
+        {first && (
+          <div className="grid gap-x-8 gap-y-7 lg:grid-cols-12">
+            <article className={rest.length ? 'lg:col-span-7' : 'lg:col-span-8'}>
+              {first.videoId && (
+                <VideoPlayer id={first.videoId} title={first.headline} label={t.playVideo}>
+                  {first.picture && (
+                    <Photo
+                      picture={{ ...first.picture, alt: '' }}
+                      sizes="(width >= 64rem) 740px, 92vw"
+                    />
+                  )}
+                </VideoPlayer>
+              )}
+              <div className="group/card relative mt-4">
+                <h3 className="text-h3">
+                  <HeadlineLink card={first} />
+                </h3>
+                <Meta card={first} language={language} className="mt-1.5" />
+              </div>
+            </article>
+            {rest.length > 0 && (
+              <ul className="divide-line divide-y lg:col-span-5">
+                {rest.map((card, index) => (
+                  <li
+                    key={card.id}
+                    className={`py-4 first:pt-0 last:pb-0 ${forWide(index, shorts.length ? 0 : 2)}`}
+                  >
+                    <HorizontalCard card={card} language={language} hideSection />
+                  </li>
+                ))}
+              </ul>
             )}
-            <div className="group/card relative mt-4">
-              <h3 className="text-h3">
-                <HeadlineLink card={first} />
-              </h3>
-              <Meta card={first} language={language} className="mt-1.5" />
-            </div>
-          </article>
-          {rest.length > 0 && (
-            <CardList cards={rest} className="lg:col-span-5">
-              {(card) => <HorizontalCard card={card} language={language} hideSection />}
-            </CardList>
-          )}
-        </div>
+          </div>
+        )}
+        {shorts.length > 0 && (
+          <div className={first ? 'mt-8' : ''}>
+            <h3 className="text-h3 mb-3">{t.shortVideos}</h3>
+            <Slider label={t.shortVideos}>
+              {shorts.map((card) => (
+                <li key={card.id} className="w-32 shrink-0 snap-start md:w-52">
+                  <VideoPlayer id={card.videoId!} title={card.headline} label={t.playVideo} upright>
+                    {card.picture && (
+                      <Photo
+                        picture={{ ...card.picture, alt: '' }}
+                        shape="own"
+                        sizes="(width >= 48rem) 640px, 480px"
+                        className="aspect-auto! h-full"
+                      />
+                    )}
+                  </VideoPlayer>
+                  <div className="group/card relative mt-2">
+                    <h4 className="text-ui strong clamp-2 md:clamp-3">
+                      <HeadlineLink card={card} />
+                    </h4>
+                  </div>
+                </li>
+              ))}
+            </Slider>
+          </div>
+        )}
       </div>
     </section>
   )
@@ -436,13 +582,13 @@ function Sponsored({ cards, language }: Cards) {
     <Block>
       <BlockTitle title={t.sponsored} language={language} />
       <p className="text-small text-soft -mt-2 mb-4">{t.sponsoredNote}</p>
-      <ul className="grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+      <Slider grid="md:grid-cols-2 md:gap-6 lg:grid-cols-4">
         {cards.map((card) => (
-          <li key={card.id}>
+          <li key={card.id} className="shrink-0 snap-start max-md:w-72">
             <StandardCard card={card} language={language} hideSection />
           </li>
         ))}
-      </ul>
+      </Slider>
     </Block>
   )
 }
@@ -452,7 +598,7 @@ function MostRead({ cards, language }: Cards) {
   return (
     <Block>
       <BlockTitle title={TEXT[language].mostRead} language={language} />
-      <ol className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <ol className="grid gap-x-8 gap-y-4 md:grid-cols-2 md:gap-y-6 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((card, index) => (
           <li key={card.id}>
             <NumberedCard card={card} language={language} number={index + 1} />

@@ -53,11 +53,17 @@ Scheduled stories are published by the running website, which checks three times
   A test fails when one is missing.
 - The admin can download subscribers and reader messages as a list for Excel.
 
+## Two-step login
+
+Editors and admins log in with a password and a code from an authenticator app. Others may switch it on.
+`docs/DEPLOY.md`, part 9, says what to do when somebody loses a phone.
+
 ## The homepage
 
 - Editors arrange it in `/admin` under the homepage, menu, footer and breaking news settings.
 - Empty places fill themselves with the newest stories. No story appears twice.
-- A block stays hidden until it has enough stories. Section links in the menu are switched on by hand.
+- A block stays hidden until it has enough stories. A section link in the menu waits too, until
+  its section has three stories. Editors can switch each link off.
 - Two sections next to each other in the list share one row on the page.
 - "Preview before saving" shows the homepage with your choices. Nothing is saved until you press Save.
 

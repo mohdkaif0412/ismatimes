@@ -5,7 +5,15 @@ import { canSendMail } from '@/lib/server/mail'
 import type { NavLink, Shell } from '@/site/shell'
 import { TEXT, type Language } from '@/site/text'
 import { SearchForm } from './forms'
-import { CloseIcon, DownIcon, MenuIcon, SearchIcon, SOCIAL_ICONS, ThemeIcon } from './icons'
+import {
+  BookmarkIcon,
+  CloseIcon,
+  DownIcon,
+  MenuIcon,
+  SearchIcon,
+  SOCIAL_ICONS,
+  ThemeIcon,
+} from './icons'
 import { Brand } from './Logo'
 import { NavHover } from './NavHover'
 import { buttonStyle, chipStyle } from './Notice'
@@ -265,6 +273,13 @@ function MenuPanel({ shell, nav, language }: Props & { nav: NavLink[] }) {
             <Chips links={shell.districts} />
           </nav>
         )}
+        <Link
+          href={`${language === 'en' ? '/en' : ''}/saved/`}
+          prefetch={false}
+          className="strong hover:text-accent flex min-h-11 items-center gap-2"
+        >
+          <BookmarkIcon className="text-accent" /> {t.savedTitle}
+        </Link>
         <div className="flex items-center justify-between">
           <LanguageLinks language={language} />
           <ThemeButton language={language} />

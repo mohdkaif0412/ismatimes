@@ -1,14 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+import { enter } from './accounts'
+
 const headers = { Origin: 'http://localhost:3401' }
 
 test('the homepage updates as soon as an editor changes something', async ({ page, browser }) => {
   const editor = await browser.newContext({ baseURL: headers.Origin })
-  await editor.request.post('/api/users/login', {
-    data: { email: 'editor@example.com', password: 'Correct-Horse-27' },
-    headers,
-  })
+  await enter(editor.request, 'editor@example.com')
   await page.goto('/')
   await expect(page.getByText('अभी-अभी की बड़ी खबर')).toHaveCount(0)
   const save = (data: object) =>

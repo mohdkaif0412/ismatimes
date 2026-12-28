@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
 import { ago } from '@/lib/ago'
+import { markSaved, toggleSaved } from '@/lib/saved'
 
 const keep = (store: Storage | undefined, key: string, value: string) => {
   try {
@@ -39,6 +40,7 @@ const act: Record<string, (target: HTMLElement) => void> = {
     if (bar) bar.hidden = true
     keep(localStorage, 'cookies', 'ok')
   },
+  save: (target) => toggleSaved(Number(target.dataset.save)),
   top() {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
@@ -95,7 +97,15 @@ export function SiteScripts() {
   }, [])
 
   useEffect(() => {
+    // Makes the website installable. Not while the newsroom is being built: it would get in the way.
+    if (process.env.NODE_ENV === 'production') {
+      navigator.serviceWorker?.register('/sw.js').catch(() => undefined)
+    }
+  }, [])
+
+  useEffect(() => {
     markTheme()
+    markSaved()
     // Pages are kept ready-made for a while, so "5 minutes ago" is counted again here.
     const count = () =>
       document.querySelectorAll<HTMLTimeElement>('time[data-ago]').forEach((time) => {

@@ -43,7 +43,7 @@ export function Footer({ shell, language }: Props) {
         </div>
 
         {shell.latest.length > 0 && (
-          <section className="border-line mt-10 pt-7 max-md:mt-0 md:border-t">
+          <section className="border-line mt-10 border-t pt-7 max-md:hidden">
             <FootTitle>{t.latest}</FootTitle>
             <ul className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
               {shell.latest.map((card) => (
@@ -55,7 +55,7 @@ export function Footer({ shell, language }: Props) {
           </section>
         )}
 
-        <div className="border-line text-ui mt-9 flex flex-wrap items-center gap-x-8 gap-y-3 border-t pt-6">
+        <div className="border-line text-ui mt-9 flex flex-wrap items-center gap-x-8 gap-y-3 pt-6 max-md:mt-0 md:border-t">
           {shell.email && (
             <a href={`mailto:${shell.email}`} className={contact}>
               <MailIcon className="text-highlight size-5" /> {shell.email}
@@ -78,6 +78,15 @@ export function Footer({ shell, language }: Props) {
           {shell.rni && <p>RNI: {shell.rni}</p>}
           {shell.footerText && <p>{shell.footerText}</p>}
           <ul className="flex flex-wrap items-center gap-x-5 md:ml-auto">
+            <li>
+              <Link
+                href={`${language === 'en' ? '/en' : ''}/saved/`}
+                prefetch={false}
+                className={contact}
+              >
+                {t.save}
+              </Link>
+            </li>
             <li>
               <a href={language === 'en' ? '/en/feed/' : '/feed/'} className={contact}>
                 RSS

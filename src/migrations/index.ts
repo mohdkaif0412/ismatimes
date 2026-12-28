@@ -1,15 +1,18 @@
-import * as migration_20261227_065009_initial from './20261227_065009_initial';
-import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom';
-import * as migration_20261227_073459_old_site from './20261227_073459_old_site';
-import * as migration_20261227_074810_story_video from './20261227_074810_story_video';
-import * as migration_20261227_082702_income from './20261227_082702_income';
-import * as migration_20261227_091128_reader_tools from './20261227_091128_reader_tools';
-import * as migration_20261227_123819_cloud_storage_fields from './20261227_123819_cloud_storage_fields';
-import * as migration_20261227_140621_exclusive_label from './20261227_140621_exclusive_label';
-import * as migration_20261227_154348_english_descriptions from './20261227_154348_english_descriptions';
-import * as migration_20261227_154740_topic_explainer from './20261227_154740_topic_explainer';
-import * as migration_20261227_155219_gemini_switch from './20261227_155219_gemini_switch';
-import * as migration_20261227_160832_photo_shapes from './20261227_160832_photo_shapes';
+import * as migration_20261227_065009_initial from './20261227_065009_initial'
+import * as migration_20261227_070648_newsroom from './20261227_070648_newsroom'
+import * as migration_20261227_073459_old_site from './20261227_073459_old_site'
+import * as migration_20261227_074810_story_video from './20261227_074810_story_video'
+import * as migration_20261227_082702_income from './20261227_082702_income'
+import * as migration_20261227_091128_reader_tools from './20261227_091128_reader_tools'
+import * as migration_20261227_123819_cloud_storage_fields from './20261227_123819_cloud_storage_fields'
+import * as migration_20261227_140621_exclusive_label from './20261227_140621_exclusive_label'
+import * as migration_20261227_154348_english_descriptions from './20261227_154348_english_descriptions'
+import * as migration_20261227_154740_topic_explainer from './20261227_154740_topic_explainer'
+import * as migration_20261227_155219_gemini_switch from './20261227_155219_gemini_switch'
+import * as migration_20261227_160832_photo_shapes from './20261227_160832_photo_shapes'
+import * as migration_20261227_194427_newsletter_failures from './20261227_194427_newsletter_failures'
+import * as migration_20261227_195146_upright_videos from './20261227_195146_upright_videos'
+import * as migration_20261228_045609_second_steps from './20261228_045609_second_steps'
 
 export const migrations = [
   {
@@ -70,6 +73,21 @@ export const migrations = [
   {
     up: migration_20261227_160832_photo_shapes.up,
     down: migration_20261227_160832_photo_shapes.down,
-    name: '20261227_160832_photo_shapes'
+    name: '20261227_160832_photo_shapes',
   },
-];
+  {
+    up: migration_20261227_194427_newsletter_failures.up,
+    down: migration_20261227_194427_newsletter_failures.down,
+    name: '20261227_194427_newsletter_failures',
+  },
+  {
+    up: migration_20261227_195146_upright_videos.up,
+    down: migration_20261227_195146_upright_videos.down,
+    name: '20261227_195146_upright_videos',
+  },
+  {
+    up: migration_20261228_045609_second_steps.up,
+    down: migration_20261228_045609_second_steps.down,
+    name: '20261228_045609_second_steps',
+  },
+]

@@ -221,3 +221,59 @@ body:has(main [data-band]) footer {
     color: #000 !important;
   }
 }
+
+/* The full-screen photos are copies of the ones in the story, so they are styled from
+ * here, outside the layers: that wins over the classes they bring along. */
+.photo-viewer li {
+  width: 100%;
+  flex-shrink: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.photo-viewer figure {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+.photo-viewer picture {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+}
+.photo-viewer img {
+  object-fit: contain;
+}
+.photo-viewer figcaption {
+  margin: 0;
+  max-height: 30dvh;
+  overflow-y: auto;
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  text-align: center;
+  color: #fff;
+}
+.photo-viewer figcaption span {
+  color: var(--highlight);
+}
+
+/* The bookmark on every card is drawn here once, not forty times in the page. */
+.save-button::before {
+  content: '';
+  width: 1.375rem;
+  height: 1.375rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linejoin='round'%3E%3Cpath d='M7 4.500h10V20l-5-4-5 4z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.save-button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.save-button[aria-pressed='true']::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.200 3.600h11.600v18L12 17l-5.800 4.600z'/%3E%3C/svg%3E");
+}
+html:not([data-js]) .save-button,
+/* The district is already chosen, so the question would only flash up for a moment. */
+html[data-district] .district-ask {
+  display: none;
+}

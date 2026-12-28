@@ -24,6 +24,7 @@ import { Nothing as Nothing_e2b1b0e7fee819dbb082017850c6ef2a } from '../../../co
 import { StoryPicker as StoryPicker_d26428a5df7334edc78815d71f0d98b8 } from '../../../components/admin/StoryPicker'
 import { NeededCell as NeededCell_82d45031ba630664b60abac07ecd5b29 } from '../../../components/admin/cells'
 import { ExportButton as ExportButton_a516ab6aef4dc083393436d4a51f8fcb } from '../../../components/admin/ExportButton'
+import { SecondStepPanel as SecondStepPanel_6dfaa22743b97a75e21be78ccafb49dd } from '../../../components/admin/SecondStepPanel'
 import { BlockLabel as BlockLabel_d25fbb00d7c9b2d410e48cb1e1bdbb90 } from '../../../components/admin/HomeBlocks'
 import { HomePreview as HomePreview_d25fbb00d7c9b2d410e48cb1e1bdbb90 } from '../../../components/admin/HomeBlocks'
 import { Nav as Nav_965175d01b56876a09418037afb35340 } from '../../../components/admin/Nav'
@@ -32,6 +33,8 @@ import { Logo as Logo_81fda60f3e3709e861f40982a767707d } from '../../../componen
 import { HeaderActions as HeaderActions_c9fcc4e841a7b22678cf4272fdcd73be } from '../../../components/admin/HeaderActions'
 import { LanguageSwitch as LanguageSwitch_c9fcc4e841a7b22678cf4272fdcd73be } from '../../../components/admin/HeaderActions'
 import { Dashboard as Dashboard_16b88e9b8c48e393fa86591406efd08f } from '../../../components/admin/Dashboard'
+import { LoginPage as LoginPage_4e7073229f1181edee11206e036ee83d } from '../../../components/admin/TwoStepLogin'
+import { ResetPage as ResetPage_4e7073229f1181edee11206e036ee83d } from '../../../components/admin/TwoStepLogin'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -63,6 +66,7 @@ export const importMap = {
   "/components/admin/StoryPicker#StoryPicker": StoryPicker_d26428a5df7334edc78815d71f0d98b8,
   "/components/admin/cells#NeededCell": NeededCell_82d45031ba630664b60abac07ecd5b29,
   "/components/admin/ExportButton#ExportButton": ExportButton_a516ab6aef4dc083393436d4a51f8fcb,
+  "/components/admin/SecondStepPanel#SecondStepPanel": SecondStepPanel_6dfaa22743b97a75e21be78ccafb49dd,
   "/components/admin/HomeBlocks#BlockLabel": BlockLabel_d25fbb00d7c9b2d410e48cb1e1bdbb90,
   "/components/admin/HomeBlocks#HomePreview": HomePreview_d25fbb00d7c9b2d410e48cb1e1bdbb90,
   "/components/admin/Nav#Nav": Nav_965175d01b56876a09418037afb35340,
@@ -71,6 +75,8 @@ export const importMap = {
   "/components/admin/HeaderActions#HeaderActions": HeaderActions_c9fcc4e841a7b22678cf4272fdcd73be,
   "/components/admin/HeaderActions#LanguageSwitch": LanguageSwitch_c9fcc4e841a7b22678cf4272fdcd73be,
   "/components/admin/Dashboard#Dashboard": Dashboard_16b88e9b8c48e393fa86591406efd08f,
+  "/components/admin/TwoStepLogin#LoginPage": LoginPage_4e7073229f1181edee11206e036ee83d,
+  "/components/admin/TwoStepLogin#ResetPage": ResetPage_4e7073229f1181edee11206e036ee83d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

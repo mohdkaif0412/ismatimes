@@ -3,6 +3,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
+import { enter, takeCode } from './accounts'
+
 import { testEnv } from '../test-env'
 
 const origin = 'http://localhost:3401'
@@ -274,11 +276,7 @@ test('ready pages still open while the database is down', async ({ request }) =>
 })
 
 async function login(request: APIRequestContext) {
-  const response = await request.post('/api/users/login', {
-    data: { email: 'editor@example.com', password: 'Correct-Horse-27' },
-    headers,
-  })
-  expect(response.status()).toBe(200)
+  await enter(request, 'editor@example.com')
 }
 
 test('the panel is English first, can be Hindi, and its dashboard has no faults', async ({
@@ -289,7 +287,9 @@ test('the panel is English first, can be Hindi, and its dashboard has no faults'
   await page.goto('/admin/login')
   await page.locator('#field-email').fill('first-admin@example.com')
   await page.locator('#field-password').fill('Correct-Horse-27')
-  await page.getByRole('button', { name: 'Login' }).click()
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.locator('#field-code').fill(takeCode('first-admin@example.com')!)
+  await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Welcome')
   for (const language of ['en', 'hi']) {
     for (const width of [390, 1280]) {
@@ -326,8 +326,6 @@ test('every role gets its own menu, and the panel has no faults', async ({ brows
   test.setTimeout(90_000)
   const password = 'Correct-Horse-27'
   const boss = await browser.newContext({ baseURL: origin })
-  const enter = (request: APIRequestContext, email: string) =>
-    request.post('/api/users/login', { data: { email, password }, headers })
   await enter(boss.request, 'first-admin@example.com')
   const made = await boss.request.post('/api/users', {
     headers,
@@ -341,7 +339,7 @@ test('every role gets its own menu, and the panel has no faults', async ({ brows
       viewport: { width: 1440, height: 900 },
     })
     const email = role === 'admin' ? 'first-admin@example.com' : `${role}@example.com`
-    expect((await enter(context.request, email)).status(), role).toBe(200)
+    await enter(context.request, email)
     const page = await context.newPage()
     for (const path of ['/admin', '/admin/collections/articles', '/admin/collections/media']) {
       await page.goto(path)

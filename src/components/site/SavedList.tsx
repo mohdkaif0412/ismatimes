@@ -1,0 +1,65 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+
+import { markSaved, readSaved, writeSaved } from '@/lib/saved'
+import type { SmallCard } from '@/site/small-cards'
+import type { Language } from '@/site/text'
+import { quietButton } from './Notice'
+import { SmallCardView } from './SmallCards'
+
+type Labels = { empty: string; how: string; failed: string; clear: string; save: string }
+
+/** The saved stories, asked for by their numbers. What was removed from the site is missing here. */
+export function SavedList({ language, labels }: { language: Language; labels: Labels }) {
+  const [cards, setCards] = useState<SmallCard[] | 'failed' | null>(null)
+
+  useEffect(() => {
+    const ids = readSaved()
+    const load = ids.length
+      ? fetch(`/api/cards?ids=${ids.join()}&language=${language}`).then((answer) =>
+          answer.ok ? answer.json() : Promise.reject(new Error('no answer')),
+        )
+      : Promise.resolve({ cards: [] })
+    load
+      .then((answer: { cards: SmallCard[] }) => {
+        const found = ids.flatMap((id) => answer.cards.find((card) => card.id === id) ?? [])
+        if (found.length < ids.length) writeSaved(found.map(({ id }) => id))
+        setCards(found)
+      })
+      .catch(() => setCards('failed'))
+  }, [language])
+  useEffect(markSaved, [cards])
+
+  if (cards === null) return <div className="min-h-80" aria-busy="true" />
+  if (cards === 'failed') return <p role="status">{labels.failed}</p>
+  if (!cards.length) {
+    return (
+      <div role="status" className="border-line bg-paper rounded-card border p-6">
+        <h2 className="text-h3">{labels.empty}</h2>
+        <p className="text-soft mt-1">{labels.how}</p>
+      </div>
+    )
+  }
+  return (
+    <>
+      <ul className="divide-line grid gap-x-10 md:grid-cols-2">
+        {cards.map((card) => (
+          <li key={card.id} className="border-line border-b py-5">
+            <SmallCardView card={card} language={language} save={labels.save} heading="h2" />
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className={`${quietButton} mt-6`}
+        onClick={() => {
+          writeSaved([])
+          setCards([])
+        }}
+      >
+        {labels.clear}
+      </button>
+    </>
+  )
+}
