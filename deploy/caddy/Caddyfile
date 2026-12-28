@@ -16,6 +16,17 @@
 	reverse_proxy web:3400 {
 		# The limits for forms and logins count per visitor, so the site needs the real address.
 		header_up X-Real-IP {client_ip}
+		# During an update the website is away for some seconds. Then visitors wait instead of seeing
+		# an error. A form is sent again only when the connection never opened, so nothing is saved
+		# twice: that is Caddy's own rule for everything but GET. Every request gets a new connection,
+		# because an old one could break after the form was already sent.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		# Without this the text of a waiting form or story would be lost at the second try.
+		request_buffers 1MB
+		transport http {
+			keepalive off
+		}
 	}
 	header -Server
 }

@@ -11,7 +11,9 @@ services:
     environment:
       POSTGRES_USER: ismatimes
       POSTGRES_DB: ismatimes
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in deploy/.env}
+      # Only for the very first start. After that this master account has no password, so nobody can
+      # log in with it from another container. See users.sql.
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Set it in deploy/.env}
     # Not reachable from the internet: there are no ports here.
     volumes: ['db:/var/lib/postgresql']
     shm_size: 256m
@@ -27,8 +29,44 @@ services:
       context: ..
       args: { APP_ENV: '${APP_ENV}', SITE_URL: '${SITE_URL}' }
     restart: unless-stopped
-    env_file: .env
+    # Every setting of src/env.ts stands here by name, so no other secret gets in. A test checks this.
+    environment:
+      APP_ENV: ${APP_ENV:?Set it in deploy/.env}
+      SITE_URL: ${SITE_URL:?Set it in deploy/.env}
+      DATABASE_URL: postgres://ismatimes_web:${DB_WEB_PASSWORD:?Set it in deploy/.env}@db:5432/ismatimes
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set it in deploy/.env}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
     depends_on: { db: { condition: service_healthy } }
+    init: true
+  # Runs only for a moment during an update or a restore: the one place that may change tables.
+  migrate:
+    <<: *logs
+    image: ismatimes-web:${RELEASE:-latest}
+    profiles: [tools]
+    environment:
+      APP_ENV: ${APP_ENV}
+      SITE_URL: ${SITE_URL}
+      DATABASE_URL: postgres://ismatimes_owner:${DB_OWNER_PASSWORD}@db:5432/${ON_DATABASE:-ismatimes}
+      # The settings check wants these, but nothing here uses them. So it does not get the real ones.
+      PAYLOAD_SECRET: only-while-updating-the-database-0123456789
+      S3_ENDPOINT: https://not-used.invalid
+      S3_REGION: auto
+      S3_BUCKET: not-used
+      S3_ACCESS_KEY_ID: not-used
+      S3_SECRET_ACCESS_KEY: not-used
     init: true
   caddy:
     <<: *logs
@@ -36,14 +74,24 @@ services:
     restart: unless-stopped
     environment: { SITE_HOST: '${SITE_HOST:?Set it in deploy/.env}' }
     ports: ['80:80', '443:443']
-    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy:/data']
+    # The folder, not the file: a file that Git replaces would stay the old one in here.
+    volumes: ['./caddy:/etc/caddy:ro', 'caddy:/data']
     depends_on: [web]
   backup:
     <<: *logs
     build: { context: ., dockerfile: backup.Dockerfile }
     restart: unless-stopped
-    env_file: .env
-    environment: { PGPASSWORD: '${POSTGRES_PASSWORD}' }
+    environment:
+      PGPASSWORD: ${DB_BACKUP_PASSWORD:?Set it in deploy/.env}
+      S3_ENDPOINT: ${S3_ENDPOINT:?Set it in deploy/.env}
+      S3_REGION: ${S3_REGION:?Set it in deploy/.env}
+      S3_BUCKET: ${S3_BUCKET:?Set it in deploy/.env}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set it in deploy/.env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set it in deploy/.env}
+      # No other container gets these three.
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?Set it in deploy/.env}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:?Set it in deploy/.env}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:?Set it in deploy/.env}
     volumes: ['./backups:/backups']
     depends_on: { db: { condition: service_healthy } }
 volumes:

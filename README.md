@@ -145,5 +145,6 @@ Put `yes` in the `approve` column of a list to accept a row. Existing lists are 
 
 ## Going live
 
+`docs/TARGETS.md` says how much lost time we accept, and how it is measured.
 `docs/DEPLOY.md` explains every step, with backups, the way back, and a second lock for the newsroom.
 `docs/reporter-guide.pdf` is a one-page guide in Hindi for reporters.

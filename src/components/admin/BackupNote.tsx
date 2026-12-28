@@ -1,5 +1,5 @@
 import { say, type AdminLanguage } from '../../admin/words'
-import { backupProblem, megabytes, readBackups } from '../../lib/server/backups'
+import { backupProblem, megabytes, readBackup } from '../../lib/server/backups'
 import { keep } from '../../lib/server/keep'
 import { within } from '../../lib/server/time-limits'
 import { shortTime } from '../../lib/time'
@@ -7,21 +7,20 @@ import { shortTime } from '../../lib/time'
 /** One quiet line for admins: when the newest backup was made. Nothing without cloud storage. */
 export async function BackupNote({ language }: { language: AdminLanguage }) {
   const t = (text: string) => say(text, language)
-  let backups
+  let backup
   try {
-    backups = await keep('backups', 300, () => within(4000, readBackups()))
+    backup = await keep('backup', 300, () => within(4000, readBackup()))
   } catch {
     return <p className="it-note">{t('बैकअप की जानकारी अभी नहीं मिली।')}</p>
   }
-  if (!backups) return null
-  const [newest] = backups
-  const isBad = backupProblem(backups, new Date()) !== null
+  if (!backup) return null
+  const isBad = backupProblem(backup, new Date()) !== null
   return (
     <p className="it-note" role={isBad ? 'alert' : undefined}>
       {t('सबसे नया बैकअप')}:{' '}
-      {newest
-        ? `${shortTime(newest.time.toISOString(), language)}, ${megabytes(newest.bytes)}`
-        : t('कोई नहीं')}
+      {backup === 'none'
+        ? t('कोई नहीं')
+        : `${shortTime(backup.time.toISOString(), language)}, ${megabytes(backup.bytes)}`}
       {isBad && <strong> {t('बैकअप में गड़बड़ है। डेवलपर को बताएँ।')}</strong>}
     </p>
   )
