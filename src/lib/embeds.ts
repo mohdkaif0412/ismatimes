@@ -61,11 +61,16 @@ export function parseEmbed(value: unknown): Embed | null {
 /** The first YouTube video in a story, so that video lists can find it quickly. */
 export function firstVideo(
   body: { root: { children: unknown[] } } | null | undefined,
-): string | null {
+): { id: string; upright: boolean } | null {
   for (const node of body?.root.children ?? []) {
-    const fields = (node as { fields?: { blockType?: string; url?: unknown } }).fields
+    const fields = (node as { fields?: { blockType?: string; url?: unknown; upright?: unknown } })
+      .fields
     const embed = fields?.blockType === 'embed' ? parseEmbed(fields.url) : null
-    if (embed?.platform === 'youtube') return embed.id
+    if (embed?.platform === 'youtube') return { id: embed.id, upright: isUpright(fields!) }
   }
   return null
 }
+
+/** An editor's tick, or a link to YouTube Shorts, where every video is upright. */
+export const isUpright = ({ url, upright }: Record<string, unknown>) =>
+  Boolean(upright) || (typeof url === 'string' && /youtube\.com\/shorts\//.test(url))

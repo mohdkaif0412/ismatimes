@@ -286,6 +286,7 @@ export interface Article {
   approvedBy?: (number | null) | User;
   approvedAt?: string | null;
   videoId?: string | null;
+  videoUpright?: boolean | null;
   approvedFingerprint?: string | null;
   scheduledBy?: (number | null) | User;
   updatedAt: string;
@@ -1089,6 +1090,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   approvedBy?: T;
   approvedAt?: T;
   videoId?: T;
+  videoUpright?: T;
   approvedFingerprint?: T;
   scheduledBy?: T;
   updatedAt?: T;

@@ -426,7 +426,9 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
     })
   }
 
-  data.videoId = firstVideo(story.body)
+  const video = firstVideo(story.body)
+  data.videoId = video?.id ?? null
+  data.videoUpright = video?.upright ?? false
 
   // Read req.context again: every database call above may have replaced the object.
   Object.assign(req.context, {

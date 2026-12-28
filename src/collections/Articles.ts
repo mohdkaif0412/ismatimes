@@ -513,6 +513,7 @@ export const Articles: CollectionConfig = {
       admin: { ...dateTime, condition: (data) => Boolean(data?.approvedBy) },
     }),
     serverField({ name: 'videoId', type: 'text', index: true, admin: { hidden: true } }, true),
+    serverField({ name: 'videoUpright', type: 'checkbox', admin: { hidden: true } }, true),
     serverField({ name: 'approvedFingerprint', type: 'text', admin: { hidden: true } }),
     serverField({
       name: 'scheduledBy',

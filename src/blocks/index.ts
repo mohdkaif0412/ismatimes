@@ -158,6 +158,12 @@ const EmbedBlock: Block = {
         'YouTube, X, Instagram या Facebook की किसी एक पोस्ट या वीडियो का पूरा लिंक डालें।',
       admin: { description: 'सिर्फ़ लिंक पेस्ट करें, embed कोड नहीं।' },
     },
+    {
+      name: 'upright',
+      type: 'checkbox',
+      label: 'खड़ा वीडियो (जैसे YouTube Shorts)',
+      admin: { description: 'सिर्फ़ YouTube के लिए। Shorts का लिंक अपने आप पहचान लिया जाता है।' },
+    },
     { name: 'caption', type: 'text', label: 'कैप्शन' },
   ],
 }

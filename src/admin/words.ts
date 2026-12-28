@@ -471,6 +471,9 @@ const ENGLISH: Record<string, string> = {
   'पहली पंक्ति शीर्षक है': 'The first row is a heading',
   'सोशल मीडिया पोस्ट': 'Social media posts',
   'पोस्ट या वीडियो का लिंक': 'Link to the post or video',
+  'खड़ा वीडियो (जैसे YouTube Shorts)': 'Upright video (like YouTube Shorts)',
+  'सिर्फ़ YouTube के लिए। Shorts का लिंक अपने आप पहचान लिया जाता है।':
+    'Only for YouTube. A link to Shorts is recognised by itself.',
   'YouTube, X, Instagram या Facebook की किसी एक पोस्ट या वीडियो का पूरा लिंक डालें।':
     'Enter the full link of one post or video on YouTube, X, Instagram or Facebook.',
   'सिर्फ़ लिंक पेस्ट करें, embed कोड नहीं।': 'Paste only the link, not an embed code.',
