@@ -89,9 +89,12 @@ test('grey shapes stand where the stories will be, and nothing jumps', async ({ 
   await page.setViewportSize({ width: 390, height: 844 })
   await watchJumps(page)
   await page.goto('/')
-  const ids = await page
-    .locator('main .save-button')
-    .evaluateAll((all) => [...new Set(all.map((one) => Number(one.dataset.save)))].slice(0, 3))
+  // Headlines of two lines, like nearly all real ones. The shapes have the size of those.
+  const ids = await page.locator('main .save-button').evaluateAll((all) => {
+    const long = all.filter((one) => one.getAttribute('aria-label')!.length > 65)
+    return [...new Set(long.map((one) => Number(one.dataset.save)))].slice(0, 3)
+  })
+  expect(ids).toHaveLength(3)
   await page.evaluate((ids) => localStorage.setItem('saved', JSON.stringify(ids)), ids)
   await page.locator('.district-ask a').first().press('Enter')
 
@@ -115,7 +118,7 @@ test('grey shapes stand where the stories will be, and nothing jumps', async ({ 
     await expect(shapes).toHaveCount(0)
     if (path === '/saved/') {
       const row = (await page.locator('main li').first().boundingBox())!.height
-      expect(Math.abs(row - height)).toBeLessThan(12)
+      expect(Math.abs(row - height)).toBeLessThan(6)
     }
     expect(await jumps(page)).toBeLessThan(0.05)
   }
