@@ -274,6 +274,21 @@ describe('scheduling', () => {
     expect(await publishDueStories(room.payload, inTwoHours())).toEqual({ published: 0, failed: 0 })
   })
 
+  it('publishes a story once, also when two copies of the website begin together', async () => {
+    const story = await room.draft('editor')
+    await room.step('editor', story.id, 'schedule', { publishAt: inOneHour() })
+    const rounds = await Promise.all(
+      [1, 2, 3].map(() => publishDueStories(room.payload, inTwoHours())),
+    )
+    expect(rounds.reduce((sum, { published }) => sum + published, 0)).toBe(1)
+    const { rows } = await room.payload.db.pool.query(
+      `select count(*)::int as n from audit_log
+       where target_collection = 'articles' and target_id = $1::text and action = 'publish'`,
+      [story.id],
+    )
+    expect(rows[0].n).toBe(1)
+  })
+
   it('returns a broken story to review with the reason, and still publishes the others', async () => {
     const broken = await room.draft('editor')
     const fine = await room.draft('editor')

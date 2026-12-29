@@ -1,6 +1,7 @@
 import type { Payload, TaskConfig } from 'payload'
 import { ValidationError } from 'payload'
 
+import { alone, LOCKS } from '../lib/server/alone'
 import { watchBackups } from '../lib/server/backups'
 import { forgetUnconfirmed } from '../lib/server/subscribers'
 import type { ArticleContext } from './article-hooks'
@@ -13,8 +14,16 @@ const reasonOf = (error: unknown) => {
   return error instanceof Error ? error.message : 'अनजान गलती'
 }
 
-/** Publishes every story whose time has come. Safe to run again: finished stories are skipped. */
+/**
+ * Publishes every story whose time has come. Safe to run again: finished stories are skipped. Only
+ * one round works at a time, or two copies of the website could publish the same story.
+ */
 export async function publishDueStories(payload: Payload, now = new Date()) {
+  const result = await alone(payload, LOCKS.stories, () => publishAll(payload, now))
+  return result ?? { published: 0, failed: 0 }
+}
+
+async function publishAll(payload: Payload, now: Date) {
   const { docs } = await payload.find({
     collection: 'articles',
     draft: true,
