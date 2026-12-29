@@ -273,6 +273,8 @@ body:has(main [data-band]) footer {
 }
 html:not([data-js]) .save-button,
 /* The district is already chosen, so the question would only flash up for a moment. */
-html[data-district] .district-ask {
+html[data-district] .district-ask,
+/* Grey shapes stand there instead, from the first moment. Only while a district is chosen. */
+html:not([data-district]) .district-wait {
   display: none;
 }

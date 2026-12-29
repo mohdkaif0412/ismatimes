@@ -50,6 +50,8 @@ services:
       CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
+    # How long each request took, written by Caddy. The website may only read it.
+    volumes: ['logs:/logs:ro']
     depends_on: { db: { condition: service_healthy } }
     init: true
   # Runs only for a moment during an update or a restore: the one place that may change tables.
@@ -76,7 +78,7 @@ services:
     environment: { SITE_HOST: '${SITE_HOST:?Set it in deploy/.env}' }
     ports: ['80:80', '443:443']
     # The folder, not the file: a file that Git replaces would stay the old one in here.
-    volumes: ['./caddy:/etc/caddy:ro', 'caddy:/data']
+    volumes: ['./caddy:/etc/caddy:ro', 'caddy:/data', 'logs:/logs']
     depends_on: [web]
   backup:
     <<: *logs
@@ -98,3 +100,4 @@ services:
 volumes:
   db:
   caddy:
+  logs:

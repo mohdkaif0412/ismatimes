@@ -22,6 +22,7 @@ import { Users } from './collections/Users'
 import { env } from './env'
 import { storyEditor } from './fields/editor'
 import { BreakingNews, Footer, Homepage, Menu, ReaderSupport, SiteSettings } from './globals'
+import { log } from './lib/server/log'
 import { mailAdapter } from './lib/server/mail'
 import { withoutValues } from './lib/server/no-values'
 import { databaseLimits } from './lib/server/time-limits'
@@ -37,9 +38,20 @@ export default buildConfig({
     options: {
       hooks: {
         // No search words, names or emails in the log, also when a question to the database fails.
-        logMethod(things, write) {
-          for (const thing of things as unknown[]) {
-            withoutValues(thing instanceof Error ? thing : (thing as { err?: unknown } | null)?.err)
+        // On a server its lines look like all others. See src/lib/server/log.ts.
+        logMethod(things, write, number) {
+          const all = things as unknown[]
+          const errorOf = (thing: unknown) =>
+            thing instanceof Error ? thing : (thing as { err?: unknown } | null)?.err
+          for (const thing of all) withoutValues(errorOf(thing))
+          if (process.env.NODE_ENV === 'production') {
+            const words = all.flatMap((thing) =>
+              typeof thing === 'string' ? thing : ((thing as { msg?: string } | null)?.msg ?? []),
+            )
+            const level = number >= 50 ? 'error' : number >= 40 ? 'warn' : 'info'
+            return log(level, 'newsroom', words.join(' '), {
+              error: all.map(errorOf).find(Boolean),
+            })
           }
           write.apply(this, things)
         },

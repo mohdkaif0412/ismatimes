@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { markSaved } from '@/lib/saved'
 import type { SmallCard } from '@/site/small-cards'
 import type { Language } from '@/site/text'
+import { SmallCardSkeleton } from './Skeleton'
 import { SmallCardView } from './SmallCards'
 
 type District = { slug: string; name: string; href: string }
@@ -126,6 +127,18 @@ export function MyDistrict({
             </ul>
             <p className="text-soft text-small mt-4">{labels.note}</p>
           </div>
+        )}
+        {cards === null && (
+          <ul
+            aria-hidden="true"
+            className="district-wait grid gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-3"
+          >
+            {[0, 1, 2].map((index) => (
+              <li key={index} className={['', '', 'max-lg:hidden'][index]}>
+                <SmallCardSkeleton />
+              </li>
+            ))}
+          </ul>
         )}
         {cards === 'failed' && <p role="status">{labels.failed}</p>}
         {Array.isArray(cards) && (

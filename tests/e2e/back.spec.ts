@@ -85,6 +85,45 @@ test('a story is saved with one press, listed, and removed again', async ({ page
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain('/saved/')
 })
 
+test('grey shapes stand where the stories will be, and nothing jumps', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await watchJumps(page)
+  await page.goto('/')
+  // Headlines of two lines, like nearly all real ones. The shapes have the size of those.
+  const ids = await page.locator('main .save-button').evaluateAll((all) => {
+    const long = all.filter((one) => one.getAttribute('aria-label')!.length > 65)
+    return [...new Set(long.map((one) => Number(one.dataset.save)))].slice(0, 3)
+  })
+  expect(ids).toHaveLength(3)
+  await page.evaluate((ids) => localStorage.setItem('saved', JSON.stringify(ids)), ids)
+  await page.locator('.district-ask a').first().press('Enter')
+
+  let open = () => {}
+  let gate = Promise.resolve()
+  const close = () => (gate = new Promise((resolve) => (open = resolve)))
+  await page.route('**/api/cards**', async (route) => {
+    await gate
+    await route.continue()
+  })
+  for (const [path, waiting, count] of [
+    ['/saved/', 'main [aria-busy="true"] li', 3],
+    ['/', '.district-wait li:visible', 2],
+  ] as const) {
+    close()
+    await page.goto(path)
+    const shapes = page.locator(waiting)
+    await expect(shapes).toHaveCount(count)
+    const height = (await shapes.first().boundingBox())!.height
+    open()
+    await expect(shapes).toHaveCount(0)
+    if (path === '/saved/') {
+      const row = (await page.locator('main li').first().boundingBox())!.height
+      expect(Math.abs(row - height)).toBeLessThan(6)
+    }
+    expect(await jumps(page)).toBeLessThan(0.05)
+  }
+})
+
 test('saved stories follow the language of the page, and say so when they cannot', async ({
   page,
   request,

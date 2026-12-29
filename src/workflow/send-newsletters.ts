@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 import { env } from '../env'
 import { articlePath } from '../lib/paths'
 import { alone, LOCKS } from '../lib/server/alone'
+import { log } from '../lib/server/log'
 import { canSendMail, escapeHtml, mailHtml } from '../lib/server/mail'
 import { oneClickStop, stopLink } from '../lib/server/subscribers'
 import { idsOf } from '../lib/relation'
@@ -194,10 +195,12 @@ async function sendNext(payload: Payload, most: number, now: Date) {
         continue
       } catch (error) {
         const kind = whatFailed(error)
-        payload.logger.error({
-          err: error,
-          msg: `Newsletter ${letter.id} was not sent to reader ${reader.id} (${kind})`,
-        })
+        log(
+          'error',
+          'Newsletter',
+          `Newsletter ${letter.id} was not sent to reader ${reader.id} (${kind})`,
+          { error },
+        )
         const pauses = letter.pauses ?? 0
         const pause = {
           pausedUntil: new Date(now.getTime() + pauseFor(pauses)).toISOString(),

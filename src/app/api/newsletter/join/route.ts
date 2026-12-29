@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { answer, readForm, TRAP } from '@/lib/server/form'
 import { isAllowed } from '@/lib/server/limit'
+import { log, requestNumber } from '@/lib/server/log'
 import { canSendMail } from '@/lib/server/mail'
 import { askToSubscribe } from '@/lib/server/subscribers'
 
@@ -27,7 +28,10 @@ export async function POST(request: Request) {
     await askToSubscribe(await getPayload({ config }), data.data.email, data.data.language)
     return answer('check-email', request)
   } catch (error) {
-    console.error('A newsletter sign-up failed:', error instanceof Error ? error.message : error)
+    log('error', 'Newsletter', 'A sign-up failed', {
+      error,
+      request: requestNumber(request.headers),
+    })
     return answer('failed', request)
   }
 }

@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { markSaved, readSaved, writeSaved } from '@/lib/saved'
 import type { SmallCard } from '@/site/small-cards'
 import type { Language } from '@/site/text'
 import { quietButton } from './Notice'
+import { SmallCardSkeleton } from './Skeleton'
 import { SmallCardView } from './SmallCards'
 
 type Labels = {
@@ -17,9 +18,28 @@ type Labels = {
   onlyIn: string
 }
 
-/** The saved stories, asked for by their numbers. What was removed from the site is missing here. */
-export function SavedList({ language, labels }: { language: Language; labels: Labels }) {
+const never = () => () => {}
+/** More do not fit on one screen. */
+const MOST_SHAPES = 12
+
+/**
+ * The saved stories, asked for by their numbers. What was removed from the site is missing here.
+ * The footer stays below the screen from the first moment, so it does not jump when they arrive.
+ */
+export const SavedList = (words: { language: Language; labels: Labels }) => (
+  <div className="min-h-[70dvh]">
+    <List {...words} />
+  </div>
+)
+
+function List({ language, labels }: { language: Language; labels: Labels }) {
   const [cards, setCards] = useState<SmallCard[] | 'failed' | null>(null)
+  // The server cannot know it. The phone does, before the stories themselves arrive.
+  const count = useSyncExternalStore(
+    never,
+    () => readSaved().length,
+    () => 0,
+  )
 
   useEffect(() => {
     const ids = readSaved()
@@ -38,7 +58,19 @@ export function SavedList({ language, labels }: { language: Language; labels: La
   }, [language])
   useEffect(markSaved, [cards])
 
-  if (cards === null) return <div className="min-h-80" aria-busy="true" />
+  if (cards === null) {
+    return (
+      <div aria-busy="true">
+        <ul aria-hidden="true" className="grid gap-x-10 md:grid-cols-2">
+          {Array.from({ length: Math.min(count, MOST_SHAPES) }, (_, index) => (
+            <li key={index} className="border-line border-b py-5">
+              <SmallCardSkeleton />
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
   if (cards === 'failed') return <p role="status">{labels.failed}</p>
   if (!cards.length) {
     return (

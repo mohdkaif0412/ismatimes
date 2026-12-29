@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { answer, readForm, TRAP } from '@/lib/server/form'
 import { isAllowed } from '@/lib/server/limit'
+import { log, requestNumber } from '@/lib/server/log'
 import { hasMail } from '@/lib/server/mail'
 import { fingerprint, sendOnce, sentBefore } from '@/lib/server/once'
 
@@ -35,10 +36,15 @@ export async function POST(request: Request) {
   if (!isAllowed('contact', request.headers, 5, 60)) return answer('too-many', request)
   if (!form) return answer('failed', request)
   if (!data || !key) return answer('incomplete', request)
-  return answer((await sendOnce(key, 10, () => save(data))) ? 'message-sent' : 'failed', request)
+  return answer(
+    (await sendOnce(key, 10, () => save(data, requestNumber(request.headers))))
+      ? 'message-sent'
+      : 'failed',
+    request,
+  )
 }
 
-async function save(data: z.infer<typeof message>): Promise<boolean> {
+async function save(data: z.infer<typeof message>, request?: string): Promise<boolean> {
   try {
     const payload = await getPayload({ config })
     await payload.create({ collection: 'contact-messages', data })
@@ -54,16 +60,13 @@ async function save(data: z.infer<typeof message>): Promise<boolean> {
             text: `${data.name} (${data.email})\n\n${data.message}`,
           })
           .catch((error: unknown) =>
-            payload.logger.error({ err: error, msg: 'Contact email failed' }),
+            log('error', 'Contact form', 'The email was not sent', { error, request }),
           )
       }
     }
     return true
   } catch (error) {
-    console.error(
-      'A contact message was not saved:',
-      error instanceof Error ? error.message : error,
-    )
+    log('error', 'Contact form', 'A message was not saved', { error, request })
     return false
   }
 }

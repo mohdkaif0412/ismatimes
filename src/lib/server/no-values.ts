@@ -27,12 +27,3 @@ export function withoutValues<T>(thing: T): T {
   }
   return thing
 }
-
-/** For everything that is written with console.error, also by Next.js itself. */
-export function cleanConsole() {
-  const store = globalThis as { __cleanConsole?: boolean }
-  if (store.__cleanConsole) return
-  store.__cleanConsole = true
-  const write = console.error
-  console.error = (...things: unknown[]) => write(...things.map(withoutValues))
-}

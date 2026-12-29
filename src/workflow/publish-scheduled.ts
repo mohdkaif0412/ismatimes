@@ -3,6 +3,8 @@ import { ValidationError } from 'payload'
 
 import { alone, LOCKS } from '../lib/server/alone'
 import { watchBackups } from '../lib/server/backups'
+import { log } from '../lib/server/log'
+import { watchSpeed } from '../lib/server/speed'
 import { forgetUnconfirmed } from '../lib/server/subscribers'
 import type { ArticleContext } from './article-hooks'
 import { sendNewsletters } from './send-newsletters'
@@ -52,7 +54,7 @@ async function publishAll(payload: Payload, now: Date) {
     } catch (error) {
       // Tell the editors why, instead of trying the same broken story every minute.
       result.failed++
-      payload.logger.error({ err: error, msg: `Scheduled story ${id} was not published` })
+      log('error', 'Clock', `Scheduled story ${id} was not published`, { error })
       await payload.update({
         collection: 'articles',
         id,
@@ -104,7 +106,10 @@ export const publishScheduledTask: TaskConfig = {
     await forgetUnconfirmed(req.payload)
     // Not waited for: a slow storage must not hold back a story.
     void watchBackups(req.payload).catch((error: unknown) =>
-      req.payload.logger.error({ err: error, msg: 'The backups were not checked' }),
+      log('error', 'Backup check', 'It did not run', { error }),
+    )
+    void watchSpeed().catch((error: unknown) =>
+      log('error', 'Speed check', 'It did not run', { error }),
     )
     return { output: {} }
   },
