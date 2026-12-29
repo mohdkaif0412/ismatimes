@@ -35,6 +35,7 @@ services:
       SITE_URL: ${SITE_URL:?Set it in deploy/.env}
       DATABASE_URL: postgres://ismatimes_web:${DB_WEB_PASSWORD:?Set it in deploy/.env}@db:5432/ismatimes
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set it in deploy/.env}
+      PAYLOAD_SECRET_BEFORE: ${PAYLOAD_SECRET_BEFORE:-}
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_REGION: ${S3_REGION:-}
       S3_BUCKET: ${S3_BUCKET:-}

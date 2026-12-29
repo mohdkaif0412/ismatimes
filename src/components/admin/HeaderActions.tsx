@@ -24,6 +24,7 @@ export function LanguageSwitch() {
           lang={code}
           aria-pressed={current === code}
           disabled={busy}
+          aria-busy={busy}
           onClick={async () => {
             if (code === current) return
             setBusy(true)

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { publishDueStories } from '@/workflow/publish-scheduled'
+import { NEWSROOM_QUEUE, publishDueStories } from '@/workflow/publish-scheduled'
 
 import { bodyText, bodyWithBlock, openNewsroom, photoFile, type Newsroom } from './newsroom'
 
@@ -234,6 +234,28 @@ describe('publishing', () => {
   })
 })
 
+describe('the clock for scheduled stories', () => {
+  const next = async () => {
+    const { queued } = await room.payload.jobs.handleSchedules({ queue: NEWSROOM_QUEUE })
+    return queued.length
+  }
+  const running = (minutes: number) =>
+    room.payload.db.pool.query(
+      `insert into payload_jobs (task_slug, queue, processing, meta, updated_at)
+       values ('publishScheduled', $1, true, '{"scheduled": true}', now() - $2 * interval '1 minute')`,
+      [NEWSROOM_QUEUE, minutes],
+    )
+  it('goes on after a round that was cut off in the middle, and waits for one that runs', async () => {
+    await room.payload.db.pool.query('delete from payload_jobs')
+    await running(1)
+    expect(await next()).toBe(0)
+    await room.payload.db.pool.query('delete from payload_jobs')
+    await running(6)
+    expect(await next()).toBe(1)
+    await room.payload.db.pool.query('delete from payload_jobs')
+  })
+})
+
 describe('scheduling', () => {
   it('really publishes when the time comes, and not before', async () => {
     const story = await room.draft('editor')
@@ -250,6 +272,21 @@ describe('scheduling', () => {
     expect(await room.visitorSees(story.id)).toBe(true)
     expect(await room.latest(story.id)).toMatchObject({ workflow: 'published', publishAt: null })
     expect(await publishDueStories(room.payload, inTwoHours())).toEqual({ published: 0, failed: 0 })
+  })
+
+  it('publishes a story once, also when two copies of the website begin together', async () => {
+    const story = await room.draft('editor')
+    await room.step('editor', story.id, 'schedule', { publishAt: inOneHour() })
+    const rounds = await Promise.all(
+      [1, 2, 3].map(() => publishDueStories(room.payload, inTwoHours())),
+    )
+    expect(rounds.reduce((sum, { published }) => sum + published, 0)).toBe(1)
+    const { rows } = await room.payload.db.pool.query(
+      `select count(*)::int as n from audit_log
+       where target_collection = 'articles' and target_id = $1::text and action = 'publish'`,
+      [story.id],
+    )
+    expect(rows[0].n).toBe(1)
   })
 
   it('returns a broken story to review with the reason, and still publishes the others', async () => {

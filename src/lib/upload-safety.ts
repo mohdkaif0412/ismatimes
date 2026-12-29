@@ -3,6 +3,8 @@ import path from 'node:path'
 import { APIError, type CollectionBeforeOperationHook } from 'payload'
 import sharp from 'sharp'
 
+import { pdfProblem, type PdfProblem } from './pdf-safety'
+
 const FORMATS = {
   jpeg: { extension: 'jpg', mimetype: 'image/jpeg' },
   png: { extension: 'png', mimetype: 'image/png' },
@@ -52,11 +54,20 @@ export const checkPhoto: CollectionBeforeOperationHook = async ({ operation, req
   req.file = { ...file, data, mimetype, size: data.length, name: safeName(file.name, extension) }
 }
 
+const PDF_PROBLEMS: Record<PdfProblem, string> = {
+  broken: 'यह PDF फ़ाइल खराब या अधूरी है। इसे दोबारा सेव या डाउनलोड करके चुनें।',
+  locked: 'इस PDF पर पासवर्ड या ताला लगा है। बिना ताले वाली फ़ाइल चुनें।',
+  active:
+    'इस PDF में स्क्रिप्ट, अपने आप चलने वाली चीज़ या छिपी फ़ाइल है। इसे खोलकर "Print → Save as PDF" से नई फ़ाइल बनाएँ और वह चुनें।',
+}
+
 export const checkPdf: CollectionBeforeOperationHook = ({ operation, req }) => {
   if ((operation !== 'create' && operation !== 'update') || !req.file) return
   const file = req.file
   if (file.data.subarray(0, 5).toString('latin1') !== '%PDF-') {
     throw refuse('यह PDF फ़ाइल नहीं है।')
   }
+  const problem = pdfProblem(file.data)
+  if (problem) throw refuse(PDF_PROBLEMS[problem])
   req.file = { ...file, mimetype: 'application/pdf', name: safeName(file.name, 'pdf') }
 }

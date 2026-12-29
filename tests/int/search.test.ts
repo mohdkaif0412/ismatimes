@@ -66,6 +66,21 @@ describe('search', () => {
     expect(await has('bihar chun')).toEqual(expect.arrayContaining([ids.election]))
     expect((await find('chunav cricket')).isGuess).toBe(true)
   })
+  it('leaves nothing behind on the connection after a search for similar headlines', async () => {
+    // A connection that never searched this way does not know the setting yet: null.
+    const threshold = async () => {
+      const { rows } = await room.payload.db.pool.query(
+        `select current_setting('pg_trgm.word_similarity_threshold', true) as number`,
+      )
+      return rows[0].number
+    }
+    const { cards, isGuess } = await find('chunav cricket')
+    expect(isGuess).toBe(true)
+    expect(cards.map(({ id }) => id)).toContain(ids.election)
+    const seen = new Set(await Promise.all(Array.from({ length: 10 }, threshold)))
+    expect(seen).toContain('0.6')
+    expect([...seen].filter((number) => number && number !== '0.6')).toEqual([])
+  })
   it('never shows a draft', async () => {
     expect(await has('गुप्त')).toEqual([])
   })

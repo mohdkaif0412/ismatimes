@@ -117,3 +117,39 @@ test('each language loads only its own fonts early', async ({ request }) => {
   expect(english).toHaveLength(2)
   expect(english.filter((file) => hindi.includes(file))).toEqual([])
 })
+
+test('the story picker shows the answer to the newest search, not to the slowest', async ({
+  browser,
+}) => {
+  const editor = await browser.newContext({ baseURL: headers.Origin })
+  await enter(editor.request, 'editor@example.com')
+  const page = await editor.newPage()
+  const answer = (headline: string) => ({
+    json: { docs: [{ id: headline.length + 9000, headline }] },
+  })
+  let slowIsDone = () => {}
+  const slow = new Promise<void>((resolve) => (slowIsDone = resolve))
+  await page.route('**/api/articles?**', async (route) => {
+    const words = new URL(route.request().url()).searchParams.get('where[headline][like]')
+    if (words === 'first') {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      // The browser has given up this question, so the answer may have nowhere to go.
+      await route.fulfill(answer('Answer to the first')).catch(() => null)
+      slowIsDone()
+    } else if (words === 'second') await route.fulfill(answer('Answer to the second search'))
+    else await route.continue()
+  })
+  await page.goto('/admin/globals/homepage')
+  await page.locator('.it-picker button.it-button').first().click()
+  const search = page.locator('dialog[open] input[type="search"]')
+  await search.fill('first')
+  await page.waitForRequest((request) => request.url().includes('=first'))
+  await search.fill('second')
+  const found = page.locator('dialog[open] ul')
+  await expect(found).toContainText('Answer to the second search')
+  await slow
+  await page.waitForTimeout(200)
+  await expect(found).toContainText('Answer to the second search')
+  await expect(found).not.toContainText('Answer to the first')
+  await editor.close()
+})

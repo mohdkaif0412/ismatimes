@@ -205,8 +205,8 @@ Reporters and sub-editors can switch it on themselves on their account page.
 3. The only admin lost both. On the server, in `~/ismatimes/deploy`:
    `docker compose exec web node_modules/.bin/payload second-step-reset name@example.com`
 
-So keep at least **two admins**, and keep the backup codes away from the phone. If `PAYLOAD_SECRET` is
-ever changed, everybody must be reset this way, because it locks the stored app secrets.
+So keep at least **two admins**, and keep the backup codes away from the phone. `PAYLOAD_SECRET`
+locks the stored app secrets. Part 12 says how to change it without anybody having to start again.
 
 ### The second lock
 
@@ -287,7 +287,8 @@ FILE.dump`. The photos need nothing: the website reads them from their bucket.
    cloud. When https://ismatimes.com opens without a warning, turn both clouds **orange**. Remove the line
    from `/etc/hosts`.
 6. **If somebody broke in**, change every password and key in `.env` before step 2, and make new storage
-   keys in Cloudflare. A new `PAYLOAD_SECRET` means that everybody sets up the second login step again.
+   keys in Cloudflare. Part 12 says what each change does. Leave `PAYLOAD_SECRET_BEFORE` empty in this
+   case: then the stolen key opens nothing, and everybody sets up the second login step again.
 
 **The photo bucket is gone, but the server is there:** the photos are also in `deploy/backups/media`. Make
 the bucket again and ask the developer to copy them back.
@@ -295,3 +296,39 @@ the bucket again and ask the developer to copy them back.
 Tried on 28 December 2026 with a full copy on a normal computer (2,069 stories): steps 2 and 3 took
 2 minutes 31 seconds, and every story was there. A small server builds the website more slowly. Ordering
 the server and part 3 come on top, and so does the wait for the DNS.
+
+## 12. Changing keys and passwords
+
+**When:** somebody who knew them leaves, or a key may be known to others. And look at this list **once a
+year**, for example every January.
+
+**How, every time:** write the new value into `deploy/.env`, run `./update.sh`, open the website and log in.
+Then put the new `.env` into the password manager. Delete an old key at its service only **after** that.
+
+| Key                                                                      | Where the new one comes from                                 | What happens                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Main key `PAYLOAD_SECRET`                                                | `openssl rand -hex 32`                                       | See below. Everybody has to log in again                               |
+| `DB_OWNER_PASSWORD`, `DB_WEB_PASSWORD`, `DB_BACKUP_PASSWORD`             | `openssl rand -hex 16`, a different one for each             | Nothing. `update.sh` changes them in the database too                  |
+| Photo storage: `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`                | Cloudflare R2, as in part 2, only for the bucket `ismatimes` | Nothing                                                                |
+| Backup storage: `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Cloudflare R2, as in part 2, only for `ismatimes-backups`    | Nothing. Check with `docker compose exec backup backup now`            |
+| Mail: `SMTP_USER`, `SMTP_PASS`                                           | Your mail service                                            | Nothing. Check with "Forgot password?" on the login page               |
+| `CLOUDFLARE_API_TOKEN`                                                   | Cloudflare → My Profile → API Tokens, as in part 2           | Nothing. Check: a corrected story shows at once                        |
+| `INDEXNOW_KEY`                                                           | `openssl rand -hex 16`                                       | Nothing. The website shows the new key to the search engines by itself |
+
+### The main key
+
+1. In `deploy/.env`, copy the value of `PAYLOAD_SECRET` into the line `PAYLOAD_SECRET_BEFORE`.
+2. Write a new value into `PAYLOAD_SECRET`, then `./update.sh`.
+3. Everybody logs in again. The code from the app works as before, and so do the old backup codes. The
+   website now locks each person's app secret with the new key.
+4. Ask everybody to make **new backup codes** on their account page. The old ones stop working in step 5.
+5. When everybody has logged in once, empty the line `PAYLOAD_SECRET_BEFORE` and run `./update.sh` again.
+   Whoever did not log in until then needs "Remove second step" (part 9).
+
+The "stop" links in newsletters that were sent before the change work only while the earlier key is there.
+After step 5 those readers can still leave with the link in any newer newsletter. Links to confirm a new
+subscription stop at once: whoever signed up in the last three days signs up again.
+
+**If somebody may have stolen the main key,** do steps 1 to 5 on the same day. If they may also have a copy
+of the database, leave `PAYLOAD_SECRET_BEFORE` empty from the start and remove everybody's second step
+(part 9), because the stolen key opens the old app secrets.

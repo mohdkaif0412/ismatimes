@@ -2,6 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import { env } from '../env'
 import { articlePath } from '../lib/paths'
+import { alone, LOCKS } from '../lib/server/alone'
 import { canSendMail, escapeHtml, mailHtml } from '../lib/server/mail'
 import { oneClickStop, stopLink } from '../lib/server/subscribers'
 import { idsOf } from '../lib/relation'
@@ -62,6 +63,8 @@ type MailError = {
   syscall?: string
   timeoutType?: string
   message?: string
+  /** One for each address of the mail service, when none of them could be reached. */
+  errors?: MailError[]
 }
 
 /**
@@ -86,6 +89,8 @@ export function whatFailed(problem: unknown): 'address' | 'service' | 'unclear' 
   const neverLeft =
     error.responseCode !== undefined ||
     error.syscall === 'connect' ||
+    (Boolean(error.errors?.length) &&
+      error.errors!.every(({ syscall }) => syscall === 'connect')) ||
     ['CONNECT_TIMEOUT', 'GREETING_TIMEOUT', 'UPGRADE_TIMEOUT'].includes(error.timeoutType ?? '') ||
     [
       'EDNS',
@@ -109,7 +114,6 @@ const MOST_REFUSED = 5
 const pauseFor = (pauses: number) => Math.min(60, 5 * 2 ** pauses) * MINUTE
 
 type Waiting = { id: number; tries: number; at: string }
-const LOCK = 20_261_228
 
 /**
  * Sends the next part of the first newsletter that is in line. Called once a minute. Only one
@@ -117,18 +121,7 @@ const LOCK = 20_261_228
  */
 export async function sendNewsletters(payload: Payload, most = PER_RUN, now = new Date()) {
   if (!canSendMail) return 0
-  const client = await payload.db.pool.connect()
-  try {
-    const { rows } = await client.query('select pg_try_advisory_lock($1) as mine', [LOCK])
-    if (!rows[0].mine) return 0
-    try {
-      return await sendNext(payload, most, now)
-    } finally {
-      await client.query('select pg_advisory_unlock($1)', [LOCK])
-    }
-  } finally {
-    client.release()
-  }
+  return (await alone(payload, LOCKS.newsletters, () => sendNext(payload, most, now))) ?? 0
 }
 
 async function sendNext(payload: Payload, most: number, now: Date) {

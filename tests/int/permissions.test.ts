@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { bodyWithBlock, openNewsroom, photoFile, type Newsroom } from './newsroom'
@@ -265,6 +266,21 @@ describe('photos and files', () => {
       title: 'x',
     })
     expect(fake.status).toBe(400)
+
+    // The same file with and without a script. pdf.test.ts looks at the details.
+    const data = readFileSync('docs/reporter-guide.pdf')
+    const good = await upload('reporter', 'documents', 'a.pdf', 'application/pdf', data, {
+      title: 'x',
+    })
+    expect(good.status, good.text).toBe(201)
+    const bad = Buffer.from(
+      data.toString('latin1').replace('/Type /Catalog', '/AA 1/Type /Catalog'),
+      'latin1',
+    )
+    const refused = await upload('reporter', 'documents', 'b.pdf', 'application/pdf', bad, {
+      title: 'x',
+    })
+    expect(refused.status).toBe(400)
   })
 
   it('visitors can open the small copies but never the original or the list', async () => {

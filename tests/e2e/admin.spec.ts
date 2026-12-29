@@ -88,7 +88,11 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await expect(page.locator('.it-codes li')).toHaveCount(10)
   const [backup, ...others] = await page.locator('.it-codes code').allTextContents()
   remember(email, secret, others)
+  const goOn = page.getByRole('button', { name: 'Continue' })
+  await expect(goOn).toBeDisabled()
+  await expect(goOn).toHaveAccessibleDescription('First tick the box above.')
   await page.getByLabel('I have saved the codes').check()
+  await expect(page.getByText('First tick the box above.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page).toHaveURL(/\/admin\/collections\/users/)
 

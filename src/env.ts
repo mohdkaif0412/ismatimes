@@ -25,6 +25,11 @@ const schema = z
       .refine((value) => !value.endsWith('/'), 'must not end with a slash'),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/.+/, 'must start with postgres://'),
     PAYLOAD_SECRET: z.string().min(32, 'must have at least 32 characters'),
+    /** Only while the main key is being changed: the earlier one. See docs/DEPLOY.md. */
+    PAYLOAD_SECRET_BEFORE: optional.refine(
+      (value) => !value || value.length >= 32,
+      'must have at least 32 characters',
+    ),
     /** Photos on this computer. Used only while there is no S3 storage. */
     UPLOAD_DIR: z.string().min(1).default('uploads'),
     S3_ENDPOINT: optional,

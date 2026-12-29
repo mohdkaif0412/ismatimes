@@ -20,6 +20,11 @@ Tests use separate databases and never touch your data.
 
 On a new computer, the browser tests first need: `corepack pnpm exec playwright install chromium`
 
+`corepack pnpm break-things` (after `corepack pnpm build`) tries what happens when the database freezes or
+stops, the photo storage or the mail service is off, or the disk is full. It uses its own database, storage
+and mail service, never yours, and takes about fifteen minutes. One scene alone: add `storage`, `disk`,
+`mail`, `frozen` or `off`. It needs Docker and refuses to run on a server.
+
 ## Settings
 
 `.env` holds secrets for this computer. Never share it or commit it. `.env.example` explains each one.

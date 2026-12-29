@@ -18,8 +18,8 @@ type Story = {
 const FIELDS =
   'depth=1&select[headline]=true&select[firstPublishedAt]=true&select[section]=true&select[leadImage]=true'
 
-async function ask(query: string): Promise<Story[]> {
-  const answer = await fetch(`/api/articles?${FIELDS}&${query}`)
+async function ask(query: string, signal?: AbortSignal): Promise<Story[]> {
+  const answer = await fetch(`/api/articles?${FIELDS}&${query}`, { signal })
   return answer.ok ? (await answer.json()).docs : []
 }
 
@@ -55,17 +55,30 @@ export const StoryPicker: RelationshipFieldClientComponent = ({ field, path, rea
     ask(`limit=20&${query.join('&')}`).then(remember, () => null)
   }, [key, remember])
 
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const running = useRef<AbortController>(undefined)
+  useEffect(
+    () => () => {
+      clearTimeout(waiting.current)
+      running.current?.abort()
+    },
+    [],
+  )
   const search = (words: string) => {
+    // Only the newest question counts. An older answer that comes late must not replace it.
+    clearTimeout(waiting.current)
+    running.current?.abort()
+    const { signal } = (running.current = new AbortController())
     const match = words.trim() ? `&where[headline][like]=${encodeURIComponent(words.trim())}` : ''
-    ask(`where[_status][equals]=published&sort=-firstPublishedAt&limit=18${match}`).then(
+    ask(`where[_status][equals]=published&sort=-firstPublishedAt&limit=18${match}`, signal).then(
       (stories) => {
+        if (signal.aborted) return
         setFound(stories)
         remember(stories)
       },
       () => null,
     )
   }
-  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined)
   const save = (next: number[]) => setValue(hasMany ? next : (next[0] ?? null))
   const move = (from: number, to: number) => {
     if (to < 0 || to >= ids.length) return

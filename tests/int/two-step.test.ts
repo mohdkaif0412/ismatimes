@@ -1,6 +1,7 @@
 import { Secret, TOTP } from 'otpauth'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { env } from '@/env'
 import { lock, MOST_WRONG, secondStep, unlock } from '@/lib/server/second-step'
 
 import { openNewsroom, type Newsroom } from './newsroom'
@@ -42,7 +43,7 @@ async function setUp(name: string) {
 describe('two-step login', () => {
   it('keeps the secret locked', () => {
     expect(lock('ABC')).not.toBe(lock('ABC'))
-    expect(unlock(lock('ABC'))).toBe('ABC')
+    expect(unlock(lock('ABC'))).toEqual({ text: 'ABC', isOld: false })
     expect(() => unlock(lock('ABC').replace(/^.../, 'xyz'))).toThrow()
   })
 
@@ -151,5 +152,40 @@ describe('two-step login', () => {
     expect(off.status).toBe(200)
     expect((await login('reporter')).status).toBe(200)
     expect((await room.api('editor', 'POST', '/second-step/off', { code: '1' })).status).toBe(400)
+  })
+
+  it('goes on after a change of the main key, while the earlier one is still given', async () => {
+    const id = room.people.admin.user.id
+    const { secret, codes } = await setUp('admin')
+    const stored = async () =>
+      (await room.payload.db.pool.query('select secret from second_steps where user_id = $1', [id]))
+        .rows[0].secret as string
+    const earlier = env.PAYLOAD_SECRET
+    const before = await stored()
+    try {
+      env.PAYLOAD_SECRET = 'the-new-main-key-0123456789-0123456789'
+      expect(() => unlock(before)).toThrow()
+      env.PAYLOAD_SECRET_BEFORE = earlier
+      let steps = secondStep(room.payload)
+      // A wrong code changes nothing, a right one locks the secret with the new key.
+      expect(await steps.check(id, '000000')).toBe('wrong')
+      expect(await stored()).toBe(before)
+      expect(await steps.check(id, code(secret, 1))).toBe('ok')
+      expect(await stored()).not.toBe(before)
+      // A backup code from before works, and only once.
+      expect(await steps.check(id, codes[0])).toBe('ok')
+      expect(await steps.check(id, codes[0])).toBe('wrong')
+      // Without the earlier key the app still works. Backup codes from before do not.
+      env.PAYLOAD_SECRET_BEFORE = undefined
+      steps = secondStep(room.payload)
+      await forget('admin')
+      expect(await steps.check(id, code(secret, 1))).toBe('ok')
+      expect(await steps.check(id, codes[1])).toBe('wrong')
+      const [fresh] = await steps.newCodes(id)
+      expect(await steps.check(id, fresh)).toBe('ok')
+    } finally {
+      env.PAYLOAD_SECRET = earlier
+      env.PAYLOAD_SECRET_BEFORE = undefined
+    }
   })
 })
