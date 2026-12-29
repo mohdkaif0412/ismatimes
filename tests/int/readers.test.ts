@@ -363,6 +363,10 @@ describe('newsletter, when emails fail', () => {
       [{ code: 'EMESSAGE', responseCode: 550 }, 'address'],
       [{ code: 'ETIMEDOUT', timeoutType: 'SOCKET_TIMEOUT' }, 'unclear'],
       [{ code: 'ECONNECTION' }, 'unclear'],
+      // A service with two addresses, and none of them answers.
+      [{ code: 'ESOCKET', errors: [{ syscall: 'connect' }, { syscall: 'connect' }] }, 'service'],
+      [{ code: 'ESOCKET', errors: [{ syscall: 'connect' }, { syscall: 'read' }] }, 'unclear'],
+      [{ code: 'ESOCKET', errors: [] }, 'unclear'],
       [new Error('?'), 'unclear'],
     ]
     for (const [error, kind] of cases) expect(whatFailed(error), JSON.stringify(error)).toBe(kind)

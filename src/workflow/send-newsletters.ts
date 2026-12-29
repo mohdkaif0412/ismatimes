@@ -62,6 +62,8 @@ type MailError = {
   syscall?: string
   timeoutType?: string
   message?: string
+  /** One for each address of the mail service, when none of them could be reached. */
+  errors?: MailError[]
 }
 
 /**
@@ -86,6 +88,8 @@ export function whatFailed(problem: unknown): 'address' | 'service' | 'unclear' 
   const neverLeft =
     error.responseCode !== undefined ||
     error.syscall === 'connect' ||
+    (Boolean(error.errors?.length) &&
+      error.errors!.every(({ syscall }) => syscall === 'connect')) ||
     ['CONNECT_TIMEOUT', 'GREETING_TIMEOUT', 'UPGRADE_TIMEOUT'].includes(error.timeoutType ?? '') ||
     [
       'EDNS',
