@@ -22,8 +22,17 @@ const never = () => () => {}
 /** More do not fit on one screen. */
 const MOST_SHAPES = 12
 
-/** The saved stories, asked for by their numbers. What was removed from the site is missing here. */
-export function SavedList({ language, labels }: { language: Language; labels: Labels }) {
+/**
+ * The saved stories, asked for by their numbers. What was removed from the site is missing here.
+ * The footer stays below the screen from the first moment, so it does not jump when they arrive.
+ */
+export const SavedList = (words: { language: Language; labels: Labels }) => (
+  <div className="min-h-[70dvh]">
+    <List {...words} />
+  </div>
+)
+
+function List({ language, labels }: { language: Language; labels: Labels }) {
   const [cards, setCards] = useState<SmallCard[] | 'failed' | null>(null)
   // The server cannot know it. The phone does, before the stories themselves arrive.
   const count = useSyncExternalStore(
@@ -51,7 +60,7 @@ export function SavedList({ language, labels }: { language: Language; labels: La
 
   if (cards === null) {
     return (
-      <div className="min-h-80" aria-busy="true">
+      <div aria-busy="true">
         <ul aria-hidden="true" className="grid gap-x-10 md:grid-cols-2">
           {Array.from({ length: Math.min(count, MOST_SHAPES) }, (_, index) => (
             <li key={index} className="border-line border-b py-5">

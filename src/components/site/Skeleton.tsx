@@ -19,7 +19,7 @@ export const SmallCardSkeleton = () => (
     <div className="grow">
       <div className={`${block} mt-1 h-5 w-11/12`} />
       <div className={`${block} mt-3 h-5 w-2/3`} />
-      <div className="mt-1.5 flex h-11 items-center">
+      <div className="mt-1.5 flex h-9 items-center">
         <div className={`${block} h-3 w-24`} />
       </div>
     </div>
