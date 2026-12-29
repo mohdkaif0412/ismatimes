@@ -369,6 +369,17 @@ export const SiteSettings: GlobalConfig = {
           'Google Analytics इसके बिना भी चलता है। दोनों से गिनती भेजने पर पाठक दो बार गिने जाएँगे।',
       },
     },
+    {
+      name: 'pibDrafts',
+      type: 'checkbox',
+      label: 'PIB की नई विज्ञप्तियाँ अपने आप ड्राफ़्ट में लाएँ',
+      // The owner asked for it on 29 December 2026.
+      defaultValue: true,
+      admin: {
+        description:
+          'सरकार की हिन्दी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।',
+      },
+    },
     { name: 'showAds', type: 'checkbox', label: 'विज्ञापन दिखाएँ', defaultValue: true },
   ],
 }

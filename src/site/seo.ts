@@ -107,7 +107,7 @@ export function storyData(story: Story, image: Media | null) {
     ...(story.topics.length && { keywords: story.topics.map((topic) => topic.name) }),
     author: story.authors.map((author) => ({
       // The news desk is not a person.
-      '@type': /desk/.test(author.href) ? 'Organization' : 'Person',
+      '@type': /desk|\/pib\/$/.test(author.href) ? 'Organization' : 'Person',
       name: author.name,
       url: absolute(author.href),
       ...(author.jobTitle && { jobTitle: author.jobTitle }),

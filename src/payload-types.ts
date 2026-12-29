@@ -1741,6 +1741,10 @@ export interface SiteSetting {
    * Google Analytics works without it. If both send counts, readers are counted twice.
    */
   loadTagManager?: boolean | null;
+  /**
+   * Government releases in Hindi arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   */
+  pibDrafts?: boolean | null;
   showAds?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1864,6 +1868,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   allowAiTraining?: T;
   allowGemini?: T;
   loadTagManager?: T;
+  pibDrafts?: T;
   showAds?: T;
   updatedAt?: T;
   createdAt?: T;

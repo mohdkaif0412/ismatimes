@@ -9,6 +9,7 @@ import {
   protectPublished,
   rememberSaveType,
 } from '../workflow/article-hooks'
+import { pibEndpoint } from '../pib/endpoint'
 import { workflowEndpoint } from '../workflow/endpoint'
 import { canEditStory, STAGE_LABELS, STAGES } from '../workflow/rules'
 
@@ -111,7 +112,7 @@ export const Articles: CollectionConfig = {
     delete: allow('editor'),
   },
   versions: { drafts: { autosave: { interval: 2000 } }, maxPerDoc: 100 },
-  endpoints: [workflowEndpoint],
+  endpoints: [workflowEndpoint, pibEndpoint],
   hooks: {
     beforeOperation: [rememberSaveType],
     beforeChange: [guardArticle],

@@ -911,6 +911,17 @@ a.it-tile:hover {
   min-height: 40px;
   padding: 0 10px;
 }
+.it-pib {
+  align-items: center;
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.it-pib p {
+  margin: 0;
+}
 .it-story-cell {
   align-items: center;
   display: flex;

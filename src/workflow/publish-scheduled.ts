@@ -6,6 +6,7 @@ import { watchBackups } from '../lib/server/backups'
 import { log } from '../lib/server/log'
 import { watchSpeed } from '../lib/server/speed'
 import { forgetUnconfirmed } from '../lib/server/subscribers'
+import { watchPib } from '../pib/bring'
 import type { ArticleContext } from './article-hooks'
 import { sendNewsletters } from './send-newsletters'
 
@@ -110,6 +111,9 @@ export const publishScheduledTask: TaskConfig = {
     )
     void watchSpeed().catch((error: unknown) =>
       log('error', 'Speed check', 'It did not run', { error }),
+    )
+    void watchPib(req.payload).catch((error: unknown) =>
+      log('warn', 'PIB', 'The releases were not brought', { error }),
     )
     return { output: {} }
   },
