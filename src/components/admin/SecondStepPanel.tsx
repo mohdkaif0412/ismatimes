@@ -20,6 +20,7 @@ export function SecondStepPanel() {
   const [codes, setCodes] = useState<string[] | null>(null)
   const [code, setCode] = useState('')
   const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState('')
   const isOwn = String(user?.id) === String(id)
 
   const call = async (path: string, method = 'POST') => {
@@ -67,9 +68,20 @@ export function SecondStepPanel() {
       />
     </label>
   )
-  const button = (text: string, press: () => void) => (
-    <button type="button" className="it-quiet-button" onClick={press}>
-      {t(text)}
+  const button = (text: string, press: () => Promise<void>) => (
+    <button
+      type="button"
+      className="it-quiet-button"
+      disabled={Boolean(busy)}
+      aria-busy={busy === text}
+      onClick={() => {
+        setBusy(text)
+        void press()
+          .catch(() => setMessage(t('कुछ गड़बड़ हुई।')))
+          .finally(() => setBusy(''))
+      }}
+    >
+      {t(busy === text ? 'कृपया रुकें…' : text)}
     </button>
   )
   return (

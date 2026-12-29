@@ -10,7 +10,7 @@ import {
   useFormModified,
   useTranslation,
 } from '@payloadcms/ui'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { atLeast } from '../../access/roles'
 import { adminLanguage, say } from '../../admin/words'
@@ -31,6 +31,13 @@ const NEEDS_NOTE: Partial<Record<Action, string>> = {
   send_back: 'रिपोर्टर को बताएँ कि क्या ठीक करना है (ज़रूरी नहीं)',
   remove: 'हटाने का कारण (ज़रूरी)',
 }
+/** Stands under the last button for as long as it cannot be pressed. */
+const WHY_NOT: Partial<Record<Action, string>> = {
+  remove: 'पहले हटाने का कारण लिखें।',
+  schedule: 'पहले छपने का दिन और समय चुनें।',
+}
+
+const WAIT = 'कृपया रुकें…'
 
 /** The buttons that move a story through the newsroom. The server checks every step again. */
 export function WorkflowPanel() {
@@ -50,7 +57,8 @@ export function WorkflowPanel() {
   const [open, setOpen] = useState<Action | null>(null)
   const [note, setNote] = useState('')
   const [time, setTime] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<Action | 'save' | null>(null)
+  const hint = useId()
 
   if (!id || !user) return null
   const person = user as unknown as Person
@@ -59,7 +67,7 @@ export function WorkflowPanel() {
   // Editors have the publish button at the top. For everybody else, sending is the main step.
   const main: Action | null = atLeast(user as never, 'editor') ? null : 'submit'
 
-  const saveDraft = () =>
+  const sendDraft = () =>
     submit({
       action: `/api/articles/${id}?draft=true&depth=0`,
       method: 'PATCH',
@@ -67,11 +75,15 @@ export function WorkflowPanel() {
       skipValidation: true,
       disableSuccessStatus: true,
     })
+  async function saveDraft() {
+    setBusy('save')
+    await sendDraft().finally(() => setBusy(null))
+  }
 
   async function run(action: Action) {
-    setBusy(true)
+    setBusy(action)
     try {
-      if (modified && !(await saveDraft())?.res.ok) return
+      if (modified && !(await sendDraft())?.res.ok) return
       const response = await fetch(`/api/articles/${id}/workflow`, {
         method: 'POST',
         credentials: 'same-origin',
@@ -97,7 +109,7 @@ export function WorkflowPanel() {
     } catch {
       toast.error(t('इंटरनेट या सर्वर की समस्या है। दोबारा कोशिश करें।'))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -118,12 +130,15 @@ export function WorkflowPanel() {
         <Button
           buttonStyle="secondary"
           className="workflow-save"
-          disabled={busy || !modified}
+          disabled={Boolean(busy) || !modified}
           margin={false}
-          extraButtonProps={{ style: { width: '100%', marginTop: 8 } }}
+          extraButtonProps={{
+            style: { width: '100%', marginTop: 8 },
+            'aria-busy': busy === 'save',
+          }}
           onClick={() => void saveDraft()}
         >
-          {t(modified ? 'ड्राफ़्ट सेव करें' : 'ड्राफ़्ट सेव है')}
+          {t(busy === 'save' ? WAIT : modified ? 'ड्राफ़्ट सेव करें' : 'ड्राफ़्ट सेव है')}
         </Button>
       )}
       {actions.map((action) => {
@@ -137,11 +152,11 @@ export function WorkflowPanel() {
                 action === 'remove' ? 'error' : action === main ? 'primary' : 'secondary'
               }
               className={`workflow-${action}`}
-              disabled={busy}
+              disabled={Boolean(busy)}
               margin={false}
               extraButtonProps={{
                 style: { width: '100%', marginTop: 8 },
-                ...(needsForm && { 'aria-expanded': isOpen }),
+                ...(needsForm ? { 'aria-expanded': isOpen } : { 'aria-busy': busy === action }),
               }}
               onClick={() => {
                 if (!needsForm) return void run(action)
@@ -149,7 +164,7 @@ export function WorkflowPanel() {
                 setOpen(isOpen ? null : action)
               }}
             >
-              {t(ACTION_RULES[action].label)}
+              {t(busy === action && !needsForm ? WAIT : ACTION_RULES[action].label)}
             </Button>
             {isOpen && (
               <div style={{ padding: '8px 0' }}>
@@ -175,13 +190,22 @@ export function WorkflowPanel() {
                 </label>
                 <Button
                   className="workflow-confirm"
-                  disabled={busy || cannotSend}
+                  disabled={Boolean(busy) || cannotSend}
                   margin={false}
-                  extraButtonProps={{ style: { marginTop: 8 } }}
+                  extraButtonProps={{
+                    style: { marginTop: 8 },
+                    'aria-busy': busy === action,
+                    ...(cannotSend && { 'aria-describedby': hint }),
+                  }}
                   onClick={() => void run(action)}
                 >
-                  {t('पक्का करें')}
+                  {t(busy === action ? WAIT : 'पक्का करें')}
                 </Button>
+                {cannotSend && (
+                  <p id={hint} className="it-why">
+                    {t(WHY_NOT[action]!)}
+                  </p>
+                )}
               </div>
             )}
           </div>

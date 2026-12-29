@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { say } from '../../admin/words'
 
@@ -17,6 +17,7 @@ export function BackupCodes({
   onDone: () => void
 }) {
   const [kept, setKept] = useState(false)
+  const hint = useId()
   const text = `ISMA TIMES\n${codes.join('\n')}\n`
   return (
     <div className="it-two-step">
@@ -45,9 +46,20 @@ export function BackupCodes({
         <input type="checkbox" checked={kept} onChange={() => setKept(!kept)} />
         {say('मैंने कोड सहेज लिए हैं', language)}
       </label>
-      <button type="button" className="it-main-button" disabled={!kept} onClick={onDone}>
+      <button
+        type="button"
+        className="it-main-button"
+        disabled={!kept}
+        aria-describedby={kept ? undefined : hint}
+        onClick={onDone}
+      >
         {say('आगे बढ़ें', language)}
       </button>
+      {!kept && (
+        <p id={hint} className="it-why">
+          {say('पहले ऊपर के बॉक्स में निशान लगाएँ।', language)}
+        </p>
+      )}
     </div>
   )
 }

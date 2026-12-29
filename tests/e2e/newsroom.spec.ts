@@ -109,9 +109,20 @@ test('a reporter writes and submits, an editor publishes and removes, all with b
 
   await desk.reload()
   await desk.locator('.workflow-remove').click()
-  await expect(desk.locator('.workflow-confirm')).toBeDisabled()
+  const confirm = desk.locator('.workflow-confirm')
+  await expect(confirm).toBeDisabled()
+  await expect(confirm).toHaveAccessibleDescription('First write the reason for removing it.')
+  await expect(desk.getByText('First write the reason for removing it.')).toBeVisible()
   await desk.locator('[name="workflow-note"]').fill('जाँच पूरी')
-  await desk.locator('.workflow-confirm').click()
+  await expect(desk.getByText('First write the reason for removing it.')).toHaveCount(0)
+  // While the server works, the button says so and cannot be pressed twice.
+  await desk.route('**/workflow', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await route.continue()
+  })
+  await confirm.click()
+  await expect(confirm).toHaveText('Please wait…')
+  await expect(confirm).toBeDisabled()
   await expect(desk.getByText('Status: Removed')).toBeVisible()
   expect(await isPublic(browser, id)).toBe(false)
   expect(errors).toEqual([])

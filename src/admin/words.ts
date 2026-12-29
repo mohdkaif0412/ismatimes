@@ -378,6 +378,10 @@ const ENGLISH: Record<string, string> = {
   'फ़ाइल में सहेजें': 'Save as a file',
   'मैंने कोड सहेज लिए हैं': 'I have saved the codes',
   'आगे बढ़ें': 'Continue',
+  'कृपया रुकें…': 'Please wait…',
+  'पहले ऊपर के बॉक्स में निशान लगाएँ।': 'First tick the box above.',
+  'पहले हटाने का कारण लिखें।': 'First write the reason for removing it.',
+  'पहले छपने का दिन और समय चुनें।': 'First choose the day and time to publish.',
   'फ़ोन पर कोई ऑथेंटिकेटर ऐप खोलें (जैसे Google Authenticator) और यह चित्र स्कैन करें। फिर ऐप में दिख रहे 6 अंक लिखें।':
     'Open an authenticator app on your phone (for example Google Authenticator) and scan this picture. Then enter the 6 digits from the app.',
   'ऐप के लिए QR कोड': 'QR code for the app',

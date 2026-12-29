@@ -143,8 +143,8 @@ export function TwoStepForm({
       <p role="alert" className="it-problem">
         {problem}
       </p>
-      <button type="submit" disabled={busy} className="it-main-button">
-        {t(first ? (isReset ? 'पासवर्ड बदलें' : 'लॉगिन करें') : 'आगे बढ़ें')}
+      <button type="submit" disabled={busy} aria-busy={busy} className="it-main-button">
+        {t(busy ? 'कृपया रुकें…' : first ? (isReset ? 'पासवर्ड बदलें' : 'लॉगिन करें') : 'आगे बढ़ें')}
       </button>
       {first && !isReset && (
         <Link className="it-link" href="/admin/forgot" prefetch={false}>
