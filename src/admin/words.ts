@@ -623,6 +623,12 @@ const ENGLISH: Record<string, string> = {
   'यह फ़ोटो नहीं चलेगी। JPG, PNG, WebP या AVIF फ़ोटो चुनें।':
     'This photo cannot be used. Choose a JPG, PNG, WebP or AVIF photo.',
   'यह PDF फ़ाइल नहीं है।': 'This is not a PDF file.',
+  'यह PDF फ़ाइल खराब या अधूरी है। इसे दोबारा सेव या डाउनलोड करके चुनें।':
+    'This PDF is broken or not complete. Save or download it again, then choose it.',
+  'इस PDF पर पासवर्ड या ताला लगा है। बिना ताले वाली फ़ाइल चुनें।':
+    'This PDF has a password or a lock. Choose a file without one.',
+  'इस PDF में स्क्रिप्ट, अपने आप चलने वाली चीज़ या छिपी फ़ाइल है। इसे खोलकर "Print → Save as PDF" से नई फ़ाइल बनाएँ और वह चुनें।':
+    'This PDF holds a script, something that starts by itself, or a hidden file. Open it, make a new file with "Print → Save as PDF", and choose that one.',
 
   // Buttons on a story
   'रिपोर्टर को बताएँ कि क्या ठीक करना है (ज़रूरी नहीं)': 'Tell the reporter what to fix (optional)',
