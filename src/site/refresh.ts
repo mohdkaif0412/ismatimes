@@ -9,6 +9,7 @@ import type {
 import { env } from '../env'
 import { articlePath, homePath } from '../lib/paths'
 import { forgetKept } from '../lib/server/keep'
+import { log } from '../lib/server/log'
 import { refreshKey } from '../lib/server/signed'
 
 /** "all" is for changes that show on every page, and for stories that must vanish everywhere. */
@@ -75,7 +76,7 @@ async function clearCloudflare(change: Change) {
     )
     if (!response.ok) throw new Error(`status ${response.status}`)
   } catch (error) {
-    console.error('Cloudflare was not cleared:', error instanceof Error ? error.message : error)
+    log('error', 'Cloudflare', 'It was not cleared', { error })
   }
 }
 

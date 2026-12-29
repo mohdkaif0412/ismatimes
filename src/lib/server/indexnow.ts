@@ -1,4 +1,5 @@
 import { env } from '../../env'
+import { log } from './log'
 
 type Settings = Pick<typeof env, 'APP_ENV' | 'SITE_URL' | 'INDEXNOW_KEY'>
 
@@ -62,7 +63,7 @@ export async function sendDue(settings: Settings = env, now = Date.now()): Promi
     return true
   } catch (error) {
     // Search engines find the change in the sitemap anyway.
-    console.error('IndexNow was not told:', error instanceof Error ? error.message : error)
+    log('error', 'IndexNow', 'It was not told', { error })
     return false
   }
 }

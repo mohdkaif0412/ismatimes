@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { log } from '../lib/server/log'
 import type { Language } from './text'
 
 /** One page view, already without anything about the person. */
@@ -43,7 +44,7 @@ export function countView(payload: Payload, view: View) {
   waiting.timer ??= setTimeout(() => {
     waiting.timer = null
     saveViews(payload).catch((error: unknown) =>
-      console.error('Views were not saved:', error instanceof Error ? error.message : error),
+      log('error', 'Views', 'They were not saved', { error }),
     )
   }, 10_000).unref()
 }

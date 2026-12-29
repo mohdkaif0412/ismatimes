@@ -1,6 +1,7 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { log } from '@/lib/server/log'
 import { within } from '@/lib/server/time-limits'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,7 @@ export async function GET() {
     )
     return Response.json({ status: 'ok' }, { headers })
   } catch (error) {
-    console.error('Health check failed:', error instanceof Error ? error.message : error)
+    log('error', 'Health check', 'The database does not answer', { error })
     return Response.json({ status: 'error' }, { status: 503, headers })
   }
 }

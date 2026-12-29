@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 
 import { env } from '../../env'
 import { hasMail } from './mail'
+import { log } from './log'
 import { withoutValues } from './no-values'
 
 const QUIET_MINUTES = 30
@@ -14,12 +15,14 @@ const alerts = (store.__alerts ??= { last: 0, missed: 0 })
  * hour, so a broken database does not fill the inbox. Addresses are cut before the "?", because
  * they could hold private words. False when the email did not leave, so an important one can be tried again.
  */
-export async function reportError(error: unknown, where: string, now = Date.now()) {
+export async function reportError(
+  error: unknown,
+  where: string,
+  { now = Date.now(), request }: { now?: number; request?: string } = {},
+) {
   const clean = withoutValues(error)
   const message = clean instanceof Error ? clean.message : String(clean)
-  console.error(
-    JSON.stringify({ level: 'error', time: new Date(now).toISOString(), where, message }),
-  )
+  log('error', where, '', { error: clean, request, now })
   if (!hasMail || !env.ALERT_EMAIL) return true
   if (now - alerts.last < QUIET_MINUTES * 60_000) {
     alerts.missed++
@@ -32,11 +35,11 @@ export async function reportError(error: unknown, where: string, now = Date.now(
     await payload.sendEmail({
       to: env.ALERT_EMAIL,
       subject: `ISMA TIMES: problem on the ${env.APP_ENV} website`,
-      text: `${where}\n${message}\n\nOther problems since the last email: ${missed}\nThe server log has the details.`,
+      text: `${where}\n${message}${request ? `\nRequest number: ${request}` : ''}\n\nOther problems since the last email: ${missed}\nThe server log has the details.`,
     })
     return true
   } catch (failure) {
-    console.error('The alert email failed:', failure instanceof Error ? failure.message : failure)
+    log('error', 'Alert email', 'It was not sent', { error: failure })
     return false
   }
 }
