@@ -1,5 +1,8 @@
 import type { Payload } from 'payload'
 
+type Pool = Pick<Payload['db']['pool'], 'query'>
+type PoolClient = Pool & { release: (failure?: Error) => void }
+
 import { searchText } from '../lib/search-text'
 import { cardFields, toCard, type Card } from './cards'
 import type { Language } from './text'
@@ -33,14 +36,37 @@ export async function searchStories(
     where a._status = 'published'
       and ($2::text is null or sections.slug = $2)
       and ($3::int is null or a.first_published_at > now() - make_interval(days => $3))`
-  const run = async (match: string, order: string, value: string) => {
-    const { rows } = await payload.db.pool.query<{ id: number; total: number }>(
+  const run = async (
+    match: string,
+    order: string,
+    value: string,
+    database: Pool = payload.db.pool,
+  ) => {
+    const { rows } = await database.query<{ id: number; total: number }>(
       `select a.id, count(*) over()::int as total ${from} and ${match}
        order by ${sort === 'new' ? '' : `${order}, `}a.first_published_at desc
        limit ${SEARCH_PAGE} offset $4`,
       [value, section ?? null, period ? PERIODS[period] : null, (page - 1) * SEARCH_PAGE],
     )
     return rows
+  }
+
+  /** The number for "<%" belongs to one connection. "local" forgets it when this question is over. */
+  const alike = async <T>(work: (database: PoolClient) => Promise<T>) => {
+    const database: PoolClient = await payload.db.pool.connect()
+    let failure: Error | undefined
+    try {
+      await database.query('begin; set local pg_trgm.word_similarity_threshold = 0.45')
+      const result = await work(database)
+      await database.query('commit')
+      return result
+    } catch (error) {
+      failure = error as Error
+      throw error
+    } finally {
+      // After a failure the connection is closed, so nobody gets it with something left open.
+      database.release(failure)
+    }
   }
 
   // The last letters may still be missing, so longer words match from the start.
@@ -54,10 +80,15 @@ export async function searchStories(
   )
   let isGuess = false
   if (!rows.length && page === 1 && words.join('').length > 3) {
-    rows = await run(
-      `word_similarity($1, s.headline) > 0.45`,
-      `word_similarity($1, s.headline) desc`,
-      words.join(' '),
+    rows = await alike((database) =>
+      run(
+        // "<%" can use the index and needs at least the number set below. The second half keeps the
+        // edge as it was: more than 0.45.
+        `$1 <% s.headline and word_similarity($1, s.headline) > 0.45`,
+        `word_similarity($1, s.headline) desc`,
+        words.join(' '),
+        database,
+      ),
     )
     isGuess = rows.length > 0
   }
