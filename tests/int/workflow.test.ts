@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { publishDueStories } from '@/workflow/publish-scheduled'
+import { NEWSROOM_QUEUE, publishDueStories } from '@/workflow/publish-scheduled'
 
 import { bodyText, bodyWithBlock, openNewsroom, photoFile, type Newsroom } from './newsroom'
 
@@ -231,6 +231,28 @@ describe('publishing', () => {
     await expect(
       room.payload.find({ collection: 'articles', where, overrideAccess: false }),
     ).rejects.toThrow()
+  })
+})
+
+describe('the clock for scheduled stories', () => {
+  const next = async () => {
+    const { queued } = await room.payload.jobs.handleSchedules({ queue: NEWSROOM_QUEUE })
+    return queued.length
+  }
+  const running = (minutes: number) =>
+    room.payload.db.pool.query(
+      `insert into payload_jobs (task_slug, queue, processing, meta, updated_at)
+       values ('publishScheduled', $1, true, '{"scheduled": true}', now() - $2 * interval '1 minute')`,
+      [NEWSROOM_QUEUE, minutes],
+    )
+  it('goes on after a round that was cut off in the middle, and waits for one that runs', async () => {
+    await room.payload.db.pool.query('delete from payload_jobs')
+    await running(1)
+    expect(await next()).toBe(0)
+    await room.payload.db.pool.query('delete from payload_jobs')
+    await running(6)
+    expect(await next()).toBe(1)
+    await room.payload.db.pool.query('delete from payload_jobs')
   })
 })
 

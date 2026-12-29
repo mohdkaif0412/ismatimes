@@ -61,9 +61,34 @@ export async function publishDueStories(payload: Payload, now = new Date()) {
 
 export const NEWSROOM_QUEUE = 'newsroom'
 
+const STUCK_MINUTES = 5
+
+/**
+ * When the database or the server stops in the middle of the work, its note says "running" for ever,
+ * and Payload would never start the next round: no scheduled story would come out any more. Both
+ * parts of the work can safely run again, also if the old round should still be alive.
+ */
+export const freeStuckRounds = (payload: Payload) =>
+  payload.db.pool.query(
+    `delete from payload_jobs where processing and completed_at is null
+     and task_slug = 'publishScheduled' and updated_at < now() - $1 * interval '1 minute'`,
+    [STUCK_MINUTES],
+  )
+
 export const publishScheduledTask: TaskConfig = {
   slug: 'publishScheduled',
-  schedule: [{ cron: '* * * * *', queue: NEWSROOM_QUEUE }],
+  schedule: [
+    {
+      cron: '* * * * *',
+      queue: NEWSROOM_QUEUE,
+      hooks: {
+        beforeSchedule: async (args) => {
+          await freeStuckRounds(args.req.payload)
+          return args.defaultBeforeSchedule(args)
+        },
+      },
+    },
+  ],
   handler: async ({ req }) => {
     await publishDueStories(req.payload)
     await sendNewsletters(req.payload)
