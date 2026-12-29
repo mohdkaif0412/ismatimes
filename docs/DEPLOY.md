@@ -222,6 +222,15 @@ the reader forms use it.
   leaves a small note about the newest copy for the website, which looks at it once an hour. If it is older than 3 hours or much smaller than the last nightly one, or if the photos are older than 26 hours, `ALERT_EMAIL` gets an
   email. Admins see its date and size at the bottom of the newsroom's first page.
 - **Every month** run `./restore.sh test`. A backup nobody has tried is only a hope.
+- **All errors of today,** one line for each, in the folder `deploy`:
+  `docker compose logs --no-log-prefix --since "$(date +%F)T00:00:00" web | grep '"level":"error"'`
+  Every line has the time, the place, the message and the number of the request. The email about an
+  error shows the same number.
+- **How fast is the website?** `./speed.sh` shows the last 24 hours: requests, usual time, slow time and
+  errors, for pages, search, `/api` and `/admin`. Pages that Cloudflare answers from its own copy are
+  not counted here. If 5 of 100 answers in an hour take longer than one second (with at least 50
+  requests), `ALERT_EMAIL` gets an email, at most one an hour. The log holds no addresses of readers, no
+  cookies and no search words, and never grows over 80 MB.
 - **An outside watcher:** create a free check on `https://ismatimes.com/healthz` with a service such as
   UptimeRobot, with an alarm to your phone. If `ALERT_EMAIL` is set, the website also sends errors by
   email.
