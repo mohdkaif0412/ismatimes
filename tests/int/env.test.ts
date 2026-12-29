@@ -42,6 +42,11 @@ describe('settings check', () => {
     expect(readEnv({ ...good, S3_BUCKET: '' }).S3_BUCKET).toBeUndefined()
   })
 
+  it('accepts the earlier main key only when it is long enough', () => {
+    expect(readEnv({ ...good, PAYLOAD_SECRET_BEFORE: '' }).PAYLOAD_SECRET_BEFORE).toBeUndefined()
+    expect(() => readEnv({ ...good, PAYLOAD_SECRET_BEFORE: 'short' })).toThrow('at least 32')
+  })
+
   it('refuses a short secret and never prints it', () => {
     let message = ''
     try {

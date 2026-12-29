@@ -6,6 +6,7 @@ import { POST as join } from '@/app/api/newsletter/join/route'
 import { POST as stop } from '@/app/api/newsletter/stop/route'
 import { POST as refresh } from '@/app/api/refresh/route'
 import { POST as view } from '@/app/api/view/route'
+import { env } from '@/env'
 import { contentPolicy } from '@/lib/security-headers'
 import { isAllowed } from '@/lib/server/limit'
 import { readLink, signLink } from '@/lib/server/signed'
@@ -376,6 +377,24 @@ describe('signed links', () => {
     expect(readLink('stop', token.replace(/^7/, '8'))).toBeNull()
     expect(readLink('stop', token, Date.now() + 2 * 86_400_000)).toBeNull()
     expect(readLink('stop', undefined)).toBeNull()
+  })
+  it('old links to stop still work after a change of the main key, other old links do not', () => {
+    const [stop, confirm] = [signLink('stop', 7, 1), signLink('confirm', 7, 1)]
+    const earlier = env.PAYLOAD_SECRET
+    try {
+      env.PAYLOAD_SECRET = 'the-new-main-key-0123456789-0123456789'
+      expect(readLink('stop', stop)).toBeNull()
+      env.PAYLOAD_SECRET_BEFORE = earlier
+      expect(readLink('stop', stop)).toBe(7)
+      expect(readLink('stop', stop.replace(/^7/, '8'))).toBeNull()
+      expect(readLink('confirm', confirm)).toBeNull()
+      // New links are made with the new key only.
+      env.PAYLOAD_SECRET_BEFORE = undefined
+      expect(readLink('stop', signLink('stop', 9, 1))).toBe(9)
+    } finally {
+      env.PAYLOAD_SECRET = earlier
+      env.PAYLOAD_SECRET_BEFORE = undefined
+    }
   })
   it('keeps the page renewal address closed for others', async () => {
     const request = new Request(`${SITE}/api/refresh`, {

@@ -23,8 +23,8 @@ type Row = {
   backup_codes: string[] | null
 }
 
-const key = (use: string) =>
-  Buffer.from(hkdfSync('sha256', env.PAYLOAD_SECRET, 'second-step', use, 32))
+const key = (use: string, main = env.PAYLOAD_SECRET) =>
+  Buffer.from(hkdfSync('sha256', main, 'second-step', use, 32))
 
 /** The secret of the app is stored locked. A copy of the database alone does not open it. */
 export function lock(text: string): string {
@@ -33,11 +33,20 @@ export function lock(text: string): string {
   const body = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()])
   return Buffer.concat([nonce, cipher.getAuthTag(), body]).toString('base64')
 }
-export function unlock(value: string): string {
+const openWith = (value: string, main?: string) => {
   const data = Buffer.from(value, 'base64')
-  const decipher = createDecipheriv('aes-256-gcm', key('secret'), data.subarray(0, 12))
+  const decipher = createDecipheriv('aes-256-gcm', key('secret', main), data.subarray(0, 12))
   decipher.setAuthTag(data.subarray(12, 28))
   return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8')
+}
+/** Tells whether the earlier main key was needed, so that the caller can lock it again. */
+export function unlock(value: string): { text: string; isOld: boolean } {
+  try {
+    return { text: openWith(value), isOld: false }
+  } catch (error) {
+    if (!env.PAYLOAD_SECRET_BEFORE) throw error
+    return { text: openWith(value, env.PAYLOAD_SECRET_BEFORE), isOld: true }
+  }
 }
 
 const totp = (secret: string, email = '') =>
@@ -50,8 +59,8 @@ const newCode = () => {
   return `${letters.slice(0, 5)}-${letters.slice(5)}`
 }
 /** Long random codes need no slow hash. The key makes a stolen list useless. */
-const seal = (code: string) =>
-  createHmac('sha256', key('backup'))
+const seal = (code: string, main?: string) =>
+  createHmac('sha256', key('backup', main))
     .update(code.toLowerCase().replace(/[^a-z0-9]/g, ''))
     .digest('base64url')
 
@@ -59,6 +68,7 @@ export const MOST_WRONG = 5
 export const WAIT_MINUTES = 15
 
 export function secondStep(payload: Payload) {
+  const before = env.PAYLOAD_SECRET_BEFORE
   const ask = async <T extends object>(sql: string, values: unknown[]) =>
     (await payload.db.pool.query<T>(sql, values)).rows
 
@@ -83,7 +93,7 @@ export function secondStep(payload: Payload) {
   async function isFromApp(user: number, locked: string, code: string) {
     const token = code.replace(/\s/g, '')
     if (!/^\d{6}$/.test(token)) return false
-    const now = totp(unlock(locked))
+    const now = totp(unlock(locked).text)
     const delta = now.validate({ token, window: 1 })
     if (delta === null) return false
     const rows = await ask(
@@ -94,14 +104,27 @@ export function secondStep(payload: Payload) {
     return rows.length > 0
   }
 
+  /** Codes made before a change of the main key are known only by a seal of the earlier key. */
   const isBackup = async (user: number, code: string) =>
     (
       await ask(
-        `update second_steps set backup_codes = backup_codes - $2::text
-         where user_id = $1 and backup_codes ? $2::text returning user_id`,
-        [user, seal(code)],
+        `update second_steps set backup_codes = backup_codes - $2::text[]
+         where user_id = $1 and backup_codes ?| $2::text[] returning user_id`,
+        [user, [seal(code), ...(before ? [seal(code, before)] : [])]],
       )
     ).length > 0
+
+  /** After a right code: a secret that was locked with the earlier main key gets the new one. */
+  async function lockAgain(user: number, locked: string) {
+    if (!before) return
+    const { text, isOld } = unlock(locked)
+    if (!isOld) return
+    await ask('update second_steps set secret = $2 where user_id = $1 and secret = $3', [
+      user,
+      lock(text),
+      locked,
+    ])
+  }
 
   const forgive = (user: number) =>
     ask('update second_steps set wrong = 0, locked_until = null where user_id = $1', [user])
@@ -110,7 +133,7 @@ export function secondStep(payload: Payload) {
     const codes = Array.from({ length: HOW_MANY_CODES }, newCode)
     await ask('update second_steps set backup_codes = $2::jsonb where user_id = $1', [
       user,
-      JSON.stringify(codes.map(seal)),
+      JSON.stringify(codes.map((code) => seal(code))),
     ])
     return codes
   }
@@ -148,6 +171,7 @@ export function secondStep(payload: Payload) {
          where user_id = $1`,
         [user],
       )
+      await lockAgain(user, row.pending)
       await forgive(user)
       return newCodes(user)
     },
@@ -158,6 +182,7 @@ export function secondStep(payload: Payload) {
       if (!(await mayTry(user))) return 'wait'
       if (!(await isFromApp(user, row.secret, code)) && !(await isBackup(user, code)))
         return 'wrong'
+      await lockAgain(user, row.secret)
       await forgive(user)
       return 'ok'
     },
