@@ -16,6 +16,7 @@ const STAGES: Record<Exclude<StoryFilter, 'all'>, string[]> = {
   published: ['published', 'corrected'],
 }
 
+/** In this form Payload keeps its box of filters closed, so that the stories are on the screen at once. */
 export function storyList(
   filter: StoryFilter,
   more: { user?: number | string; section?: string; search?: string } = {},
@@ -23,14 +24,12 @@ export function storyList(
   const query = new URLSearchParams()
   let rule = 0
   const add = (field: string, operator: string, value: string) =>
-    query.append(`where[or][0][and][${rule++}][${field}][${operator}]`, value)
+    query.append(`where[and][${rule++}][${field}][${operator}]`, value)
   if (filter !== 'all') {
     const stages = STAGES[filter]
     if (stages.length === 1) add('workflow', 'equals', stages[0])
     else {
-      stages.forEach((stage, index) =>
-        query.append(`where[or][0][and][0][workflow][in][${index}]`, stage),
-      )
+      stages.forEach((stage, index) => query.append(`where[and][0][workflow][in][${index}]`, stage))
       rule++
     }
   }

@@ -81,7 +81,9 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await expect(page).toHaveURL(/\/admin\/create-first-user$/)
 
   await fitsWindow(page)
-  await page.locator('#field-email').fill(email)
+  // Only one email box can be seen.
+  await expect(page.locator('#field-email:visible')).toHaveCount(1)
+  await page.locator('#field-email:visible').fill(email)
   await page.locator('#field-name').fill('Test Admin')
   await tryEye(page, '#field-password')
   await tryEye(page, '#field-confirm-password')
@@ -145,6 +147,15 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await tryEye(page, '#field-password')
   await tryEye(page, '#field-confirm-password')
   await page.goto('/admin/account')
+  await expect(page.getByLabel('Email')).toHaveCount(1)
+  await expect(page.locator('#field-email')).toHaveValue(email)
+  const size = page.viewportSize()!
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    await expect.poll(wide).toBeLessThanOrEqual(0)
+  }
+  await page.setViewportSize(size)
   await page.locator('#change-password').click()
   await tryEye(page, '#field-password')
   await tryEye(page, '#field-confirm-password')
