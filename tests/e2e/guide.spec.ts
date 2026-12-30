@@ -125,7 +125,15 @@ test('repeating a guide leaves one empty draft at most, and publishes nothing', 
 
 test('the list of missing things leads to the full story, and stands in rows', async () => {
   const page = await people.reporter.newPage()
-  await page.goto('/admin/guide')
+  await page.goto('/admin/guide', { waitUntil: 'networkidle' })
+  let arrive = () => {}
+  const late = new Promise<void>((resolve) => (arrive = resolve))
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    const response = await route.fetch()
+    const body = await response.text()
+    if (body.includes('ContentEditable__root')) await late
+    await route.fulfill({ response, body })
+  })
   await page.getByRole('button', { name: /: Write a story$/ }).click()
   await expect(page.locator('.it-tour__light[data-on="false"][data-step="0"]')).toBeAttached()
   await expect(page).toHaveURL(/\/articles\/\d+$/)
@@ -135,7 +143,13 @@ test('the list of missing things leads to the full story, and stands in rows', a
   const [above, below] = [(await heading.boundingBox())!, (await rows.boundingBox())!]
   expect(below.y).toBeGreaterThanOrEqual(above.y + above.height)
   await list.getByRole('button', { name: /^Full story/ }).click()
-  await expect(page.locator('.rich-text-lexical [contenteditable="true"]')).toBeFocused()
+  // On a slow connection the text editor comes later than the list, and must still get the cursor.
+  const editor = page.locator('.rich-text-lexical [contenteditable="true"]')
+  await page.waitForTimeout(500)
+  await expect(editor).toHaveCount(0)
+  arrive()
+  await expect(editor).toBeFocused()
+  await page.unrouteAll({ behavior: 'wait' })
   await page.close()
 })
 

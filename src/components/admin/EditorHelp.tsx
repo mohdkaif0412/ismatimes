@@ -13,18 +13,26 @@ const useWords = () => {
   return (text: string) => say(text, language)
 }
 
+let waiting: ReturnType<typeof setTimeout> | undefined
+
 /** Opens the right tab, brings the field into view and puts the cursor in it. */
 function goTo(field: string, tab: number | null) {
+  clearTimeout(waiting)
   if (tab !== null) {
     document.querySelectorAll<HTMLButtonElement>('.tabs-field__tab-button')[tab]?.click()
   }
-  setTimeout(() => {
+  const look = (triesLeft: number) => {
     const place =
       document.getElementById(`field-${field.replace(/\./g, '__')}`) ??
       // The large text editor is the only field without a name of its own on the page.
       (field === 'body'
         ? document.querySelector<HTMLElement>('.rich-text-lexical [contenteditable="true"]')
         : null)
+    // On a slow connection the text editor arrives later than the rest of the page.
+    if (!place && triesLeft) {
+      waiting = setTimeout(look, 150, triesLeft - 1)
+      return
+    }
     const box = place?.closest<HTMLElement>('.field-type') ?? place
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     box?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
@@ -32,7 +40,8 @@ function goTo(field: string, tab: number | null) {
       ? place
       : box?.querySelector<HTMLElement>('input, textarea, button, [contenteditable="true"]')
     target?.focus({ preventScroll: true })
-  }, 150)
+  }
+  waiting = setTimeout(look, 150, 60)
 }
 
 type Photo = { alt?: string | null; credit?: string | null; width?: number | null }
