@@ -14,6 +14,7 @@
   --good: #1d6b3c;
   --warn: #8a5a00;
   --bad: #b3182d;
+  --field-line: color-mix(in srgb, var(--soft) 45%, var(--line));
   --theme-bg: var(--page);
   --theme-text: var(--ink);
 }
@@ -261,10 +262,168 @@ body {
   color: var(--on-button);
 }
 
-/* Buttons, fields and lists */
+/*
+ * One family of buttons everywhere: the main step is filled, other steps have a border, and what
+ * cannot be undone is red. Large enough for a finger, and the same height side by side.
+ */
+.btn {
+  --btn-font-weight: 600;
+  border-radius: 8px;
+}
+.btn--size-medium:is(
+  .btn--style-primary,
+  .btn--style-secondary,
+  .btn--style-error,
+  .btn--style-subtle
+) {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+.btn--style-primary {
+  --hover-bg: color-mix(in srgb, var(--button) 88%, var(--highlight));
+}
+.btn--style-primary:not(.btn--disabled):hover {
+  background-color: var(--hover-bg);
+}
+.btn--style-secondary {
+  --bg-color: var(--card);
+  --btn-border: 1px solid var(--field-line);
+  --color: var(--ink);
+  --hover-bg: var(--paper);
+  --hover-btn-border: 1px solid var(--accent);
+  --hover-color: var(--ink);
+}
+.btn--style-secondary.btn--disabled {
+  --bg-color: transparent;
+  --btn-border: 1px solid var(--line);
+  --color: var(--soft);
+  --hover-bg: transparent;
+  --hover-btn-border: 1px solid var(--line);
+  --hover-color: var(--soft);
+}
+
+a.list-create-new-doc__create-new-button,
+a.list-create-new-doc__create-new-button:hover {
+  align-items: center;
+  background: var(--button);
+  border-radius: 8px;
+  color: var(--on-button);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 16px;
+}
+.search-bar .pill,
+.list-controls .search-bar__actions .pill {
+  border-color: var(--field-line);
+  border-radius: 8px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+}
+.search-bar .pill:hover {
+  border-color: var(--accent);
+}
+
+/* The steps for all ticked stories */
+.list-selection {
+  align-items: center;
+  color: var(--soft);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.list-selection > span:first-child {
+  color: var(--ink);
+  font-weight: 600;
+  margin-right: 4px;
+}
+/* The dashes between the groups. */
+.list-selection > span:not(:first-child) {
+  display: none;
+}
+.list-selection__actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn.list-selection__button {
+  background: var(--card);
+  border: 1px solid var(--field-line);
+  color: var(--ink);
+  font-size: 14px;
+  margin: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  text-decoration: none;
+}
+.btn.list-selection__button:hover {
+  background: var(--paper);
+  border-color: var(--accent);
+}
+/* "Publish" always follows "Edit". */
+.edit-many__toggle + .btn.list-selection__button {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--on-button);
+}
+.btn.list-selection__button.delete-documents__toggle {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--card));
+  color: var(--bad);
+}
+.btn.list-selection__button.delete-documents__toggle:hover {
+  background: color-mix(in srgb, var(--bad) 8%, var(--card));
+  border-color: var(--bad);
+}
+
+/* "Are you sure?" */
+.confirmation-modal {
+  padding: 16px;
+}
+.confirmation-modal::before {
+  background: #0a0f19;
+  opacity: 0.55;
+}
+.confirmation-modal::after {
+  backdrop-filter: blur(2px);
+}
+.confirmation-modal__wrapper {
+  background: var(--card);
+  border-radius: 12px;
+  border-top: 3px solid var(--highlight);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.3);
+  gap: 24px;
+  max-width: 460px;
+  padding: 28px;
+  width: 100%;
+}
+.confirmation-modal__content :is(h1, h2) {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.confirmation-modal__content {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.confirmation-modal__controls {
+  justify-content: flex-end;
+}
+.confirmation-modal__controls .btn {
+  min-height: 44px;
+}
+
+/* The top row of a story */
+.doc-controls__controls :is(.btn, .preview-btn, .live-preview-toggler) {
+  border-radius: 8px;
+  min-height: 40px;
+}
+.doc-controls__controls :is(.preview-btn, .live-preview-toggler) {
+  width: 40px;
+}
+
+/* Fields and lists */
 .btn--style-primary {
   --bg-color: var(--button);
-  --hover-bg: var(--button);
   --color: var(--on-button);
   --hover-color: var(--on-button);
   background-color: var(--button);
@@ -272,9 +431,6 @@ body {
 }
 .btn--style-primary.btn--disabled {
   opacity: 0.5;
-}
-.btn {
-  border-radius: 6px;
 }
 :is(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
@@ -306,14 +462,6 @@ body {
   border-radius: 8px;
 }
 
-a.list-create-new-doc__create-new-button {
-  background: var(--button);
-  color: var(--on-button);
-  font-weight: 600;
-}
-a.list-create-new-doc__create-new-button:hover {
-  background: var(--button);
-}
 .collection-list .list-header {
   padding-top: 20px;
 }
@@ -352,14 +500,6 @@ a.list-create-new-doc__create-new-button:hover {
   border-radius: 10px;
   margin-bottom: calc(var(--base) * 1.2);
   padding: 14px;
-}
-.workflow-panel .btn--style-secondary {
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.workflow-panel .btn--style-secondary:hover {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 .stage {
   border-radius: 99px;
