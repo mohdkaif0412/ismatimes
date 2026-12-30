@@ -11,16 +11,24 @@ type Words = {
   some: string
   failed: string
 }
+type Line = { path: string; name?: string; text: string }
 
-/** Brings the newest stories of PIB or UN News now, without waiting for the clock. */
-export function BringButton({ path, words }: { path: string; words: Words }) {
+/**
+ * Brings the newest stories now, without waiting for the clock. Every source has a request of its
+ * own, so one that fails never stops another, and each gets its own line.
+ */
+export function BringButton({
+  sources,
+  words,
+}: {
+  sources: { path: string; name?: string }[]
+  words: Words
+}) {
   const router = useRouter()
   const [isBusy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [lines, setLines] = useState<Line[]>([])
 
-  const bring = async () => {
-    setBusy(true)
-    setMessage('')
+  const bring = async (path: string) => {
     try {
       const response = await fetch(`/api/articles/${path}`, {
         method: 'POST',
@@ -30,13 +38,23 @@ export function BringButton({ path, words }: { path: string; words: Words }) {
       if (!response.ok) throw new Error(answer.errors?.[0]?.message)
       const { added, failed } = answer as { added: number; failed: number }
       const news = added ? `${words.added}: ${added}` : failed ? '' : words.none
-      setMessage([news, failed ? `${words.some}: ${failed}` : ''].filter(Boolean).join(' · '))
       if (added) router.refresh()
+      return [news, failed ? `${words.some}: ${failed}` : ''].filter(Boolean).join(' · ')
     } catch (error) {
-      setMessage((error instanceof Error && error.message) || words.failed)
-    } finally {
-      setBusy(false)
+      return (error instanceof Error && error.message) || words.failed
     }
+  }
+
+  const bringAll = async () => {
+    setBusy(true)
+    setLines([])
+    await Promise.all(
+      sources.map(async (source) => {
+        const text = await bring(source.path)
+        setLines((before) => [...before, { ...source, text }])
+      }),
+    )
+    setBusy(false)
   }
 
   return (
@@ -44,12 +62,19 @@ export function BringButton({ path, words }: { path: string; words: Words }) {
       <button
         type="button"
         className="it-button it-button--quiet"
-        onClick={bring}
+        onClick={bringAll}
         disabled={isBusy}
       >
         {isBusy ? words.busy : words.button}
       </button>
-      <p role="status">{message}</p>
+      <div role="status">
+        {lines.map(({ path, name, text }) => (
+          <p key={path}>
+            {name && <strong>{name}: </strong>}
+            {text}
+          </p>
+        ))}
+      </div>
     </div>
   )
 }

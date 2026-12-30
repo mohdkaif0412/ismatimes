@@ -1,6 +1,7 @@
 import { HeadlineCell as HeadlineCell_82d45031ba630664b60abac07ecd5b29 } from '../../../components/admin/cells'
 import { HeadlineCounter as HeadlineCounter_48867ee1d6776aa0b9ea8f4398377e82 } from '../../../components/admin/EditorHelp'
 import { ExplainerGuide as ExplainerGuide_4f0fd8c829679be6f764d88b62775bc7 } from '../../../components/admin/ExplainerGuide'
+import { OriginNote as OriginNote_e96c7741ae91922aaa64eee01781008e } from '../../../components/admin/OriginNote'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -46,6 +47,7 @@ export const importMap = {
   "/components/admin/cells#HeadlineCell": HeadlineCell_82d45031ba630664b60abac07ecd5b29,
   "/components/admin/EditorHelp#HeadlineCounter": HeadlineCounter_48867ee1d6776aa0b9ea8f4398377e82,
   "/components/admin/ExplainerGuide#ExplainerGuide": ExplainerGuide_4f0fd8c829679be6f764d88b62775bc7,
+  "/components/admin/OriginNote#OriginNote": OriginNote_e96c7741ae91922aaa64eee01781008e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
