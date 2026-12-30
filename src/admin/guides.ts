@@ -528,6 +528,64 @@ const GUIDES: Guide[] = [
     ],
   },
   {
+    id: 'pib',
+    icon: 'documents',
+    from: 'sub_editor',
+    title: ['PIB की विज्ञप्तियाँ', 'Releases from PIB'],
+    about: [
+      'सरकार की विज्ञप्तियाँ पढ़ना और छापना।',
+      'Read releases of the government and publish them.',
+    ],
+    steps: [
+      {
+        place: storyList('pib') as Place,
+        show: '.it-tabs nav a[aria-current]',
+        title: ['PIB से आई खबरें', 'What came from PIB'],
+        text: [
+          'सरकार की नई विज्ञप्तियाँ वेबसाइट पर अपने आप यहाँ आती रहती हैं। ये ड्राफ़्ट हैं, पाठक इन्हें नहीं देख सकते।',
+          'On the website, new releases of the government come here by themselves. They are drafts, so readers cannot see them.',
+        ],
+      },
+      {
+        show: '.it-pib button',
+        title: ['अभी लाएँ', 'Get them now'],
+        text: [
+          'इंतज़ार न करना हो तो यह बटन दबाएँ। जो विज्ञप्ति पहले आ चुकी है, वह दोबारा नहीं आती।',
+          'Press this if you do not want to wait. A release that is already here does not come twice.',
+        ],
+      },
+      {
+        show: '.it-story-cell',
+        sometimes: true,
+        title: ['पहले पढ़ें', 'Read it first'],
+        text: [
+          'हेडलाइन दबाकर विज्ञप्ति खोलें और पढ़ें। फ़ोटो ज़रूरी नहीं है, पर अपनी फ़ोटो लगा सकते हैं। जिस ड्राफ़्ट को कोई नहीं बदलता, वह 7 दिन बाद मिट जाता है।',
+          'Press the headline to open the release, and read it. A photo is not required, but you can add one of ours. A draft that nobody edits is deleted after 7 days.',
+        ],
+      },
+      {
+        show: '.table thead input[type="checkbox"]',
+        sometimes: true,
+        upTo: 'sub_editor',
+        title: ['संपादक को बताएँ', 'Tell an editor'],
+        text: [
+          'जो विज्ञप्ति छपनी चाहिए, उसे खोलकर समीक्षा के लिए भेजें। छापने का काम संपादक करते हैं।',
+          'Open a release that should be published and send it for review. Editors do the publishing.',
+        ],
+      },
+      {
+        show: '.table thead input[type="checkbox"]',
+        sometimes: true,
+        from: 'editor',
+        title: ['कई एक साथ छापें', 'Publish several at once'],
+        text: [
+          'सिर्फ़ पढ़ी हुई विज्ञप्तियों पर निशान लगाएँ, फिर "छापें" और "पक्का करें" दबाएँ। कोई न छपे तो संदेश में उसकी हेडलाइन और कारण लिखा होगा।',
+          'Tick only the releases you have read, then press "Publish" and "Confirm". If one is refused, the message gives its headline and the reason.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'homepage',
     icon: 'homepage',
     from: 'editor',
@@ -544,6 +602,14 @@ const GUIDES: Guide[] = [
         ],
       },
       {
+        field: 'leadRelated',
+        title: ['जुड़ी हुई खबरें', 'Linked stories'],
+        text: [
+          'मुख्य खबर से जुड़ी 2 खबरें, जो उसके साथ दिखती हैं। खाली छोड़ सकते हैं।',
+          'Up to 2 stories that belong to the main story and show with it. You can leave this empty.',
+        ],
+      },
+      {
         field: 'secondary',
         title: ['साथ की खबरें', 'Stories beside it'],
         text: [
@@ -557,6 +623,14 @@ const GUIDES: Guide[] = [
         text: [
           'हिस्सों को खींचकर उनका क्रम बदलें। किसी हिस्से को कुछ समय के लिए छिपा भी सकते हैं।',
           'Drag the parts to change their order. You can also hide a part for a while.',
+        ],
+      },
+      {
+        show: '.it-button:has(.it-icon--views)',
+        title: ['पहले देख लें', 'Look before you save'],
+        text: [
+          'यह बटन नए होमपेज को एक अलग टैब में दिखाता है। तब तक पाठकों के लिए कुछ नहीं बदलता।',
+          'This button shows the new homepage in another tab. Nothing changes for readers until you save.',
         ],
       },
       {

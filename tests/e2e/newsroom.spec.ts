@@ -179,6 +179,16 @@ test('ticked PIB releases are published together, and a story without a photo sa
   await expect(page.getByText('साथ छपी बिना फ़ोटो: Add a main photo.')).toBeVisible()
   await expect(page.locator('.stage--published')).toHaveCount(2)
 
+  // A tab shows its stories at once, and the box of filters only when somebody opens it.
+  await page.goto('/admin/collections/articles')
+  await page.locator('.it-tabs nav a', { hasText: 'From PIB' }).click()
+  await expect(page.locator('.it-pib button')).toBeVisible()
+  await page.reload()
+  const filters = page.locator('#toggle-list-filters')
+  await expect(filters).toHaveAttribute('aria-expanded', 'false')
+  await filters.click()
+  await expect(page.locator('.where-builder input[value="pib.gov.in/"]')).toBeVisible()
+
   // One alone, on its own page: longer than our own headlines, and a table without a title.
   const table = { blockType: 'table', id: 'a1', rows: 'ज़िला | सड़कें\nगया | 12', hasHeader: true }
   const long = await add(`लंबी विज्ञप्ति ${'और लंबी '.repeat(30)}`.trim(), 'press_release', {

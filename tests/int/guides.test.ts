@@ -13,9 +13,9 @@ const steps = (role: string, id: string) =>
 describe('onboarding guides', () => {
   it('shows each role its own work', () => {
     expect(names('reporter')).toEqual(['tour', 'write', 'photo', 'returned'])
-    expect(names('sub_editor')).toEqual(['tour', 'write', 'photo', 'returned', 'review'])
+    expect(names('sub_editor')).toEqual(['tour', 'write', 'photo', 'returned', 'review', 'pib'])
     expect(names('editor')).toEqual([
-      'tour', 'write', 'photo', 'review', 'publish', 'homepage', 'breaking', 'readers',
+      'tour', 'write', 'photo', 'review', 'publish', 'pib', 'homepage', 'breaking', 'readers',
     ]) // prettier-ignore
     expect(names('admin')).toEqual([...names('editor'), 'team', 'ads'])
     expect(guidesFor(null)).toEqual([])

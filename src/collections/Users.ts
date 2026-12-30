@@ -170,8 +170,8 @@ export const Users: CollectionConfig = {
           atLeast(req.user, 'admin') || (!!req.user && req.user.id === (id ?? doc?.id)),
         update: allowField('admin'),
       },
-      // Payload already draws its own email box in the form.
-      admin: { disabled: true },
+      // Payload already draws its own email box in the form, which needs the value of this field.
+      admin: { components: { Field: false } },
     },
     {
       name: 'role',

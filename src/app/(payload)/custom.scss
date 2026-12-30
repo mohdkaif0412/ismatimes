@@ -314,6 +314,31 @@ a.list-create-new-doc__create-new-button:hover {
   min-height: 40px;
   padding: 0 16px;
 }
+/* "Bulk Upload" stands beside "Create New", and looks like the second choice. */
+.list-header .btn--style-pill {
+  --bg-color: var(--card);
+  --btn-border: 1px solid var(--field-line);
+  --color: var(--ink);
+  --hover-bg: var(--paper);
+  --hover-color: var(--ink);
+  border-radius: 8px;
+  font-size: 14px;
+  min-height: 40px;
+  padding-inline: 16px;
+}
+/* Payload draws these lines wider than a phone, so the page moved sideways. */
+.payload-settings::before,
+.payload-settings::after {
+  width: calc(100% + 2 * var(--gutter-h));
+}
+/* Nobody is logged in here, and visitors may not see emails, so Payload draws the box twice. */
+.create-first-user .render-fields > .field-type.email {
+  display: none;
+}
+.no-results .btn {
+  align-items: center;
+  display: inline-flex;
+}
 .search-bar .pill,
 .list-controls .search-bar__actions .pill {
   border-color: var(--field-line);
