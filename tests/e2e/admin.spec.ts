@@ -41,11 +41,32 @@ async function tryEye(page: Page, field: string) {
   await expect(input).toHaveValue('Typed-Before-And-After')
 }
 
+/** Every page before the panel fits the window: nobody has to scroll to find the button. */
+async function fitsWindow(page: Page) {
+  const before = page.viewportSize()!
+  for (const [width, height] of [
+    [1440, 700],
+    [1280, 600],
+    [768, 1024],
+    [390, 844],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const tooBig = await page.evaluate(() => {
+      const { scrollHeight, scrollWidth } = document.documentElement
+      return [scrollWidth - innerWidth, scrollHeight - innerHeight].map((x) => Math.max(x, 0))
+    })
+    expect(tooBig, `${page.url()} at ${width} x ${height}`).toEqual([0, 0])
+  }
+  await page.setViewportSize(before)
+}
+
 test('first admin: create the account, log out, log in, open and save a page', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/admin')
   await expect(page).toHaveURL(/\/admin\/create-first-user$/)
 
+  await fitsWindow(page)
   await page.locator('#field-email').fill(email)
   await page.locator('#field-name').fill('Test Admin')
   await tryEye(page, '#field-password')
@@ -61,7 +82,13 @@ test('first admin: create the account, log out, log in, open and save a page', a
 
   await page.goto('/admin/logout')
   await expect(page).toHaveURL(/\/admin\/(logout|login)/)
+  // The way to the login page ends only when the logout is done.
+  await expect(page).toHaveURL(/\/admin\/login/)
+  await page.goto('/admin/forgot')
+  await expect(page.locator('#field-email')).toBeVisible()
+  await fitsWindow(page)
   await page.goto('/admin/login')
+  await fitsWindow(page)
   await tryEye(page, '#field-password')
   expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
   await page.locator('#field-email').fill(email)
@@ -83,9 +110,11 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.locator('#field-code').fill('000000')
   await page.locator('button[type="submit"]').click()
   await expect(page.getByText('The code is not right.')).toBeVisible()
+  await fitsWindow(page)
   await page.locator('#field-code').fill(codeOf(secret))
   await page.locator('button[type="submit"]').click()
   await expect(page.locator('.it-codes li')).toHaveCount(10)
+  await fitsWindow(page)
   const [backup, ...others] = await page.locator('.it-codes code').allTextContents()
   remember(email, secret, others)
   const goOn = page.getByRole('button', { name: 'Continue' })
@@ -135,6 +164,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   const { rows } = await client.query('select reset_password_token as token from users')
   await client.end()
   await page.goto(`/admin/new-password/${rows[0].token}`)
+  await fitsWindow(page)
   await tryEye(page, '#field-password')
   await tryEye(page, '#field-confirm-password')
   await page.locator('#field-password').fill(password)
