@@ -16,6 +16,7 @@ The first visit to `/admin` asks you to create the first admin account.
 
 `corepack pnpm check` runs the type check, lint, tests, production build and browser tests.
 GitHub runs the same on every pull request (`.github/workflows/check.yml`), without any real secret.
+There every part has its own computer, so that it ends sooner. One part alone: `./scripts/check.sh tests-1`.
 Tests use separate databases and never touch your data.
 
 On a new computer, the browser tests first need: `corepack pnpm exec playwright install chromium`

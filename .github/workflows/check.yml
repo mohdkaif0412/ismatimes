@@ -31,10 +31,15 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
       - run: /tmp/gitleaks git --redact --no-banner --verbose .
-  check:
-    name: Types, lint and tests
+  part:
+    name: ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      # One red part does not hide what the others found.
+      fail-fast: false
+      matrix:
+        part: [code, tests-1, tests-2, browser-1, browser-2, browser-3, browser-4]
     services:
       db:
         image: postgres:18.7-alpine
@@ -68,6 +73,17 @@ jobs:
       - name: Make the two test databases
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docker/create-test-databases.sql
       # The build looks into the database once, so its tables must exist.
-      - run: pnpm migrate
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: ./scripts/check.sh
+      - if: startsWith(matrix.part, 'browser')
+        run: pnpm migrate
+      - if: startsWith(matrix.part, 'browser')
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: ./scripts/check.sh ${{ matrix.part }}
+  check:
+    name: Types, lint and tests
+    # Green only when every part is green. A part that was skipped or stopped counts as red.
+    if: always()
+    needs: part
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.part.result }}" = success
