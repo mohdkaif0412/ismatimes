@@ -7,15 +7,20 @@ type Node = DefaultTreeAdapterMap['childNode']
 type Element = DefaultTreeAdapterMap['element']
 
 const SITE = 'https://www.pib.gov.in'
+export const LANGUAGES = ['hi', 'en'] as const
+export type Language = (typeof LANGUAGES)[number]
+const NUMBER = { en: 1, hi: 2 }
 /**
- * Hindi releases for the whole country: the newest 20, and nothing but links. Without "reg" PIB
- * sends us on to an address that does not work.
+ * Releases for the whole country: the newest 20, and nothing but links. Without "reg" PIB sends us
+ * on to an address that does not work.
  */
-const FEED = `${SITE}/RssMain.aspx?ModId=6&Lang=2&Regid=3&reg=3`
+const feedOf = (language: Language) =>
+  `${SITE}/RssMain.aspx?ModId=6&Lang=${NUMBER[language]}&Regid=3&reg=3`
 /** The same releases as a normal page, for the moments when the list above does not work. */
-const TODAY = `${SITE}/allRel.aspx?reg=48&lang=2`
+const todayOf = (language: Language) => `${SITE}/allRel.aspx?reg=48&lang=${NUMBER[language]}`
 const NEWEST = 20
-const pageOf = (id: number) => `${SITE}/PressReleaseIframePage.aspx?PRID=${id}&reg=3&lang=2`
+const pageOf = (id: number, language: Language) =>
+  `${SITE}/PressReleaseIframePage.aspx?PRID=${id}&reg=3&lang=${NUMBER[language]}`
 /** The address for readers. */
 const addressOf = (id: number) => `${SITE}/PressReleasePage.aspx?PRID=${id}`
 
@@ -27,6 +32,7 @@ const SUMMARY = 400
 export type Release = {
   id: number
   url: string
+  language: Language
   ministry: string
   headline: string
   summary: string
@@ -57,18 +63,18 @@ export function listedIds(text: string): number[] {
   return [...new Set(ids)].sort((a, b) => b - a).slice(0, NEWEST)
 }
 
-export async function readFeed(): Promise<number[]> {
+export async function readFeed(language: Language): Promise<number[]> {
   try {
-    return listedIds(await read(FEED))
+    return listedIds(await read(feedOf(language)))
   } catch {
-    return listedIds(await read(TODAY))
+    return listedIds(await read(todayOf(language)))
   }
 }
 
-export async function readRelease(id: number): Promise<Release> {
+export async function readRelease(id: number, language: Language): Promise<Release> {
   // One after the other with a pause, to be gentle with their website.
   await new Promise((resolve) => setTimeout(resolve, PAUSE))
-  return parseRelease(id, await read(pageOf(id)))
+  return parseRelease(id, await read(pageOf(id, language)), language)
 }
 
 const isElement = (node: Node): node is Element => 'tagName' in node
@@ -106,18 +112,29 @@ function prepare(nodes: Node[]): Node[] {
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-const isStars = (text: string) => /^[*#\s_-]{2,}$/.test(text)
+const isStars = (text: string) => /^[.*#\s_-]{2,}$/.test(text)
 /** The initials of the people who typed it, for example "पीके/केसी/आरटी". */
 const isInitials = (text: string) =>
   text.length < 60 && /^[\p{L}\p{M}.\s]{1,20}(\s*[/|]\s*[\p{L}\p{M}.\s]{1,20})+$/u.test(text)
+
+/** Some releases stand in a box of their own. Then its parts are the parts of the release. */
+const unboxed = (nodes: Node[]): Node[] =>
+  nodes.flatMap((node) =>
+    isElement(node) && /^(div|center|section|article)$/.test(node.tagName)
+      ? unboxed(node.childNodes)
+      : [node],
+  )
+
+/** Behind the stars stands only who typed it, and the name of the file. No sentences. */
+const isOffice = (text: string) => text.length < 60 || (text.length < 150 && !/[।.:?!]/.test(text))
 
 /** Cuts the stars, the initials and the empty lines after the last sentence. */
 function withoutEnd(nodes: Node[]): Node[] {
   const texts = nodes.map((node) => textOf([node]))
   const stars = texts.map(isStars).lastIndexOf(true)
   let end = nodes.length
-  // Behind the stars stands only who typed it. A longer text there belongs to the release.
-  if (stars > 0 && texts.slice(stars + 1).join('').length < 60) end = stars
+  // A longer text there belongs to the release.
+  if (stars > 0 && isOffice(texts.slice(stars + 1).join(''))) end = stars
   while (end > 0 && (!texts[end - 1] || isStars(texts[end - 1]) || isInitials(texts[end - 1])))
     end--
   return nodes.slice(0, end)
@@ -133,15 +150,17 @@ function asMany(parts: string[], between = ' '): string {
   }
   return text
 }
-const sentences = (text: string) =>
-  text.match(/[^।?!]+[।?!]*\s*/g)?.map((part) => part.trim()) ?? []
+/** A dot ends an English sentence only before a capital letter, and not in "Dr. Singh" or "K. R.". */
+const SENTENCE_END =
+  /(?<=[।?!])\s+|(?<=\.["”’)]?)(?<!\b(?:Dr|Shri|Smt|Mr|Mrs|Ms|Prof|Lt|Col|Gen|Maj|Capt|Hon|Rs|No|St|vs|[A-Z])\.)\s+(?=["“‘(]?[A-Z\d])/
+const sentences = (text: string) => text.split(SENTENCE_END)
 
 function shorten(text: string): string {
   const cut = asMany(sentences(text)) || asMany(text.split(' ').slice(0, -1))
-  return cut === text || /[।?!]$/.test(cut) ? cut : `${cut.slice(0, SUMMARY - 1)}…`
+  return cut === text || /[।?!.]$/.test(cut) ? cut : `${cut.slice(0, SUMMARY - 1)}…`
 }
 
-export function parseRelease(id: number, page: string): Release {
+export function parseRelease(id: number, page: string, language: Language = 'hi'): Release {
   const all = [...walk(parse(page).childNodes)]
   // The page repeats everything for printing. The first one is what readers see.
   const byId = (name: string) => all.find((el) => attr(el, 'id') === name)
@@ -166,7 +185,7 @@ export function parseRelease(id: number, page: string): Release {
       ? ''
       : subtitle.map((line) => `<p><strong>${escape(line)}</strong></p>`).join('')
 
-  const text = html(withoutEnd(prepare(after.slice(0, end))))
+  const text = html(withoutEnd(unboxed(prepare(after.slice(0, end)))))
   const { body, notes } = convertBody(opening + text, () => null)
   const problem = notes.find((note) => note.startsWith('PROBLEM'))
   if (problem) throw new Error(problem)
@@ -176,6 +195,7 @@ export function parseRelease(id: number, page: string): Release {
   return {
     id,
     url: addressOf(id),
+    language,
     ministry: linesIn('MinistryName').join(' '),
     headline,
     // A short first line is a place or a date, not what happened.

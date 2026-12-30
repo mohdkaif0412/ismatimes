@@ -1742,7 +1742,7 @@ export interface SiteSetting {
    */
   loadTagManager?: boolean | null;
   /**
-   * Government releases in Hindi arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   * Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
    */
   pibDrafts?: boolean | null;
   showAds?: boolean | null;
