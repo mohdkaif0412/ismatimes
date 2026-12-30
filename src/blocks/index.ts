@@ -2,6 +2,7 @@ import type { Block, Field, PayloadRequest } from 'payload'
 
 import { bilingualBlocks } from '../admin/bilingual'
 import { parseEmbed } from '../lib/embeds'
+import { isPibRelease } from '../workflow/rules'
 
 const image = (name = 'image', required = true) =>
   ({ name, type: 'upload', relationTo: 'media', label: 'फ़ोटो', required }) as const
@@ -9,8 +10,8 @@ const image = (name = 'image', required = true) =>
 /** Needed from our own people. Old stories come in as they were, even without it. */
 const neededFromStaff =
   (message: string) =>
-  (value: unknown, { req }: { req: PayloadRequest }) =>
-    Boolean(value) || !req.user || message
+  (value: unknown, { req, data }: { req: PayloadRequest; data?: object }) =>
+    Boolean(value) || !req.user || isPibRelease(data) || message
 
 const ImageBlock: Block = {
   slug: 'image',

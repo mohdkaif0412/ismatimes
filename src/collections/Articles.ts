@@ -6,12 +6,14 @@ import { idOf } from '../lib/relation'
 import {
   afterArticleChange,
   guardArticle,
+  nameRefused,
   protectPublished,
   rememberSaveType,
 } from '../workflow/article-hooks'
+import type { Article } from '../payload-types'
 import { pibEndpoint } from '../pib/endpoint'
 import { workflowEndpoint } from '../workflow/endpoint'
-import { canEditStory, STAGE_LABELS, STAGES } from '../workflow/rules'
+import { canEditStory, isPibRelease, STAGE_LABELS, STAGES } from '../workflow/rules'
 
 export const STORY_LABELS = [
   { value: 'news', label: 'समाचार' },
@@ -27,10 +29,11 @@ export const STORY_LABELS = [
 /** A limit for new stories. A few old ones are longer and must stay as they were. */
 const shortForStaff =
   (limit: number) =>
-  (value: unknown, { req }: { req: PayloadRequest }) =>
+  (value: unknown, { req, data }: { req: PayloadRequest; data?: Partial<Article> }) =>
     typeof value !== 'string' ||
     value.length <= limit ||
     !req.user ||
+    isPibRelease(data) ||
     `ज़्यादा से ज़्यादा ${limit} अक्षर लिखें। अभी ${value.length} हैं।`
 
 const staffOnly = allowField('reporter')
@@ -117,6 +120,7 @@ export const Articles: CollectionConfig = {
     beforeOperation: [rememberSaveType],
     beforeChange: [guardArticle],
     afterChange: [afterArticleChange],
+    afterOperation: [nameRefused],
     beforeDelete: [protectPublished],
   },
   fields: [

@@ -176,6 +176,48 @@ describe('PIB drafts in the newsroom', () => {
     expect(new Set(slugs).size).toBe(ids.length)
   })
 
+  it('official texts may be long and have tables without a title, our own may not', async () => {
+    const table =
+      '<table><tr><td>ज़िला</td><td>सड़कें</td></tr><tr><td>गया</td><td>12</td></tr></table>'
+    const headline = `विज्ञप्ति 150 ${'लंबी हेडलाइन '.repeat(20)}`.trim()
+    expect(headline.length).toBeGreaterThan(200)
+    await bringPib(room.payload, {
+      feed: async () => [150],
+      release: async (id) => parseRelease(id, page({ text: `${first}${table}`, headline })),
+    })
+    const { docs } = await room.payload.find({
+      collection: 'articles',
+      draft: true,
+      where: { headline: { equals: headline } },
+    })
+    const [{ id, body }] = docs
+    expect(JSON.stringify(body)).toContain('"blockType":"table"')
+    const many = (ids: number[]) =>
+      room.api(
+        'editor',
+        'PATCH',
+        `/articles?${ids.map((id, i) => `where[id][in][${i}]=${id}`).join('&')}&draft=true`,
+        { _status: 'published' },
+      )
+    const { json } = await many([id])
+    expect(json.errors).toEqual([])
+    expect(await room.visitorSees(id)).toBe(true)
+
+    // The same text as our own news is refused, and the message says which story it is.
+    const own = [
+      await room.draft('editor', { headline: 'अपनी तालिका', body }),
+      await room.draft('editor', { headline }),
+    ]
+    const refused = await many(own.map((story) => story.id))
+    expect(refused.json.docs).toEqual([])
+    const messages: string[] = refused.json.errors.map((e: { message: string }) => e.message)
+    expect(messages).toHaveLength(2)
+    for (const story of own) {
+      expect(messages.some((text) => text.startsWith(`${story.headline}: `))).toBe(true)
+      await room.api('editor', 'DELETE', `/articles/${story.id}`)
+    }
+  })
+
   it('stand in their own list', async () => {
     const list = async (who: 'sub_editor' | 'reporter') =>
       (await room.api(who, 'GET', `/articles?draft=true&${storyList('pib').split('?')[1]}`)).json

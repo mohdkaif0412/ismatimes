@@ -3,6 +3,7 @@ import {
   Forbidden,
   ValidationError,
   type CollectionAfterChangeHook,
+  type CollectionAfterOperationHook,
   type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionBeforeOperationHook,
@@ -91,6 +92,31 @@ export const rememberSaveType: CollectionBeforeOperationHook = ({ args, operatio
     if (operation !== 'restoreVersion') context.isRestoringVersion = false
     context.articleSaves = new Map()
   }
+}
+
+/** After saving many at once, every refusal starts with the headline of its story. */
+export const nameRefused: CollectionAfterOperationHook<'articles'> = async ({
+  operation,
+  req,
+  result,
+}) => {
+  if (operation !== 'update' || !('errors' in result) || !result.errors.length) return result
+  const { docs } = await req.payload.find({
+    collection: 'articles',
+    draft: true,
+    where: { id: { in: result.errors.map(({ id }) => id) } },
+    select: { headline: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+    req,
+  })
+  const errors = result.errors.map((error) => {
+    const headline = docs.find(({ id }) => id === error.id)?.headline?.trim()
+    const isNamed = !headline || error.message.startsWith(`${headline}: `)
+    return isNamed ? error : { ...error, message: `${headline}: ${error.message}` }
+  })
+  return { ...result, errors }
 }
 
 /** Everything that must be right before a story can be published or scheduled. */

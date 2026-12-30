@@ -81,16 +81,19 @@ export const isSensitive = (story: StoryState) =>
   Array.isArray(story.sensitiveKinds) && story.sensitiveKinds.length > 0
 
 /**
- * Releases of the government arrive as text only, so they may appear without a photo. Every other
- * story needs one. The website shows a story without a photo as text.
+ * A release of the government. Its words are official, so our rules for our own writing do not
+ * apply: it may have a long headline, tables without a title, and no photo.
  */
-export function needsPhoto(story: { label?: unknown; sources?: unknown }): boolean {
-  if (story.label !== 'press_release' || !Array.isArray(story.sources)) return true
-  return !story.sources.some(
+export function isPibRelease(story: { label?: unknown; sources?: unknown } | undefined): boolean {
+  if (story?.label !== 'press_release' || !Array.isArray(story.sources)) return false
+  return story.sources.some(
     (source: { url?: unknown } | null) =>
       typeof source?.url === 'string' && /^https?:\/\/(www\.)?pib\.gov\.in\//i.test(source.url),
   )
 }
+
+/** The website shows a story without a photo as text. */
+export const needsPhoto = (story: { label?: unknown; sources?: unknown }) => !isPibRelease(story)
 
 /** Why this person cannot take this step now, or null if they can. */
 export function actionProblem(

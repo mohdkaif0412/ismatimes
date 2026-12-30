@@ -143,7 +143,7 @@ test('ticked PIB releases are published together, and a story without a photo sa
   const { request } = editor
   const section = await firstId(request, '/api/sections')
   const authors = [await firstId(request, '/api/authors')]
-  const add = async (headline: string, label: string) => {
+  const add = async (headline: string, label: string, body?: object) => {
     const url = 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1'
     const response = await request.post('/api/articles?draft=true', {
       headers,
@@ -153,6 +153,7 @@ test('ticked PIB releases are published together, and a story without a photo sa
         section,
         authors,
         summary: 'सारांश',
+        body,
         sources: [{ name: 'PIB', url }],
       },
     })
@@ -178,8 +179,24 @@ test('ticked PIB releases are published together, and a story without a photo sa
   await expect(page.getByText('साथ छपी बिना फ़ोटो: Add a main photo.')).toBeVisible()
   await expect(page.locator('.stage--published')).toHaveCount(2)
 
+  // One alone, on its own page: longer than our own headlines, and a table without a title.
+  const table = { blockType: 'table', id: 'a1', rows: 'ज़िला | सड़कें\nगया | 12', hasHeader: true }
+  const long = await add(`लंबी विज्ञप्ति ${'और लंबी '.repeat(30)}`.trim(), 'press_release', {
+    root: {
+      type: 'root',
+      version: 1,
+      format: '',
+      indent: 0,
+      direction: 'ltr',
+      children: [{ type: 'block', version: 2, format: '', fields: table }],
+    },
+  })
+  await page.goto(`/admin/collections/articles/${long}`)
+  await page.locator('#action-save').click()
+  await expect(page.locator('.workflow-panel .stage--published')).toBeVisible()
+
   // Leaves the website as it was, for the tests after this one.
-  for (const id of releases) {
+  for (const id of [...releases, long]) {
     const removed = await request.post(`/api/articles/${id}/workflow`, {
       headers,
       data: { action: 'remove', note: 'जाँच पूरी' },
