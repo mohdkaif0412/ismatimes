@@ -11,10 +11,13 @@ import { PIB_SITE } from '../admin/links'
 import { env } from '../env'
 import { log } from '../lib/server/log'
 import type { ArticleContext } from '../workflow/article-hooks'
-import { readFeed, readRelease, type Release } from './read'
+import { LANGUAGES, readFeed, readRelease, type Language, type Release } from './read'
 
 export type Brought = { added: number; failed: number }
-type Tools = { feed?: () => Promise<number[]>; release?: (id: number) => Promise<Release> }
+type Tools = {
+  feed?: (language: Language) => Promise<number[]>
+  release?: (id: number, language: Language) => Promise<Release>
+}
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
@@ -32,6 +35,11 @@ export const untouchedPib: Where = {
     { firstPublishedAt: { exists: false } },
     { 'sources.url': { contains: PIB_SITE } },
   ],
+}
+
+const PIB_NAME: Record<Language, string> = {
+  hi: 'पत्र सूचना कार्यालय (PIB)',
+  en: 'Press Information Bureau (PIB)',
 }
 
 const keyOf = (id: number) => `pib-${id}`
@@ -55,8 +63,8 @@ async function pibByline(payload: Payload) {
     collection: 'authors',
     data: {
       slug: 'pib',
-      name: 'पत्र सूचना कार्यालय (PIB)',
-      nameEnglish: 'Press Information Bureau (PIB)',
+      name: PIB_NAME.hi,
+      nameEnglish: PIB_NAME.en,
       jobTitle: 'भारत सरकार',
     },
   })
@@ -88,7 +96,7 @@ async function saveDraft(
       draft: true,
       data: {
         _status: 'draft',
-        language: 'hi',
+        language: release.language,
         label: 'press_release',
         headline: release.headline,
         summary: release.summary,
@@ -97,7 +105,7 @@ async function saveDraft(
         section,
         sources: [
           {
-            name: ['पत्र सूचना कार्यालय (PIB)', release.ministry].filter(Boolean).join(', '),
+            name: [PIB_NAME[release.language], release.ministry].filter(Boolean).join(', '),
             url: release.url,
           },
         ],
@@ -122,27 +130,49 @@ export async function bringPib(
   payload: Payload,
   { feed = readFeed, release = readRelease }: Tools = {},
 ): Promise<Brought> {
+  const errors: unknown[] = []
+  const lists = await Promise.all(
+    LANGUAGES.map(async (language) => {
+      try {
+        return { language, ids: await feed(language) }
+      } catch (error) {
+        errors.push(error)
+        return { language, ids: [] }
+      }
+    }),
+  )
+  // When only one list works, its releases still come. The next round tries the other one again.
+  if (errors.length === LANGUAGES.length) throw errors[0]
+  if (errors.length) log('warn', 'PIB', 'One of the two lists was not read', { error: errors[0] })
+
+  const known = await knownKeys(
+    payload,
+    lists.flatMap(({ ids }) => ids),
+  )
+  const isFresh = (id: number) => !known.has(keyOf(id))
   const result: Brought = { added: 0, failed: 0 }
-  const ids = await feed()
-  const known = await knownKeys(payload, ids)
-  // The oldest first, so that the newest ends up on top of the list.
-  const fresh = ids.filter((id) => !known.has(keyOf(id))).reverse()
-  if (!fresh.length) return result
+  if (!lists.some(({ ids }) => ids.some(isFresh))) return result
 
   const author = await pibByline(payload)
   const section = await idBySlug(payload, 'sections', 'press-release')
-  for (const id of fresh) {
-    try {
-      await saveDraft(payload, await release(id), { author, section })
-      result.added++
-    } catch (error) {
-      // Another round was faster.
-      if ((await knownKeys(payload, [id])).size) continue
-      // The next round tries again, as long as PIB still lists it.
-      result.failed++
-      log('warn', 'PIB', `Release ${id} was not brought`, { error })
-    }
-  }
+  // Both languages at the same time, so that nobody at the button waits twice as long.
+  await Promise.all(
+    lists.map(async ({ language, ids }) => {
+      // The oldest first, so that the newest ends up on top of the list.
+      for (const id of ids.filter(isFresh).reverse()) {
+        try {
+          await saveDraft(payload, await release(id, language), { author, section })
+          result.added++
+        } catch (error) {
+          // Another round was faster.
+          if ((await knownKeys(payload, [id])).size) continue
+          // The next round tries again, as long as PIB still lists it.
+          result.failed++
+          log('warn', 'PIB', `Release ${id} was not brought`, { error })
+        }
+      }
+    }),
+  )
   return result
 }
 

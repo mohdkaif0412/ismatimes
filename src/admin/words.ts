@@ -21,8 +21,8 @@ const ENGLISH: Record<string, string> = {
   'PIB की वेबसाइट से जवाब नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।':
     'The PIB website did not answer. Please try again in a little while.',
   'PIB की नई विज्ञप्तियाँ अपने आप ड्राफ़्ट में लाएँ': 'Bring new PIB releases as drafts',
-  'सरकार की हिन्दी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
-    'Government releases in Hindi arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
+  'सरकार की हिन्दी और अंग्रेज़ी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
+    'Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
 
   // The onboarding guide. The texts of its steps are in guides.ts.
   'ऑनबोर्डिंग गाइड': 'Onboarding guide',

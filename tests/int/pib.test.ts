@@ -41,6 +41,7 @@ describe('reading PIB', () => {
     )
     expect(facts).toEqual({
       id: 77,
+      language: 'hi',
       url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=77',
       ministry: 'ग्रामीण विकास मंत्रालय',
       headline: 'मंत्रालय ने नई योजना शुरू की',
@@ -61,6 +62,22 @@ describe('reading PIB', () => {
     expect(bodyText(both.body)).toContain(long)
   })
 
+  it('cuts an English summary at the end of a sentence, not behind "Dr."', () => {
+    const start = 'The Ministry opened a new road in Gaya, Bihar, on 29 December 2026.'
+    const long = `Union Minister Dr. K. R. Singh ${'spoke about many roads and '.repeat(20)}bridges.`
+    const { summary, language, body } = parseRelease(
+      1,
+      page({
+        text: `<div><p>${start} ${long}</p><p>.***</p><p>RS</p><p>HFW/New road/29 December/1</p></div>`,
+        headline: 'New road',
+      }),
+      'en',
+    )
+    expect(language).toBe('en')
+    expect(summary).toBe(start)
+    expect(bodyText(body)).toBe(`${start} ${long}`)
+  })
+
   it('stops when the page looks different', () => {
     expect(() => parseRelease(1, '<p>Untitled Page</p>')).toThrow('looks different')
     expect(() => parseRelease(1, page())).toThrow('no text')
@@ -70,7 +87,8 @@ describe('reading PIB', () => {
 describe('PIB drafts in the newsroom', () => {
   let room: Newsroom
   const tools = (...ids: number[]) => ({
-    feed: async () => ids,
+    // The English list is empty here. It has its own test below.
+    feed: async (language: string) => (language === 'hi' ? ids : []),
     release: async (id: number) => release(id),
   })
   const find = async (id: number) =>
@@ -182,7 +200,7 @@ describe('PIB drafts in the newsroom', () => {
     const headline = `विज्ञप्ति 150 ${'लंबी हेडलाइन '.repeat(20)}`.trim()
     expect(headline.length).toBeGreaterThan(200)
     await bringPib(room.payload, {
-      feed: async () => [150],
+      feed: async (language) => (language === 'hi' ? [150] : []),
       release: async (id) => parseRelease(id, page({ text: `${first}${table}`, headline })),
     })
     const { docs } = await room.payload.find({
@@ -216,6 +234,34 @@ describe('PIB drafts in the newsroom', () => {
       expect(messages.some((text) => text.startsWith(`${story.headline}: `))).toBe(true)
       await room.api('editor', 'DELETE', `/articles/${story.id}`)
     }
+  })
+
+  it('come in English too, and one broken list does not stop the other', async () => {
+    const english = {
+      feed: async (language: string) => {
+        if (language === 'hi') throw new Error('No answer')
+        return [160]
+      },
+      release: async (id: number, language: 'hi' | 'en') =>
+        parseRelease(
+          id,
+          page({ text: '<p>A road was opened.</p>', headline: 'New road' }),
+          language,
+        ),
+    }
+    expect(await bringPib(room.payload, english)).toEqual({ added: 1, failed: 0 })
+    const { docs } = await room.payload.find({
+      collection: 'articles',
+      draft: true,
+      depth: 0,
+      where: { headline: { equals: 'New road' } },
+    })
+    expect(docs).toMatchObject([{ language: 'en', _status: 'draft', label: 'press_release' }])
+    expect(docs[0].sources?.[0].name).toMatch(/^Press Information Bureau \(PIB\), /)
+    await room.api('editor', 'DELETE', `/articles/${docs[0].id}`)
+
+    const nothing = { feed: () => Promise.reject(new Error('No answer')) }
+    await expect(bringPib(room.payload, nothing)).rejects.toThrow('No answer')
   })
 
   it('stand in their own list', async () => {
@@ -254,7 +300,8 @@ describe('PIB drafts in the newsroom', () => {
     const counting = {
       ...tools(130),
       isOn: true,
-      feed: async () => {
+      feed: async (language: string) => {
+        if (language === 'en') return []
         looks++
         return [130]
       },
