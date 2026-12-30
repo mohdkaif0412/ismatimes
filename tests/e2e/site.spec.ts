@@ -490,8 +490,11 @@ test('an editor changes a policy page in the panel, and it is public only withou
   await page.keyboard.press('End')
   await page.keyboard.type(' (बदली सूची)')
   // The editor lets a click fall through the link, so that it is edited and not followed.
-  await text.locator('a').first().click({ force: true })
-  await page.locator('[data-field-path="body"] .link-editor .link-edit').click()
+  // While the text still moves, a click can miss the link. A person would click it again.
+  await expect(async () => {
+    await text.locator('a').first().click({ force: true })
+    await page.locator('[data-field-path="body"] .link-editor .link-edit').click({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
   const drawer = page.getByRole('dialog').filter({ has: page.locator('input[name="url"]') })
   await drawer.locator('input[name="url"]').fill('/team/')
   await drawer.locator('button[type="submit"]').click()
