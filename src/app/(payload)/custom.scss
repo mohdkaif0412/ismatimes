@@ -839,6 +839,13 @@ a.list-create-new-doc__create-new-button:hover {
   .it-login-page .it-scan {
     grid-template-columns: 112px minmax(0, 1fr);
   }
+  /* The language was chosen one page earlier. Letters are wider on some phones. */
+  .it-login-page:has(.it-two-step) .it-switch {
+    display: none;
+  }
+  .it-login-page > :is(.it-login-form, .it-two-step):has(+ .it-switch) {
+    padding-bottom: 12px;
+  }
 }
 
 /* Dashboard */
