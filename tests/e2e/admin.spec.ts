@@ -61,6 +61,20 @@ async function fitsWindow(page: Page) {
   await page.setViewportSize(before)
 }
 
+/** The way to the login page ends only when the logout is done. Before that, login sends us back. */
+async function logOut(page: Page) {
+  await page.goto('/admin/logout')
+  await expect(page).toHaveURL(/\/admin\/login/)
+  await expect(page.locator('#field-email')).toBeVisible()
+}
+
+/** The title comes a moment after the page. One that never comes is still a failure. */
+async function isAccessible(page: Page) {
+  await expect(page).toHaveTitle(/ISMA TIMES/)
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map(({ id }) => id)).toEqual([])
+}
+
 test('first admin: create the account, log out, log in, open and save a page', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/admin')
@@ -80,17 +94,14 @@ test('first admin: create the account, log out, log in, open and save a page', a
   const cookie = (await page.context().cookies()).find((item) => item.name === 'payload-token')
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
 
-  await page.goto('/admin/logout')
-  await expect(page).toHaveURL(/\/admin\/(logout|login)/)
-  // The way to the login page ends only when the logout is done.
-  await expect(page).toHaveURL(/\/admin\/login/)
+  await logOut(page)
   await page.goto('/admin/forgot')
   await expect(page.locator('#field-email')).toBeVisible()
   await fitsWindow(page)
   await page.goto('/admin/login')
   await fitsWindow(page)
   await tryEye(page, '#field-password')
-  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
+  await isAccessible(page)
   await page.locator('#field-email').fill(email)
   await page.locator('#field-password').fill(password)
   // A password that is readable is hidden again when the form is sent.
@@ -106,7 +117,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.locator('#field-password').fill(password)
   await page.locator('button[type="submit"]').click()
   const secret = (await page.locator('.it-two-step code').textContent())!.replaceAll(' ', '')
-  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
+  await isAccessible(page)
   await page.locator('#field-code').fill('000000')
   await page.locator('button[type="submit"]').click()
   await expect(page.getByText('The code is not right.')).toBeVisible()
@@ -140,7 +151,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
 
   // Next time: the password, then a code. A backup code works too, but only once.
   for (const works of [true, false]) {
-    await page.goto('/admin/logout')
+    await logOut(page)
     await page.goto('/admin/login')
     await page.locator('#field-email').fill(email)
     await page.locator('#field-password').fill(password)
@@ -152,7 +163,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   }
 
   // A new password by email: the link opens our own page, and the code is asked there too.
-  await page.goto('/admin/logout')
+  await logOut(page)
   await page.request.post('/api/users/forgot-password', {
     headers: { Origin: 'http://localhost:3401' },
     data: { email },
@@ -170,7 +181,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   await page.locator('#field-password').fill(password)
   await page.locator('#field-confirm-password').fill(password)
   await page.getByRole('button', { name: 'Change password' }).click()
-  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([])
+  await isAccessible(page)
   await page.locator('#field-code').fill(takeCode(email)!)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page).toHaveURL(/\/admin\/?$/)
