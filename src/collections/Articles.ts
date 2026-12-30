@@ -12,9 +12,10 @@ import {
 } from '../workflow/article-hooks'
 import type { Article } from '../payload-types'
 import { pibEndpoint } from '../pib/endpoint'
-import { unNewsEndpoint } from '../un-news/endpoint'
+import { bringSourceEndpoint } from '../sources/endpoint'
+import { isOrigin } from '../incoming/origins'
 import { workflowEndpoint } from '../workflow/endpoint'
-import { canEditStory, isPibRelease, STAGE_LABELS, STAGES } from '../workflow/rules'
+import { canEditStory, isFromAgency, STAGE_LABELS, STAGES } from '../workflow/rules'
 
 export const STORY_LABELS = [
   { value: 'news', label: 'समाचार' },
@@ -34,7 +35,7 @@ const shortForStaff =
     typeof value !== 'string' ||
     value.length <= limit ||
     !req.user ||
-    isPibRelease(data) ||
+    isFromAgency(data) ||
     `ज़्यादा से ज़्यादा ${limit} अक्षर लिखें। अभी ${value.length} हैं।`
 
 const staffOnly = allowField('reporter')
@@ -116,7 +117,7 @@ export const Articles: CollectionConfig = {
     delete: allow('editor'),
   },
   versions: { drafts: { autosave: { interval: 2000 } }, maxPerDoc: 100 },
-  endpoints: [workflowEndpoint, pibEndpoint, unNewsEndpoint],
+  endpoints: [workflowEndpoint, pibEndpoint, bringSourceEndpoint],
   hooks: {
     beforeOperation: [rememberSaveType],
     beforeChange: [guardArticle],
@@ -167,6 +168,14 @@ export const Articles: CollectionConfig = {
               admin: {
                 condition: (data) => data?.label === 'explainer',
                 components: { Field: '/components/admin/ExplainerGuide#ExplainerGuide' },
+              },
+            },
+            {
+              name: 'originNote',
+              type: 'ui',
+              admin: {
+                condition: (data) => isOrigin(data?.origin),
+                components: { Field: '/components/admin/OriginNote#OriginNote' },
               },
             },
             { name: 'body', type: 'richText', label: 'पूरी खबर', editor: storyEditor },
@@ -260,6 +269,25 @@ export const Articles: CollectionConfig = {
                     (typeof value === 'string' && /^https?:\/\/[^\s]+$/i.test(value)) ||
                     'लिंक https:// से शुरू होना चाहिए।',
                 },
+              ],
+            },
+            {
+              name: 'permission',
+              type: 'group',
+              label: 'Mongabay की लिखित अनुमति',
+              access: {
+                read: staffOnly,
+                create: allowField('admin'),
+                update: allowField('admin'),
+              },
+              admin: {
+                condition: (data) => String(data?.origin).startsWith('mongabay'),
+                description:
+                  'सिर्फ़ एडमिन भर सकते हैं, और सिर्फ़ इसी खबर के लिए। नाम और तारीख दोनों भरने पर खबर बदली या अनुवाद की जा सकती है।',
+              },
+              fields: [
+                { name: 'by', type: 'text', label: 'अनुमति किसने दी (नाम)' },
+                { name: 'date', type: 'date', label: 'अनुमति की तारीख' },
               ],
             },
             {
@@ -521,6 +549,9 @@ export const Articles: CollectionConfig = {
     }),
     serverField({ name: 'videoId', type: 'text', index: true, admin: { hidden: true } }, true),
     serverField({ name: 'videoUpright', type: 'checkbox', admin: { hidden: true } }, true),
+    // Where a draft of others came from, and exactly what they sent. See src/incoming/changes.ts.
+    serverField({ name: 'origin', type: 'text', index: true, admin: { hidden: true } }),
+    serverField({ name: 'original', type: 'json', admin: { disabled: true } }),
     serverField({ name: 'approvedFingerprint', type: 'text', admin: { hidden: true } }),
     serverField({
       name: 'scheduledBy',

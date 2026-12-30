@@ -11,17 +11,20 @@ import { env } from '../env'
 import { log } from '../lib/server/log'
 import type { Article, SiteSetting } from '../payload-types'
 import type { ArticleContext } from '../workflow/article-hooks'
+import type { Origin, OriginSetting } from './origins'
 import type { Incoming, Language } from './text'
 
 /**
- * What PIB and UN News share: stories of others arrive as drafts, each one only once, and leave
+ * What PIB and the free sources share: stories of others arrive as drafts, each one only once, and leave
  * again when nobody wants them. Nothing here ever publishes.
  */
 export type Brought = { added: number; failed: number }
 
 export type Agency = {
   /** Its keys in the record of what was brought start with this. */
-  id: 'pib' | 'un-news'
+  id: 'pib' | Origin
+  /** The address of its name on our website, when it is not the same. */
+  slug?: string
   /** Its name in the log. */
   name: string
   /** Part of the address of every one of its stories. */
@@ -32,6 +35,9 @@ export type Agency = {
   /** Stands where the name of the reporter stands. */
   byline: { name: string; nameEnglish: string; jobTitle?: string }
 }
+
+/** The story belongs to somebody else, so it is remembered and never brought. */
+export class LeftOut extends Error {}
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
@@ -52,7 +58,7 @@ async function idBySlug(payload: Payload, collection: 'sections' | 'authors', sl
 }
 
 /** They ask for a clear credit, so their name stands where the name of the reporter stands. */
-async function bylineOf(payload: Payload, { id: slug, byline }: Agency) {
+async function bylineOf(payload: Payload, { id: key, slug = key, byline }: Agency) {
   const known = await idBySlug(payload, 'authors', slug)
   if (known) return known
   const { id } = await payload.create({ collection: 'authors', data: { slug, ...byline } })
@@ -73,6 +79,20 @@ export async function knownIds<Id extends number | string>(
   })
   const keys = new Set(docs.map(({ key }) => key))
   return new Set(ids.filter((id) => keys.has(keyOf(agency, id))))
+}
+
+/** On stories that are remembered but were never brought. */
+const SKIPPED = 'skipped'
+
+/** These never come: they are old, or belong to somebody else. */
+export async function remember(payload: Payload, agency: Agency, ids: (number | string)[]) {
+  for (const id of ids) {
+    const data = { key: keyOf(agency, id), sourceHash: SKIPPED }
+    await payload.create({ collection: 'old-site', data }).catch(async (error: unknown) => {
+      // Another round was faster.
+      if (!(await knownIds(payload, agency, [id])).size) throw error
+    })
+  }
 }
 
 /** Saves one story as a draft. It never publishes: a person has to do that. */
@@ -97,6 +117,15 @@ async function saveDraft(
         section,
         sources: [source],
       },
+      // Kept with the draft, so that nobody can change it. PIB needs no rules of this kind.
+      ...(agency.id !== 'pib' && {
+        context: {
+          articleOrigin: {
+            origin: agency.id,
+            original: { headline: story.headline, url: source.url, body: story.body },
+          },
+        } satisfies ArticleContext,
+      }),
       req,
     })
     // The key exists only once in the database, so two rounds can never bring the same story.
@@ -127,6 +156,10 @@ export async function bringAll<Id extends number | string>(
         } catch (error) {
           // Another round was faster.
           if ((await knownIds(payload, agency, [id])).size) continue
+          if (error instanceof LeftOut) {
+            await remember(payload, agency, [id])
+            continue
+          }
           // The next round tries again, as long as it is still in the list.
           result.failed++
           log('warn', agency.name, `Story ${id} was not brought`, { error })
@@ -216,7 +249,7 @@ export async function watch(
     /** Minutes. */
     every: number
     /** The switch in the site settings. */
-    setting: keyof SiteSetting & ('pibDrafts' | 'unNewsDrafts')
+    setting: keyof SiteSetting & ('pibDrafts' | OriginSetting)
     bring: () => Promise<unknown>
     now?: Date
     isOn?: boolean

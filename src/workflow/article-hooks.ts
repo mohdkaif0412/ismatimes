@@ -27,6 +27,13 @@ import { updateSearch } from '../site/search-index'
 import { lastChange, liveUpdates } from '../site/story'
 import { fingerprint } from './fingerprint'
 import {
+  isPermitted,
+  originProblems,
+  TRANSLATION,
+  type Original,
+  type Problem,
+} from '../incoming/changes'
+import {
   actionProblem,
   canEditStory,
   isSensitive,
@@ -45,7 +52,9 @@ export type ArticleContext = {
   articleScheduler?: 'publish' | 'failed'
   /** An old story from WordPress keeps its date, and may lack things we ask for today. */
   articleImport?: { firstPublishedAt: string }
-  /** Old drafts from PIB or UN News that nobody used. There are many, so the activity list leaves them out. */
+  /** Which source a new draft came from, and exactly what it sent. */
+  articleOrigin?: { origin: string; original: Original }
+  /** Old drafts from PIB or a free source that nobody used. There are many, so the activity list leaves them out. */
   articleTidy?: boolean
   isDraftSave?: boolean
   isRestoringVersion?: boolean
@@ -78,9 +87,9 @@ const SERVER_FIELDS = [
   'approvedFingerprint',
   'firstPublishedAt',
   'meaningfullyUpdatedAt',
+  'origin',
+  'original',
 ] as const satisfies readonly (keyof Article)[]
-
-type Problem = { path: string; message: string }
 
 const fail = (errors: Problem[]) => new ValidationError({ collection: 'articles', errors })
 
@@ -128,6 +137,29 @@ export const nameRefused: CollectionAfterOperationHook<'articles'> = async ({
 }
 
 /** Everything that must be right before a story can be published or scheduled. */
+/** An English story of Mongabay may not come back as the Hindi version of itself. */
+async function translationProblem(
+  story: Partial<Article>,
+  payload: Payload,
+  req: PayloadRequest,
+): Promise<Problem[]> {
+  const id = idOf(story.translation)
+  if (!id) return []
+  const other = await payload.findByID({
+    collection: 'articles',
+    id,
+    draft: true,
+    depth: 0,
+    disableErrors: true,
+    req,
+  })
+  // Two stories that Mongabay itself wrote in both languages may belong together.
+  const theirs = [story, other].filter((one) => String(one?.origin).startsWith('mongabay'))
+  return other && theirs.length === 1 && !isPermitted(theirs[0]!)
+    ? [{ path: 'translation', message: TRANSLATION }]
+    : []
+}
+
 export async function publishProblems(
   story: Partial<Article>,
   payload: Payload,
@@ -147,6 +179,9 @@ export async function publishProblems(
   need(story.label, 'label', 'खबर का प्रकार चुनें।')
   need(idsOf(story.authors).length, 'authors', 'कम से कम एक लेखक चुनें।')
   need(idOf(story.section), 'section', 'सेक्शन चुनें।')
+
+  problems.push(...originProblems(story))
+  problems.push(...(await translationProblem(story, payload, req)))
 
   const imageId = idOf(story.leadImage)
   need(imageId || !needsPhoto(story), 'leadImage', 'मुख्य फ़ोटो लगाएँ।')
@@ -321,6 +356,7 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
   }
   data.workflow = stageOf(before)
   if (!before) {
+    if (trustedServerCode && context.articleOrigin) Object.assign(data, context.articleOrigin)
     data.createdBy = idOf(user)
     if (user && !idsOf(data.authors).length) data.authors = await ownByline(user.id, req)
   }

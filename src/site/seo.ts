@@ -106,8 +106,13 @@ export function storyData(story: Story, image: Media | null) {
     }),
     ...(story.topics.length && { keywords: story.topics.map((topic) => topic.name) }),
     author: story.authors.map((author) => ({
-      // The news desk, PIB and UN News are not persons.
-      '@type': /desk|\/(pib|un-news)\/$/.test(author.href) ? 'Organization' : 'Person',
+      // The news desk, PIB and the free sources are not persons.
+      '@type':
+        /desk|\/(pib|un-news|global-voices|mongabay-india|mongabay-hindi|reserve-bank-of-india)\/$/.test(
+          author.href,
+        )
+          ? 'Organization'
+          : 'Person',
       name: author.name,
       url: absolute(author.href),
       ...(author.jobTitle && { jobTitle: author.jobTitle }),

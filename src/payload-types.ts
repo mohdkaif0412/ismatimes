@@ -234,6 +234,13 @@ export interface Article {
       }[]
     | null;
   /**
+   * Only an admin can fill this in, and only for this story. With both the name and the date, the story may be changed or translated.
+   */
+  permission?: {
+    by?: string | null;
+    date?: string | null;
+  };
+  /**
    * Choosing any of these makes the checks below, and approval by a second person, necessary.
    */
   sensitiveKinds?: ('crime' | 'court' | 'communal' | 'minors' | 'elections')[] | null;
@@ -289,6 +296,16 @@ export interface Article {
   approvedAt?: string | null;
   videoId?: string | null;
   videoUpright?: boolean | null;
+  origin?: string | null;
+  original?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   approvedFingerprint?: string | null;
   scheduledBy?: (number | null) | User;
   updatedAt: string;
@@ -1103,6 +1120,12 @@ export interface ArticlesSelect<T extends boolean = true> {
         url?: T;
         id?: T;
       };
+  permission?:
+    | T
+    | {
+        by?: T;
+        date?: T;
+      };
   sensitiveKinds?: T;
   sensitiveChecklist?:
     | T
@@ -1139,6 +1162,8 @@ export interface ArticlesSelect<T extends boolean = true> {
   approvedAt?: T;
   videoId?: T;
   videoUpright?: T;
+  origin?: T;
+  original?: T;
   approvedFingerprint?: T;
   scheduledBy?: T;
   updatedAt?: T;
@@ -1746,9 +1771,25 @@ export interface SiteSetting {
    */
   pibDrafts?: boolean | null;
   /**
-   * Stories of the United Nations arrive as drafts every 30 minutes, at most 20 a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   * Off for now: the UN News website does not give us its list. Turn it on only when they allow it. It is checked every 30 minutes, at most 20 stories a day.
    */
   unNewsDrafts?: boolean | null;
+  /**
+   * It is checked every hour, at most 10 stories a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   */
+  globalVoicesDrafts?: boolean | null;
+  /**
+   * It is checked every hour, at most 10 stories a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   */
+  mongabayIndiaDrafts?: boolean | null;
+  /**
+   * It is checked every hour, at most 10 stories a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   */
+  mongabayHindiDrafts?: boolean | null;
+  /**
+   * It is checked every hour, at most 10 stories a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   */
+  rbiDrafts?: boolean | null;
   showAds?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1874,6 +1915,10 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   loadTagManager?: T;
   pibDrafts?: T;
   unNewsDrafts?: T;
+  globalVoicesDrafts?: T;
+  mongabayIndiaDrafts?: T;
+  mongabayHindiDrafts?: T;
+  rbiDrafts?: T;
   showAds?: T;
   updatedAt?: T;
   createdAt?: T;

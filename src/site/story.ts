@@ -169,7 +169,13 @@ export function toStory(
     })),
     sources: (article.sources ?? []).map((source) => ({
       name: source.name,
-      url: source.url && /^https?:\/\//i.test(source.url) ? source.url : null,
+      // The Reserve Bank wants to be asked before anybody links to its pages.
+      url:
+        source.url &&
+        /^https?:\/\//i.test(source.url) &&
+        !/^https?:\/\/([^/]+\.)?rbi\.org\.in(\/|$)/i.test(source.url)
+          ? source.url
+          : null,
     })),
     corrections: (article.correctionNotes ?? []).map((note) => ({
       text: note.text,

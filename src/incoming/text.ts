@@ -54,6 +54,13 @@ const SENTENCE_END =
   /(?<=[।?!])\s+|(?<=\.["”’)]?)(?<!\b(?:Dr|Shri|Smt|Mr|Mrs|Ms|Prof|Lt|Col|Gen|Maj|Capt|Hon|Rs|No|St|vs|[A-Z])\.)\s+(?=["“‘(]?[A-Z\d])/
 const sentences = (text: string) => text.split(SENTENCE_END)
 
+/** Some websites cut their summary in the middle of a sentence: "… threats faced by [...]". */
+export function withoutHalfSentence(text: string): string {
+  const cut = text.replace(/\s*(\[(…|\.{3})\]|…|\.{3})$/, '')
+  if (cut === text) return text
+  return sentences(cut).slice(0, -1).join(' ') || `${cut}…`
+}
+
 export function shorten(text: string): string {
   const cut = asMany(sentences(text)) || asMany(text.split(' ').slice(0, -1))
   return cut === text || /[।?!.]$/.test(cut) ? cut : `${cut.slice(0, SUMMARY - 1)}…`

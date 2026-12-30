@@ -384,13 +384,30 @@ export const SiteSettings: GlobalConfig = {
       name: 'unNewsDrafts',
       type: 'checkbox',
       label: 'UN News की नई खबरें अपने आप ड्राफ़्ट में लाएँ',
-      // The owner asked for it on 30 December 2026.
-      defaultValue: true,
+      // Off since 30 December 2026: their website refuses programs like ours, and we asked them.
+      defaultValue: false,
       admin: {
         description:
-          'संयुक्त राष्ट्र की खबरें हर 30 मिनट में ड्राफ़्ट बनकर आती हैं, एक दिन में ज़्यादा से ज़्यादा 20। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।',
+          'अभी बंद है: UN News की वेबसाइट हमें अपनी सूची नहीं देती। उनकी अनुमति मिलने पर ही चालू करें। हर 30 मिनट में देखा जाता है, एक दिन में ज़्यादा से ज़्यादा 20।',
       },
     },
+    ...(
+      [
+        ['globalVoicesDrafts', 'Global Voices की नई खबरें अपने आप ड्राफ़्ट में लाएँ', true],
+        ['mongabayIndiaDrafts', 'Mongabay India की नई खबरें अपने आप ड्राफ़्ट में लाएँ', true],
+        ['mongabayHindiDrafts', 'Mongabay Hindi की नई खबरें अपने आप ड्राफ़्ट में लाएँ', true],
+        ['rbiDrafts', 'रिज़र्व बैंक (RBI) की विज्ञप्तियाँ अपने आप ड्राफ़्ट में लाएँ', false],
+      ] as const
+    ).map(([name, label, defaultValue]): Field => ({
+      name,
+      type: 'checkbox',
+      label,
+      defaultValue,
+      admin: {
+        description:
+          'हर घंटे देखा जाता है, एक दिन में ज़्यादा से ज़्यादा 10। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।',
+      },
+    })),
     { name: 'showAds', type: 'checkbox', label: 'विज्ञापन दिखाएँ', defaultValue: true },
   ],
 }
