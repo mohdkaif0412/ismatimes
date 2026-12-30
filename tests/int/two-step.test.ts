@@ -35,9 +35,10 @@ const forget = (name: string) =>
   )
 async function setUp(name: string) {
   const secret = dataOf(await login(name)).secret
-  const done = await login(name, code(secret))
+  const used = code(secret)
+  const done = await login(name, used)
   expect(done.status, done.text).toBe(200)
-  return { secret, codes: done.json.user.backupCodes as string[] }
+  return { secret, used, codes: done.json.user.backupCodes as string[] }
 }
 
 describe('two-step login', () => {
@@ -68,10 +69,10 @@ describe('two-step login', () => {
   })
 
   it('gives ten backup codes once, and each code works one time', async () => {
-    const { secret, codes } = await setUp('editor')
+    const { secret, used, codes } = await setUp('editor')
     expect(new Set(codes).size).toBe(10)
-    // The same code again, seen over somebody's shoulder.
-    expect((await login('editor', code(secret))).status).toBe(403)
+    // The same code again, seen over somebody's shoulder. Not made anew: it changes every 30 seconds.
+    expect((await login('editor', used)).status).toBe(403)
     expect((await login('editor', code(secret, 1))).status).toBe(200)
     expect((await login('editor', codes[0].toUpperCase())).status).toBe(200)
     expect((await login('editor', codes[0])).status).toBe(403)
