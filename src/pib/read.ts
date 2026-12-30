@@ -1,14 +1,21 @@
-import { parse, serializeOuter, type DefaultTreeAdapterMap } from 'parse5'
+import { parse } from 'parse5'
 
-import { convertBody, linesOf, plainText } from '../import/convert'
+import { convertBody, linesOf } from '../import/convert'
+import {
+  asMany,
+  attr,
+  escape,
+  html,
+  isElement,
+  shorten,
+  textOf,
+  walk,
+  type Language,
+  type Node,
+} from '../incoming/text'
 import type { Article } from '../payload-types'
 
-type Node = DefaultTreeAdapterMap['childNode']
-type Element = DefaultTreeAdapterMap['element']
-
 const SITE = 'https://www.pib.gov.in'
-export const LANGUAGES = ['hi', 'en'] as const
-export type Language = (typeof LANGUAGES)[number]
 const NUMBER = { en: 1, hi: 2 }
 /**
  * Releases for the whole country: the newest 20, and nothing but links. Without "reg" PIB sends us
@@ -26,8 +33,6 @@ const addressOf = (id: number) => `${SITE}/PressReleasePage.aspx?PRID=${id}`
 
 const MOST_LETTERS = 8_000_000
 const PAUSE = 200
-/** The same limit as for people. See Articles.ts. */
-const SUMMARY = 400
 
 export type Release = {
   id: number
@@ -77,19 +82,6 @@ export async function readRelease(id: number, language: Language): Promise<Relea
   return parseRelease(id, await read(pageOf(id, language)), language)
 }
 
-const isElement = (node: Node): node is Element => 'tagName' in node
-const attr = (el: Element, name: string) => el.attrs.find((item) => item.name === name)?.value
-const html = (nodes: Node[]) => nodes.map((node) => serializeOuter(node)).join('')
-const textOf = (nodes: Node[]) => plainText(html(nodes))
-
-function* walk(nodes: Node[]): Generator<Element> {
-  for (const node of nodes) {
-    if (!isElement(node)) continue
-    yield node
-    yield* walk(node.childNodes)
-  }
-}
-
 /** The import of old stories expects tables and posts of X inside a <figure>, as in WordPress. */
 function prepare(nodes: Node[]): Node[] {
   return nodes.flatMap((node): Node[] => {
@@ -108,9 +100,6 @@ function prepare(nodes: Node[]): Node[] {
     return [{ ...node, tagName: 'figure', nodeName: 'figure', attrs: [], childNodes: [node] }]
   })
 }
-
-const escape = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 const isStars = (text: string) => /^[.*#\s_-]{2,}$/.test(text)
 /** The initials of the people who typed it, for example "पीके/केसी/आरटी". */
@@ -138,26 +127,6 @@ function withoutEnd(nodes: Node[]): Node[] {
   while (end > 0 && (!texts[end - 1] || isStars(texts[end - 1]) || isInitials(texts[end - 1])))
     end--
   return nodes.slice(0, end)
-}
-
-/** Whole lines or sentences, as many as fit. */
-function asMany(parts: string[], between = ' '): string {
-  let text = ''
-  for (const part of parts) {
-    const next = text ? `${text}${between}${part}` : part
-    if (next.length > SUMMARY) break
-    text = next
-  }
-  return text
-}
-/** A dot ends an English sentence only before a capital letter, and not in "Dr. Singh" or "K. R.". */
-const SENTENCE_END =
-  /(?<=[।?!])\s+|(?<=\.["”’)]?)(?<!\b(?:Dr|Shri|Smt|Mr|Mrs|Ms|Prof|Lt|Col|Gen|Maj|Capt|Hon|Rs|No|St|vs|[A-Z])\.)\s+(?=["“‘(]?[A-Z\d])/
-const sentences = (text: string) => text.split(SENTENCE_END)
-
-function shorten(text: string): string {
-  const cut = asMany(sentences(text)) || asMany(text.split(' ').slice(0, -1))
-  return cut === text || /[।?!.]$/.test(cut) ? cut : `${cut.slice(0, SUMMARY - 1)}…`
 }
 
 export function parseRelease(id: number, page: string, language: Language = 'hi'): Release {
