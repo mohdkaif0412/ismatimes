@@ -4,6 +4,7 @@ import { Link } from '@payloadcms/ui'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 import { readStoryList, storyList, type StoryFilter } from '../../admin/links'
+import { PibButton } from './PibButton'
 
 export function StoryTabsBar({
   user,
@@ -12,6 +13,7 @@ export function StoryTabsBar({
   sectionLabel,
   allSections,
   sections,
+  pib,
 }: {
   user: number | string
   label: string
@@ -19,6 +21,8 @@ export function StoryTabsBar({
   sectionLabel: string
   allSections: string
   sections: { id: string; name: string }[]
+  /** Only for people who may bring releases. */
+  pib?: React.ComponentProps<typeof PibButton>['words']
 }) {
   const router = useRouter()
   const query = useSearchParams()
@@ -52,6 +56,7 @@ export function StoryTabsBar({
           </option>
         ))}
       </select>
+      {pib && now === 'pib' && <PibButton words={pib} />}
     </div>
   )
 }

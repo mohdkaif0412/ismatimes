@@ -321,6 +321,14 @@ async function Desk({ payload, user, language, t }: Part) {
     firstPublishedAt: { greater_than_equal: startOfDayInIndia().toISOString() },
   }
   const count = (where: Where) => countStories(payload, user, where)
+  /** Releases from PIB arrive all day. Until somebody works on one, it is nobody's task. */
+  const touched: Where = {
+    or: [
+      { workflow: { not_equals: 'draft' } },
+      { createdBy: { exists: true } },
+      { lastEditedBy: { exists: true } },
+    ],
+  }
   const inWork: Where = { workflow: { in: ['draft', 'in_review', 'scheduled'] } }
 
   const [
@@ -365,6 +373,7 @@ async function Desk({ payload, user, language, t }: Part) {
       where: {
         and: [
           inWork,
+          touched,
           ...(isDesk ? [] : [own]),
           { headline: { exists: true } },
           {
@@ -386,7 +395,7 @@ async function Desk({ payload, user, language, t }: Part) {
     payload.find({
       collection: 'articles',
       draft: true,
-      where: isDesk ? {} : own,
+      where: isDesk ? touched : own,
       sort: '-updatedAt',
       limit: 8,
       depth: 0,

@@ -35,6 +35,8 @@ export type ArticleContext = {
   articleScheduler?: 'publish' | 'failed'
   /** An old story from WordPress keeps its date, and may lack things we ask for today. */
   articleImport?: { firstPublishedAt: string }
+  /** Old PIB drafts that nobody used. There are many, so the activity list leaves them out. */
+  articleTidy?: boolean
   isDraftSave?: boolean
   isRestoringVersion?: boolean
   articleEvents?: { action: string; details?: Record<string, unknown> }[]
@@ -503,5 +505,6 @@ export const protectPublished: CollectionBeforeDeleteHook = async ({ id, req }) 
       true,
     )
   }
+  if ((req.context as ArticleContext).articleTidy) return
   await audit(req, { action: 'delete', collection: 'articles', id, title: story.headline })
 }

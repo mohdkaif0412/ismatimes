@@ -14,6 +14,7 @@ import * as migration_20261227_194427_newsletter_failures from './20261227_19442
 import * as migration_20261227_195146_upright_videos from './20261227_195146_upright_videos'
 import * as migration_20261228_045609_second_steps from './20261228_045609_second_steps'
 import * as migration_20261228_054422_english_pages from './20261228_054422_english_pages'
+import * as migration_20261229_180854_pib_drafts from './20261229_180854_pib_drafts'
 
 export const migrations = [
   {
@@ -95,5 +96,10 @@ export const migrations = [
     up: migration_20261228_054422_english_pages.up,
     down: migration_20261228_054422_english_pages.down,
     name: '20261228_054422_english_pages',
+  },
+  {
+    up: migration_20261229_180854_pib_drafts.up,
+    down: migration_20261229_180854_pib_drafts.down,
+    name: '20261229_180854_pib_drafts',
   },
 ]

@@ -1,5 +1,6 @@
 import type { Payload, TypedUser } from 'payload'
 
+import { atLeast } from '../../access/roles'
 import { adminLanguage, say } from '../../admin/words'
 import { StoryTabsBar } from './StoryTabsBar'
 
@@ -10,6 +11,7 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
   if (!user) return null
   const language = adminLanguage(i18n.language)
   const t = (text: string) => say(text, language)
+  const isDesk = atLeast(user, 'sub_editor')
   const { docs } = await payload.find({
     collection: 'sections',
     sort: 'order',
@@ -24,10 +26,24 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
         { filter: 'all', label: t('सभी') },
         { filter: 'mine', label: t('मेरे ड्राफ़्ट') },
         { filter: 'draft', label: t('ड्राफ़्ट') },
+        // Nobody wrote these, so reporters cannot open them.
+        ...(isDesk ? [{ filter: 'pib' as const, label: t('PIB से आई') }] : []),
         { filter: 'in_review', label: t('समीक्षा') },
         { filter: 'scheduled', label: t('शेड्यूल') },
         { filter: 'published', label: t('प्रकाशित') },
       ]}
+      pib={
+        isDesk
+          ? {
+              button: t('PIB की नई विज्ञप्तियाँ अभी लाएँ'),
+              busy: t('PIB से ला रहे हैं… एक मिनट तक लग सकता है'),
+              none: t('कोई नई विज्ञप्ति नहीं है।'),
+              added: t('नए ड्राफ़्ट'),
+              some: t('नहीं आ सकीं, अगली बार फिर कोशिश होगी'),
+              failed: t('सर्वर से जवाब नहीं आया। फिर कोशिश करें।'),
+            }
+          : undefined
+      }
       sectionLabel={say('सेक्शन', language)}
       allSections={t('सभी सेक्शन')}
       sections={docs.map(({ id, name, nameEnglish }) => ({
