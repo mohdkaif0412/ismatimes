@@ -321,7 +321,7 @@ async function Desk({ payload, user, language, t }: Part) {
     firstPublishedAt: { greater_than_equal: startOfDayInIndia().toISOString() },
   }
   const count = (where: Where) => countStories(payload, user, where)
-  /** Releases from PIB arrive all day. Until somebody works on one, it is nobody's task. */
+  /** Drafts from PIB and UN News arrive all day. Until somebody works on one, it is nobody's task. */
   const touched: Where = {
     or: [
       { workflow: { not_equals: 'draft' } },

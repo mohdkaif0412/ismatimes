@@ -4,7 +4,7 @@ import { Link } from '@payloadcms/ui'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 import { readStoryList, storyList, type StoryFilter } from '../../admin/links'
-import { PibButton } from './PibButton'
+import { BringButton } from './BringButton'
 
 export function StoryTabsBar({
   user,
@@ -13,7 +13,7 @@ export function StoryTabsBar({
   sectionLabel,
   allSections,
   sections,
-  pib,
+  bring,
 }: {
   user: number | string
   label: string
@@ -21,13 +21,14 @@ export function StoryTabsBar({
   sectionLabel: string
   allSections: string
   sections: { id: string; name: string }[]
-  /** Only for people who may bring releases. */
-  pib?: React.ComponentProps<typeof PibButton>['words']
+  /** The buttons of the tabs whose stories come from others. Only for people who may bring them. */
+  bring?: Partial<Record<StoryFilter, React.ComponentProps<typeof BringButton>>>
 }) {
   const router = useRouter()
   const query = useSearchParams()
   const { filter: now, section } = readStoryList(new URLSearchParams(query.toString()))
   const search = query.get('search') ?? ''
+  const button = now && bring?.[now]
   return (
     <div className="it-tabs">
       <nav aria-label={label}>
@@ -56,7 +57,8 @@ export function StoryTabsBar({
           </option>
         ))}
       </select>
-      {pib && now === 'pib' && <PibButton words={pib} />}
+      {/* With a key, so that the message of one tab does not stay on the other. */}
+      {button && <BringButton key={button.path} {...button} />}
     </div>
   )
 }

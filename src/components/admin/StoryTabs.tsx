@@ -18,6 +18,11 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
     pagination: false,
     depth: 0,
   })
+  const words = {
+    added: t('नए ड्राफ़्ट'),
+    some: t('नहीं आ सकीं, अगली बार फिर कोशिश होगी'),
+    failed: t('सर्वर से जवाब नहीं आया। फिर कोशिश करें।'),
+  }
   return (
     <StoryTabsBar
       user={user.id}
@@ -27,20 +32,37 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
         { filter: 'mine', label: t('मेरे ड्राफ़्ट') },
         { filter: 'draft', label: t('ड्राफ़्ट') },
         // Nobody wrote these, so reporters cannot open them.
-        ...(isDesk ? [{ filter: 'pib' as const, label: t('PIB से आई') }] : []),
+        ...(isDesk
+          ? [
+              { filter: 'pib' as const, label: t('PIB से आई') },
+              { filter: 'un_news' as const, label: t('UN News से आई') },
+            ]
+          : []),
         { filter: 'in_review', label: t('समीक्षा') },
         { filter: 'scheduled', label: t('शेड्यूल') },
         { filter: 'published', label: t('प्रकाशित') },
       ]}
-      pib={
+      bring={
         isDesk
           ? {
-              button: t('PIB की नई विज्ञप्तियाँ अभी लाएँ'),
-              busy: t('PIB से ला रहे हैं… एक मिनट तक लग सकता है'),
-              none: t('कोई नई विज्ञप्ति नहीं है।'),
-              added: t('नए ड्राफ़्ट'),
-              some: t('नहीं आ सकीं, अगली बार फिर कोशिश होगी'),
-              failed: t('सर्वर से जवाब नहीं आया। फिर कोशिश करें।'),
+              pib: {
+                path: 'pib',
+                words: {
+                  ...words,
+                  button: t('PIB की नई विज्ञप्तियाँ अभी लाएँ'),
+                  busy: t('PIB से ला रहे हैं… एक मिनट तक लग सकता है'),
+                  none: t('कोई नई विज्ञप्ति नहीं है।'),
+                },
+              },
+              un_news: {
+                path: 'un-news',
+                words: {
+                  ...words,
+                  button: t('UN News की नई खबरें अभी लाएँ'),
+                  busy: t('UN News से ला रहे हैं… एक मिनट तक लग सकता है'),
+                  none: t('कोई नई खबर नहीं है, या आज की 20 खबरें आ चुकी हैं।'),
+                },
+              },
             }
           : undefined
       }

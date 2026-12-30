@@ -12,8 +12,8 @@ type Words = {
   failed: string
 }
 
-/** Brings the newest releases now, without waiting for the clock. */
-export function PibButton({ words }: { words: Words }) {
+/** Brings the newest stories of PIB or UN News now, without waiting for the clock. */
+export function BringButton({ path, words }: { path: string; words: Words }) {
   const router = useRouter()
   const [isBusy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -22,7 +22,10 @@ export function PibButton({ words }: { words: Words }) {
     setBusy(true)
     setMessage('')
     try {
-      const response = await fetch('/api/articles/pib', { method: 'POST', credentials: 'include' })
+      const response = await fetch(`/api/articles/${path}`, {
+        method: 'POST',
+        credentials: 'include',
+      })
       const answer = await response.json()
       if (!response.ok) throw new Error(answer.errors?.[0]?.message)
       const { added, failed } = answer as { added: number; failed: number }
@@ -37,7 +40,7 @@ export function PibButton({ words }: { words: Words }) {
   }
 
   return (
-    <div className="it-pib">
+    <div className="it-bring">
       <button
         type="button"
         className="it-button it-button--quiet"
