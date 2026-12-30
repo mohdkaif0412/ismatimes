@@ -5,6 +5,7 @@ import { getSafeRedirect } from 'payload/shared'
 
 import { adminLanguage } from '../../admin/words'
 import { Logo } from './Brand'
+import { LanguageSwitch } from './HeaderActions'
 import { TwoStepForm } from './TwoStepForm'
 
 /** The login page of the panel, with room for the code of the authenticator app. */
@@ -36,13 +37,22 @@ export function ResetPage({ initPageResult, params }: AdminViewServerProps) {
   const { req } = initPageResult
   if (req.user) redirect('/admin/account')
   const segments = (params?.segments ?? []) as string[]
+  // Payload puts its frame only around its own pages, so this page brings the same one.
   return (
-    <main className="it-login-page it-login-page--alone">
-      <TwoStepForm
-        next="/admin"
-        token={segments[1] ?? ''}
-        language={adminLanguage(req.i18n.language)}
-      />
-    </main>
+    <section className="login template-minimal template-minimal--width-normal">
+      <div className="template-minimal__wrap">
+        <main className="it-login-page">
+          <div className="login__brand">
+            <Logo i18n={req.i18n} />
+          </div>
+          <TwoStepForm
+            next="/admin"
+            token={segments[1] ?? ''}
+            language={adminLanguage(req.i18n.language)}
+          />
+          <LanguageSwitch />
+        </main>
+      </div>
+    </section>
   )
 }

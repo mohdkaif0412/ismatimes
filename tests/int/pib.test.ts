@@ -128,12 +128,52 @@ describe('PIB drafts in the newsroom', () => {
     expect(await bringPib(room.payload, tools(121, 120))).toEqual({ added: 1, failed: 0 })
   })
 
-  it('can be published by an editor after a photo is added, but not by a sub-editor', async () => {
+  it('can be published by an editor without a photo, but not by a sub-editor', async () => {
     const { id } = await find(100)
     expect((await room.publish('sub_editor', id)).status).toBe(403)
-    expect((await room.publish('editor', id)).status).toBe(400)
-    expect((await room.publish('editor', id, { leadImage: room.photo.id })).status).toBe(200)
+    expect((await room.publish('editor', id)).status).toBe(200)
     expect(await room.visitorSees(id)).toBe(true)
+  })
+
+  it('every other story still needs a photo, also one that only looks like PIB', async () => {
+    const pib = 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1'
+    for (const extra of [
+      { label: 'press_release', sources: [] },
+      { label: 'news', sources: [{ name: 'PIB', url: pib }] },
+      { label: 'press_release', sources: [{ name: 'PIB', url: `https://example.com/?${pib}` }] },
+    ]) {
+      const story = await room.draft('editor', { ...extra, leadImage: null })
+      const { status, json } = await room.publish('editor', story.id)
+      expect(status).toBe(400)
+      expect(JSON.stringify(json)).toContain('"path":"leadImage"')
+      await room.api('editor', 'DELETE', `/articles/${story.id}`)
+    }
+  })
+
+  it('many can be published at once, and every story keeps its own history', async () => {
+    const ids = [140, 141, 142, 143, 144, 145]
+    await bringPib(room.payload, tools(...ids))
+    const stories = await Promise.all(ids.map(find))
+    // What the "Publish" button above the list sends.
+    const query = stories.map(({ id }, i) => `where[id][in][${i}]=${id}`).join('&')
+    const { status, json } = await room.api('editor', 'PATCH', `/articles?${query}&draft=true`, {
+      _status: 'published',
+    })
+    expect(json.errors).toEqual([])
+    expect(status).toBe(200)
+    expect(json.docs).toHaveLength(ids.length)
+    for (const story of stories) {
+      expect(await room.visitorSees(story.id)).toBe(true)
+      const { docs } = await room.payload.find({
+        collection: 'audit-log',
+        where: {
+          and: [{ targetId: { equals: String(story.id) } }, { action: { equals: 'publish' } }],
+        },
+      })
+      expect(docs.map(({ targetTitle }) => targetTitle)).toEqual([story.headline])
+    }
+    const slugs = await Promise.all(stories.map(async ({ id }) => (await room.latest(id)).slug))
+    expect(new Set(slugs).size).toBe(ids.length)
   })
 
   it('stand in their own list', async () => {

@@ -12,6 +12,7 @@ import {
 } from 'payload'
 
 import { atLeast } from '../access/roles'
+import { adminLanguage, say } from '../admin/words'
 import { audit } from '../lib/audit'
 import { articlePath } from '../lib/paths'
 import { firstVideo } from '../lib/embeds'
@@ -24,7 +25,7 @@ import { refreshSite, storyChange } from '../site/refresh'
 import { updateSearch } from '../site/search-index'
 import { lastChange, liveUpdates } from '../site/story'
 import { fingerprint } from './fingerprint'
-import { actionProblem, canEditStory, isSensitive, stageOf, type Action } from './rules'
+import { actionProblem, canEditStory, isSensitive, needsPhoto, stageOf, type Action } from './rules'
 
 /** Set only by our own server code. Nothing in a web request can fill this in. */
 export type ArticleContext = {
@@ -39,14 +40,21 @@ export type ArticleContext = {
   articleTidy?: boolean
   isDraftSave?: boolean
   isRestoringVersion?: boolean
-  articleEvents?: { action: string; details?: Record<string, unknown> }[]
-  articleLiveBefore?: {
-    slug: string
-    language: 'hi' | 'en'
-    isLive: boolean
-    change: string | null
-  } | null
+  /** One entry for each story: the "Publish" button above the list saves many at the same moment. */
+  articleSaves?: Map<number, ArticleSave>
 }
+type LiveBefore = {
+  slug: string
+  language: 'hi' | 'en'
+  isLive: boolean
+  change: string | null
+} | null
+type ArticleSave = {
+  events: { action: string; details?: Record<string, unknown> }[]
+  liveBefore: LiveBefore
+}
+/** A story that is being made has no number yet. Only one can be made at a time. */
+const NEW_STORY = 0
 
 /** Only the server fills these in. Whatever a browser sends for them is ignored. */
 const SERVER_FIELDS = [
@@ -67,11 +75,21 @@ type Problem = { path: string; message: string }
 
 const fail = (errors: Problem[]) => new ValidationError({ collection: 'articles', errors })
 
+/** Says which story and what is missing. Above the list, this message is all that people see. */
+function refuse(problems: Problem[], story: Partial<Article>, req: PayloadRequest) {
+  const language = adminLanguage(req.i18n?.language)
+  const error = fail(problems)
+  const reasons = problems.map(({ message }) => say(message, language)).join(' ')
+  error.message = [story.headline?.trim(), reasons].filter(Boolean).join(': ')
+  return error
+}
+
 /** Remembers how the save was asked for, because later steps cannot see it. */
 export const rememberSaveType: CollectionBeforeOperationHook = ({ args, operation, context }) => {
   if (operation === 'create' || operation === 'update' || operation === 'restoreVersion') {
     context.isDraftSave = (args as { draft?: boolean }).draft === true
     if (operation !== 'restoreVersion') context.isRestoringVersion = false
+    context.articleSaves = new Map()
   }
 }
 
@@ -92,7 +110,7 @@ export async function publishProblems(
   need(idOf(story.section), 'section', 'सेक्शन चुनें।')
 
   const imageId = idOf(story.leadImage)
-  need(imageId, 'leadImage', 'मुख्य फ़ोटो लगाएँ।')
+  need(imageId || !needsPhoto(story), 'leadImage', 'मुख्य फ़ोटो लगाएँ।')
   if (imageId) {
     const image = await payload.findByID({
       collection: 'media',
@@ -247,10 +265,12 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
   req,
 }) => {
   const context = req.context as ArticleContext
+  // Taken now: the database calls below may replace the object around it, but not the list itself.
+  const saves = (context.articleSaves ??= new Map())
   const { payload, user } = req
   const before = operation === 'update' ? (originalDoc as Article) : undefined
   const now = new Date().toISOString()
-  const events: NonNullable<ArticleContext['articleEvents']> = []
+  const events: ArticleSave['events'] = []
   const action = context.articleAction
   const byScheduler = context.articleScheduler
   const trustedServerCode = !user
@@ -355,7 +375,7 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
         throw fail([{ path: 'publishAt', message: 'आगे का समय चुनें।' }])
       }
       const problems = await publishProblems(story, payload, req)
-      if (problems.length) throw fail(problems)
+      if (problems.length) throw refuse(problems, story, req)
       data.workflow = 'scheduled'
       data.publishAt = new Date(time).toISOString()
       data.scheduledBy = idOf(user)
@@ -396,7 +416,7 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
       throw new APIError('हटाई गई खबर को पहले दोबारा ड्राफ़्ट बनाएँ।', 400, undefined, true)
     }
     const problems = imported ? [] : await publishProblems(story, payload, req)
-    if (problems.length) throw fail(problems)
+    if (problems.length) throw refuse(problems, story, req)
 
     const newNotes = data.correctionNotes.filter((item: Note) => !item.published)
     data.correctionNotes = data.correctionNotes.map((item: Note) => ({ ...item, published: true }))
@@ -432,11 +452,10 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
   data.videoId = video?.id ?? null
   data.videoUpright = video?.upright ?? false
 
-  // Read req.context again: every database call above may have replaced the object.
-  Object.assign(req.context, {
-    articleEvents: events,
+  saves.set(before?.id ?? NEW_STORY, {
+    events,
     // A removed story that returns with a new address still needs a redirect from the old one.
-    articleLiveBefore: live?.slug
+    liveBefore: live?.slug
       ? {
           slug: live.slug,
           language: live.language,
@@ -444,16 +463,22 @@ export const guardArticle: CollectionBeforeChangeHook<Article> = async ({
           change: isLive ? lastChange(live, liveUpdates(live)) : null,
         }
       : null,
-  } satisfies ArticleContext)
+  })
   return data
 }
 
-export const afterArticleChange: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+export const afterArticleChange: CollectionAfterChangeHook<Article> = async ({
+  doc,
+  operation,
+  req,
+}) => {
   const context = req.context as ArticleContext
-  const events = context.articleEvents ?? []
-  const before = context.articleLiveBefore
-  context.articleEvents = []
-  context.articleLiveBefore = null
+  const key = operation === 'create' ? NEW_STORY : doc.id
+  const { events, liveBefore: before } = context.articleSaves?.get(key) ?? {
+    events: [],
+    liveBefore: null,
+  }
+  context.articleSaves?.delete(key)
 
   for (const event of events) {
     await audit(req, {
@@ -474,12 +499,12 @@ export const afterArticleChange: CollectionAfterChangeHook<Article> = async ({ d
     const isNew = doc._status === 'published' && doc.slug && !moved
     refreshSite(isNew ? storyChange({ slug: doc.slug!, language: doc.language }) : 'all')
   }
-  if (!context.articleImport) announce(newsForSearch(doc, before ?? null))
+  if (!context.articleImport) announce(newsForSearch(doc, before))
   return doc
 }
 
 /** Addresses that search engines should look at again. Small spelling changes are not worth a visit. */
-function newsForSearch(doc: Article, before: ArticleContext['articleLiveBefore']): string[] {
+function newsForSearch(doc: Article, before: LiveBefore): string[] {
   const old = before && articlePath(before)
   if (doc.workflow === 'removed') return old ? [old] : []
   if (doc._status !== 'published' || !doc.slug) return []

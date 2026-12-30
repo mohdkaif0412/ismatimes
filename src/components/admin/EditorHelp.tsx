@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { adminLanguage, say, sayOne } from '../../admin/words'
 import { hintsFor } from '../../admin/hints'
 import { idOf, idsOf } from '../../lib/relation'
-import { isSensitive } from '../../workflow/rules'
+import { isSensitive, needsPhoto } from '../../workflow/rules'
 
 const useWords = () => {
   const language = adminLanguage(useTranslation().i18n.language)
@@ -73,6 +73,9 @@ export function Checklist() {
       seoTitle: value('seoTitle'),
       relatedStories: value('relatedStories'),
       sources: fields.sources?.rows?.length ?? 0,
+      links: (fields.sources?.rows ?? []).map((_, i) => ({
+        url: fields[`sources.${i}.url`]?.value,
+      })),
     }
   })
   const photoId = idOf(story.leadImage)
@@ -82,7 +85,9 @@ export function Checklist() {
     { label: 'हेडलाइन', ok: has(story.headline), field: 'headline', tab: 0 },
     { label: 'सारांश', ok: has(story.summary), field: 'summary', tab: 0 },
     { label: 'पूरी खबर', ok: hasWords(story.body), field: 'body', tab: 0 },
-    { label: 'मुख्य फ़ोटो', ok: Boolean(photoId), field: 'leadImage', tab: 1 },
+    ...(photoId || needsPhoto({ label: story.label, sources: story.links })
+      ? [{ label: 'मुख्य फ़ोटो', ok: Boolean(photoId), field: 'leadImage', tab: 1 }]
+      : []),
     ...(photo
       ? [
           { label: 'फ़ोटो का विवरण', ok: has(photo.alt), field: 'leadImage', tab: 1 },

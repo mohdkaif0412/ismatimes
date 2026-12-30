@@ -14,6 +14,7 @@
   --good: #1d6b3c;
   --warn: #8a5a00;
   --bad: #b3182d;
+  --field-line: color-mix(in srgb, var(--soft) 45%, var(--line));
   --theme-bg: var(--page);
   --theme-text: var(--ink);
 }
@@ -261,10 +262,168 @@ body {
   color: var(--on-button);
 }
 
-/* Buttons, fields and lists */
+/*
+ * One family of buttons everywhere: the main step is filled, other steps have a border, and what
+ * cannot be undone is red. Large enough for a finger, and the same height side by side.
+ */
+.btn {
+  --btn-font-weight: 600;
+  border-radius: 8px;
+}
+.btn--size-medium:is(
+  .btn--style-primary,
+  .btn--style-secondary,
+  .btn--style-error,
+  .btn--style-subtle
+) {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+.btn--style-primary {
+  --hover-bg: color-mix(in srgb, var(--button) 88%, var(--highlight));
+}
+.btn--style-primary:not(.btn--disabled):hover {
+  background-color: var(--hover-bg);
+}
+.btn--style-secondary {
+  --bg-color: var(--card);
+  --btn-border: 1px solid var(--field-line);
+  --color: var(--ink);
+  --hover-bg: var(--paper);
+  --hover-btn-border: 1px solid var(--accent);
+  --hover-color: var(--ink);
+}
+.btn--style-secondary.btn--disabled {
+  --bg-color: transparent;
+  --btn-border: 1px solid var(--line);
+  --color: var(--soft);
+  --hover-bg: transparent;
+  --hover-btn-border: 1px solid var(--line);
+  --hover-color: var(--soft);
+}
+
+a.list-create-new-doc__create-new-button,
+a.list-create-new-doc__create-new-button:hover {
+  align-items: center;
+  background: var(--button);
+  border-radius: 8px;
+  color: var(--on-button);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 16px;
+}
+.search-bar .pill,
+.list-controls .search-bar__actions .pill {
+  border-color: var(--field-line);
+  border-radius: 8px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+}
+.search-bar .pill:hover {
+  border-color: var(--accent);
+}
+
+/* The steps for all ticked stories */
+.list-selection {
+  align-items: center;
+  color: var(--soft);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.list-selection > span:first-child {
+  color: var(--ink);
+  font-weight: 600;
+  margin-right: 4px;
+}
+/* The dashes between the groups. */
+.list-selection > span:not(:first-child) {
+  display: none;
+}
+.list-selection__actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn.list-selection__button {
+  background: var(--card);
+  border: 1px solid var(--field-line);
+  color: var(--ink);
+  font-size: 14px;
+  margin: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  text-decoration: none;
+}
+.btn.list-selection__button:hover {
+  background: var(--paper);
+  border-color: var(--accent);
+}
+/* "Publish" always follows "Edit". */
+.edit-many__toggle + .btn.list-selection__button {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--on-button);
+}
+.btn.list-selection__button.delete-documents__toggle {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--card));
+  color: var(--bad);
+}
+.btn.list-selection__button.delete-documents__toggle:hover {
+  background: color-mix(in srgb, var(--bad) 8%, var(--card));
+  border-color: var(--bad);
+}
+
+/* "Are you sure?" */
+.confirmation-modal {
+  padding: 16px;
+}
+.confirmation-modal::before {
+  background: #0a0f19;
+  opacity: 0.55;
+}
+.confirmation-modal::after {
+  backdrop-filter: blur(2px);
+}
+.confirmation-modal__wrapper {
+  background: var(--card);
+  border-radius: 12px;
+  border-top: 3px solid var(--highlight);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.3);
+  gap: 24px;
+  max-width: 460px;
+  padding: 28px;
+  width: 100%;
+}
+.confirmation-modal__content :is(h1, h2) {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.confirmation-modal__content {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.confirmation-modal__controls {
+  justify-content: flex-end;
+}
+.confirmation-modal__controls .btn {
+  min-height: 44px;
+}
+
+/* The top row of a story */
+.doc-controls__controls :is(.btn, .preview-btn, .live-preview-toggler) {
+  border-radius: 8px;
+  min-height: 40px;
+}
+.doc-controls__controls :is(.preview-btn, .live-preview-toggler) {
+  width: 40px;
+}
+
+/* Fields and lists */
 .btn--style-primary {
   --bg-color: var(--button);
-  --hover-bg: var(--button);
   --color: var(--on-button);
   --hover-color: var(--on-button);
   background-color: var(--button);
@@ -272,9 +431,6 @@ body {
 }
 .btn--style-primary.btn--disabled {
   opacity: 0.5;
-}
-.btn {
-  border-radius: 6px;
 }
 :is(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
@@ -306,14 +462,6 @@ body {
   border-radius: 8px;
 }
 
-a.list-create-new-doc__create-new-button {
-  background: var(--button);
-  color: var(--on-button);
-  font-weight: 600;
-}
-a.list-create-new-doc__create-new-button:hover {
-  background: var(--button);
-}
 .collection-list .list-header {
   padding-top: 20px;
 }
@@ -353,14 +501,6 @@ a.list-create-new-doc__create-new-button:hover {
   margin-bottom: calc(var(--base) * 1.2);
   padding: 14px;
 }
-.workflow-panel .btn--style-secondary {
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.workflow-panel .btn--style-secondary:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
 .stage {
   border-radius: 99px;
   display: inline-block;
@@ -390,25 +530,84 @@ a.list-create-new-doc__create-new-button:hover {
   --tone: var(--bad);
 }
 
-/* Login: the brand on the left, the form on the right */
-.login {
+/*
+ * Every page before the panel: login, the code, forgotten password, new password, first account.
+ * One card that fits the window: the brand on the left, the form on the right. On a phone the
+ * brand is a slim band on top. Nothing is cut off: with very large letters the page can scroll.
+ */
+.template-minimal {
+  --gap: 16px;
+  --pad: 40px;
+  --rings: repeating-radial-gradient(
+    circle at 50% calc(50% - 37px),
+    transparent 0 47px,
+    rgb(227 167 47 / 0.16) 47px 48px
+  );
   background: var(--brand);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px;
 }
-.login .template-minimal__wrap {
+.template-minimal .template-minimal__wrap {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  max-width: 420px;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  max-width: 920px;
   overflow: hidden;
-  padding: 0 32px 32px;
+}
+.it-login-page,
+.template-minimal:not(.login) .template-minimal__wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: min(540px, 100dvh - 32px);
+}
+/* Payload draws some of these pages itself, without our logo. There the panel is painted here. */
+.login__brand,
+.template-minimal:not(.login) .template-minimal__wrap::before {
+  background-color: #14243b;
+  border-right: 3px solid var(--highlight);
+  color: #fff;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin: 0;
 }
 .login__brand {
-  background: #0f1b2d;
-  border-bottom: 3px solid var(--highlight);
+  align-items: center;
+  background-image: var(--rings);
+  display: flex;
   justify-content: center;
-  margin: 0 -32px 28px;
-  padding: 28px 24px 24px;
+  padding: 24px;
   width: auto;
+}
+.template-minimal:not(.login) .template-minimal__wrap::before {
+  background-image:
+    url('/brand/symbol.webp'),
+    radial-gradient(circle at 50% calc(50% - 37px), #0f1b2d 46px, transparent 47px), var(--rings);
+  background-position:
+    50% calc(50% - 37px),
+    0 0,
+    0 0;
+  background-repeat: no-repeat;
+  background-size:
+    auto 61px,
+    100% 100%,
+    100% 100%;
+  content: 'ISMA TIMES';
+  display: grid;
+  font:
+    700 26px/1.3 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: 0.03em;
+  padding-top: 80px;
+  place-items: center;
+}
+.template-minimal:not(.login) .template-minimal__wrap > * {
+  align-self: center;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+  padding: 24px var(--pad);
 }
 .it-login {
   color: #fff;
@@ -428,13 +627,225 @@ a.list-create-new-doc__create-new-button:hover {
   font-size: 15px;
   margin: 4px 0 0;
 }
-.login .it-switch {
-  display: flex;
-  margin: 24px auto 0;
-  width: max-content;
+.it-login-page > :is(.it-login-form, .it-two-step) {
+  align-self: end;
+  gap: var(--gap);
+  grid-column: 2;
+  max-width: none;
+  min-width: 0;
+  padding: 24px var(--pad) 0;
 }
-.login .form-submit .btn {
+.it-login-page .it-login-form > div:not([hidden]) {
+  gap: var(--gap);
+}
+.it-login-page .it-switch {
+  align-self: start;
+  grid-column: 2;
+  justify-self: start;
+  margin: 14px var(--pad) 24px;
+}
+.it-login-page .it-two-step {
+  gap: 10px;
+  max-width: none;
+}
+.template-minimal :is(h1, h2) {
+  font-size: 1.5rem;
+  line-height: 1.4;
+  margin: 0;
+}
+.template-minimal p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.template-minimal input:not([type='checkbox']) {
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 8px;
+  min-height: 48px;
+}
+.template-minimal .btn--size-large {
+  border-radius: 8px;
+  font-weight: 600;
+  min-height: 48px;
+}
+.it-login-page .it-check {
+  margin: 0;
+}
+.template-minimal .it-eye {
+  height: 48px;
+}
+.template-minimal :is(input, button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.template-minimal .it-main-button {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--on-button);
+}
+.template-minimal .form-submit .btn {
   width: 100%;
+}
+/* The picture for the app on one side, the letters for typing on the other. */
+.it-login-page .it-scan {
+  align-items: center;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 144px minmax(0, 1fr);
+}
+.it-login-page .it-qr {
+  border: 1px solid var(--line);
+  width: 100%;
+}
+.it-login-page .it-codes {
+  background: var(--paper);
+  border-radius: 8px;
+  gap: 4px 24px;
+  padding: 10px 16px;
+}
+
+@media (max-width: 760px) {
+  .template-minimal {
+    --gap: 14px;
+    --pad: 20px;
+    padding: 12px;
+  }
+  .template-minimal .template-minimal__wrap {
+    max-width: 460px;
+  }
+  .it-login-page,
+  .template-minimal:not(.login) .template-minimal__wrap {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .login__brand,
+  .template-minimal:not(.login) .template-minimal__wrap::before {
+    --rings: repeating-radial-gradient(
+      circle at 42px 50%,
+      transparent 0 31px,
+      rgb(227 167 47 / 0.16) 31px 32px
+    );
+    border-bottom: 3px solid var(--highlight);
+    border-right: 0;
+    grid-row: 1;
+    padding: 10px 20px;
+  }
+  .login__brand {
+    justify-content: flex-start;
+  }
+  .template-minimal:not(.login) .template-minimal__wrap::before {
+    background-image:
+      url('/brand/symbol.webp'),
+      radial-gradient(circle at 42px 50%, #0f1b2d 21px, transparent 22px), var(--rings);
+    background-position:
+      37px 50%,
+      0 0,
+      0 0;
+    background-size:
+      auto 28px,
+      100% 100%,
+      100% 100%;
+    box-sizing: border-box;
+    font-size: 19px;
+    min-height: 67px;
+    padding-left: 78px;
+    place-items: center start;
+  }
+  .it-login {
+    column-gap: 14px;
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    text-align: left;
+  }
+  .it-login .it-tile-logo {
+    align-self: center;
+    grid-row: 1 / span 2;
+    height: 44px;
+    width: 44px;
+  }
+  .it-login .it-tile-logo img {
+    height: 28px;
+  }
+  .it-login strong {
+    font-size: 19px;
+    margin: 0;
+  }
+  .it-login p {
+    font-size: 13px;
+    margin: 0;
+  }
+  .it-login-page > :is(.it-login-form, .it-two-step),
+  .it-login-page .it-switch,
+  .template-minimal:not(.login) .template-minimal__wrap > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .it-login-page > :is(.it-login-form, .it-two-step) {
+    padding-top: 18px;
+  }
+  .it-login-page .it-switch {
+    margin: 10px var(--pad) 18px;
+  }
+  .template-minimal :is(h1, h2) {
+    font-size: 1.25rem;
+  }
+}
+/* Low windows: small laptops with many toolbars, and small phones. */
+@media (max-height: 640px) {
+  .template-minimal {
+    --gap: 10px;
+    padding-block: 8px;
+  }
+  .it-login-page .it-two-step {
+    gap: 6px;
+  }
+  .it-login-page .it-scan {
+    grid-template-columns: 124px minmax(0, 1fr);
+  }
+  .it-login-page > :is(.it-login-form, .it-two-step) {
+    padding-top: 14px;
+  }
+  .it-login-page .it-switch {
+    margin-block: 8px 12px;
+  }
+  .template-minimal:not(.login) .template-minimal__wrap > * {
+    padding-block: 10px;
+  }
+  .it-login-page .it-login-form {
+    --gap: 8px;
+  }
+  .it-login-page .it-login-form :is(input, .it-eye, .it-main-button) {
+    height: 44px;
+    min-height: 44px;
+  }
+  .it-login-page p {
+    line-height: 1.4;
+  }
+  .template-minimal .create-first-user {
+    gap: 4px;
+  }
+  .template-minimal .create-first-user > form > .field-type {
+    margin-bottom: 6px;
+  }
+  .template-minimal .create-first-user :is(input, .it-eye) {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+/* The smallest phones: room for a message of two lines under the code. */
+@media (max-width: 400px) and (max-height: 640px) {
+  .login__brand {
+    padding-block: 5px;
+  }
+  .it-login-page .it-scan {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  /* The language was chosen one page earlier. Letters are wider on some phones. */
+  .it-login-page:has(.it-two-step) .it-switch {
+    display: none;
+  }
+  .it-login-page > :is(.it-login-form, .it-two-step):has(+ .it-switch) {
+    padding-bottom: 12px;
+  }
 }
 
 /* Dashboard */
@@ -1846,17 +2257,6 @@ a.it-tile:hover {
 }
 
 /* The login in two steps, and the same parts on the page of an account. */
-.it-login-page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-}
-.it-login-page--alone {
-  max-width: 528px;
-  margin: 0 auto;
-  padding: 15vh 24px 48px;
-}
 .it-login-form,
 .it-two-step,
 .it-second-step {

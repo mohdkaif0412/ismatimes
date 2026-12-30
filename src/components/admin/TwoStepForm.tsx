@@ -89,7 +89,7 @@ export function TwoStepForm({
   return (
     <form method="post" onSubmit={send} className="it-login-form">
       {isReset && <h1>{t('नया पासवर्ड')}</h1>}
-      {first && !isReset && <h1 className="it-hidden">{t('लॉगिन करें')}</h1>}
+      {first && !isReset && <h1>{t('लॉगिन करें')}</h1>}
       {/* Kept in the page while the code is asked, so both are sent together. */}
       <div hidden={!first}>
         {!isReset && (

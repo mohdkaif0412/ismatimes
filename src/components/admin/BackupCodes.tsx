@@ -82,16 +82,18 @@ export function ScanCode({
           language,
         )}
       </p>
-      {/* Drawn on our own server, so the secret goes nowhere else. */}
-      <div
-        className="it-qr"
-        role="img"
-        aria-label={say('ऐप के लिए QR कोड', language)}
-        dangerouslySetInnerHTML={{ __html: qr }}
-      />
-      <p>
-        {say('स्कैन नहीं हो रहा? ऐप में यह लिखें:', language)} <code>{secret}</code>
-      </p>
+      <div className="it-scan">
+        {/* Drawn on our own server, so the secret goes nowhere else. */}
+        <div
+          className="it-qr"
+          role="img"
+          aria-label={say('ऐप के लिए QR कोड', language)}
+          dangerouslySetInnerHTML={{ __html: qr }}
+        />
+        <p>
+          {say('स्कैन नहीं हो रहा? ऐप में यह लिखें:', language)} <code>{secret}</code>
+        </p>
+      </div>
     </div>
   )
 }
