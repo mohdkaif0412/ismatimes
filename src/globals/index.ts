@@ -380,6 +380,17 @@ export const SiteSettings: GlobalConfig = {
           'सरकार की हिन्दी और अंग्रेज़ी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।',
       },
     },
+    {
+      name: 'unNewsDrafts',
+      type: 'checkbox',
+      label: 'UN News की नई खबरें अपने आप ड्राफ़्ट में लाएँ',
+      // The owner asked for it on 30 December 2026.
+      defaultValue: true,
+      admin: {
+        description:
+          'संयुक्त राष्ट्र की खबरें हर 30 मिनट में ड्राफ़्ट बनकर आती हैं, एक दिन में ज़्यादा से ज़्यादा 20। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।',
+      },
+    },
     { name: 'showAds', type: 'checkbox', label: 'विज्ञापन दिखाएँ', defaultValue: true },
   ],
 }

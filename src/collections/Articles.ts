@@ -12,6 +12,7 @@ import {
 } from '../workflow/article-hooks'
 import type { Article } from '../payload-types'
 import { pibEndpoint } from '../pib/endpoint'
+import { unNewsEndpoint } from '../un-news/endpoint'
 import { workflowEndpoint } from '../workflow/endpoint'
 import { canEditStory, isPibRelease, STAGE_LABELS, STAGES } from '../workflow/rules'
 
@@ -115,7 +116,7 @@ export const Articles: CollectionConfig = {
     delete: allow('editor'),
   },
   versions: { drafts: { autosave: { interval: 2000 } }, maxPerDoc: 100 },
-  endpoints: [workflowEndpoint, pibEndpoint],
+  endpoints: [workflowEndpoint, pibEndpoint, unNewsEndpoint],
   hooks: {
     beforeOperation: [rememberSaveType],
     beforeChange: [guardArticle],

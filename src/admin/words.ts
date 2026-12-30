@@ -24,6 +24,25 @@ const ENGLISH: Record<string, string> = {
   'सरकार की हिन्दी और अंग्रेज़ी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
     'Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
 
+  // Stories from UN News
+  'UN News से आई': 'From UN News',
+  'UN News की नई खबरें अभी लाएँ': 'Bring new UN News stories now',
+  'UN News से ला रहे हैं… एक मिनट तक लग सकता है': 'Bringing them from UN News… this can take a minute',
+  'कोई नई खबर नहीं है, या आज की 20 खबरें आ चुकी हैं।':
+    'There are no new stories, or the 20 stories of today are already here.',
+  'UN News की वेबसाइट से जवाब नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।':
+    'The UN News website did not answer. Please try again in a little while.',
+  'UN News की वेबसाइट ने अपनी खबरों की सूची देने से मना कर दिया। बाद में फिर कोशिश करें।':
+    'The UN News website refused to give us its list of stories. Please try again later.',
+  'UN News की सूची पहले जैसी नहीं दिखती, इसलिए पढ़ी नहीं जा सकी। डेवलपर को बताएँ।':
+    'The list of UN News looks different than before, so it could not be read. Tell the developer.',
+  'खबरें नहीं लाई जा सकीं। डेवलपर को बताएँ।': 'The stories could not be brought. Tell the developer.',
+  'पूरी खबर अभी नहीं आई है। खबर लिखें और [TEXT MISSING] वाली लाइन हटाएँ।':
+    'The full text is still missing. Add the text and delete the line with [TEXT MISSING].',
+  'UN News की नई खबरें अपने आप ड्राफ़्ट में लाएँ': 'Bring UN News as drafts',
+  'संयुक्त राष्ट्र की खबरें हर 30 मिनट में ड्राफ़्ट बनकर आती हैं, एक दिन में ज़्यादा से ज़्यादा 20। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
+    'Stories of the United Nations arrive as drafts every 30 minutes, at most 20 a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
+
   // The onboarding guide. The texts of its steps are in guides.ts.
   'ऑनबोर्डिंग गाइड': 'Onboarding guide',
   'आपकी भूमिका': 'Your role',

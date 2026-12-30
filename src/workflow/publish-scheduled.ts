@@ -7,6 +7,7 @@ import { log } from '../lib/server/log'
 import { watchSpeed } from '../lib/server/speed'
 import { forgetUnconfirmed } from '../lib/server/subscribers'
 import { watchPib } from '../pib/bring'
+import { watchUnNews } from '../un-news/bring'
 import type { ArticleContext } from './article-hooks'
 import { sendNewsletters } from './send-newsletters'
 
@@ -114,6 +115,9 @@ export const publishScheduledTask: TaskConfig = {
     )
     void watchPib(req.payload).catch((error: unknown) =>
       log('warn', 'PIB', 'The releases were not brought', { error }),
+    )
+    void watchUnNews(req.payload).catch((error: unknown) =>
+      log('warn', 'UN News', 'The stories were not brought', { error }),
     )
     return { output: {} }
   },

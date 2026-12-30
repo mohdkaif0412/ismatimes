@@ -2,7 +2,7 @@ import type { Block, Field, PayloadRequest } from 'payload'
 
 import { bilingualBlocks } from '../admin/bilingual'
 import { parseEmbed } from '../lib/embeds'
-import { isPibRelease } from '../workflow/rules'
+import { isFromAgency } from '../workflow/rules'
 
 const image = (name = 'image', required = true) =>
   ({ name, type: 'upload', relationTo: 'media', label: 'फ़ोटो', required }) as const
@@ -11,7 +11,7 @@ const image = (name = 'image', required = true) =>
 const neededFromStaff =
   (message: string) =>
   (value: unknown, { req, data }: { req: PayloadRequest; data?: object }) =>
-    Boolean(value) || !req.user || isPibRelease(data) || message
+    Boolean(value) || !req.user || isFromAgency(data) || message
 
 const ImageBlock: Block = {
   slug: 'image',
