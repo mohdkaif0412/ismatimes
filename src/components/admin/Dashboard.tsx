@@ -17,7 +17,7 @@ import { adminLanguage, say, sayOne, type AdminLanguage } from '../../admin/word
 import { idOf } from '../../lib/relation'
 import { fullDate, shortTime, startOfDayInIndia } from '../../lib/time'
 import type { Article } from '../../payload-types'
-import { STAGE_LABELS, stageOf } from '../../workflow/rules'
+import { needsPhoto, STAGE_LABELS, stageOf } from '../../workflow/rules'
 import { BackupNote } from './BackupNote'
 import { readThumb, Thumb } from './cells'
 import { GuideInvite } from './GuideCards'
@@ -386,7 +386,7 @@ async function Desk({ payload, user, language, t }: Part) {
         ],
       },
       sort: '-updatedAt',
-      limit: 5,
+      limit: 30,
       depth: 0,
       overrideAccess: false,
       user,
@@ -433,6 +433,10 @@ async function Desk({ payload, user, language, t }: Part) {
       ? [{ text: 'ब्रेकिंग न्यूज़ की पट्टी चालू है: देखें कि अब भी सही है', href: '/admin/globals/breaking-news' }] // prettier-ignore
       : []),
   ]
+  const lacksPhoto = (story: Article) => !idOf(story.leadImage) && needsPhoto(story)
+  const unfinished = (noPhoto.docs as Article[])
+    .filter((story) => lacksPhoto(story) || !story.summary || !idOf(story.section))
+    .slice(0, 5)
   const photos = await Promise.all(
     recent.docs.map((story) => readThumb(payload, idOf(story.leadImage))),
   )
@@ -495,18 +499,18 @@ async function Desk({ payload, user, language, t }: Part) {
               ))}
             </ul>
           </section>
-          {noPhoto.docs.length > 0 && (
+          {unfinished.length > 0 && (
             <section className="it-card it-card--warn">
               <h2>{t('जानकारी अधूरी है')}</h2>
               <ul className="it-tasks">
-                {(noPhoto.docs as Article[]).map((story) => (
+                {unfinished.map((story) => (
                   <li key={story.id}>
                     <a href={`${STORIES}/${story.id}`}>
                       <span>
                         {story.headline}
                         <small>
                           {[
-                            !idOf(story.leadImage) && t('मुख्य फ़ोटो'),
+                            lacksPhoto(story) && t('मुख्य फ़ोटो'),
                             !story.summary && t('सारांश'),
                             !idOf(story.section) && (language === 'en' ? sayOne('सेक्शन') : 'सेक्शन'),
                           ]

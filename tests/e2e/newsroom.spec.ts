@@ -136,6 +136,59 @@ async function isPublic(browser: Browser, id: number) {
   return cards.length === 1
 }
 
+test('ticked PIB releases are published together, and a story without a photo says why not', async ({
+  browser,
+}) => {
+  const editor = await logIn(browser, 'editor@example.com')
+  const { request } = editor
+  const section = await firstId(request, '/api/sections')
+  const authors = [await firstId(request, '/api/authors')]
+  const add = async (headline: string, label: string) => {
+    const url = 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1'
+    const response = await request.post('/api/articles?draft=true', {
+      headers,
+      data: {
+        headline,
+        label,
+        section,
+        authors,
+        summary: 'सारांश',
+        sources: [{ name: 'PIB', url }],
+      },
+    })
+    expect(response.status()).toBe(201)
+    return (await response.json()).doc.id as number
+  }
+  const releases = [
+    await add('साथ छपी पहली', 'press_release'),
+    await add('साथ छपी दूसरी', 'press_release'),
+  ]
+  const news = await add('साथ छपी बिना फ़ोटो', 'news')
+
+  const page = await editor.newPage()
+  await page.goto(`/admin/collections/articles?search=${encodeURIComponent('साथ छपी')}`)
+  await expect(page.locator('.table tbody tr')).toHaveCount(3)
+  await page.locator('.table thead input[type="checkbox"]').click()
+  const buttons = page.locator('.list-selection__button')
+  for (const box of await buttons.evaluateAll((all) => all.map((el) => el.clientHeight))) {
+    expect(box).toBeGreaterThanOrEqual(38)
+  }
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect(page.getByText('साथ छपी बिना फ़ोटो: Add a main photo.')).toBeVisible()
+  await expect(page.locator('.stage--published')).toHaveCount(2)
+
+  // Leaves the website as it was, for the tests after this one.
+  for (const id of releases) {
+    const removed = await request.post(`/api/articles/${id}/workflow`, {
+      headers,
+      data: { action: 'remove', note: 'जाँच पूरी' },
+    })
+    expect(removed.status()).toBe(200)
+  }
+  expect((await request.delete(`/api/articles/${news}`, { headers })).status()).toBe(200)
+})
+
 test('a visitor cannot open a preview', async ({ page }) => {
   expect((await page.goto('/preview/1/'))?.status()).toBe(404)
 })

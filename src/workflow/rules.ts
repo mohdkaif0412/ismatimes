@@ -80,6 +80,18 @@ export function canEditStory(person: Person | null | undefined, story: StoryStat
 export const isSensitive = (story: StoryState) =>
   Array.isArray(story.sensitiveKinds) && story.sensitiveKinds.length > 0
 
+/**
+ * Releases of the government arrive as text only, so they may appear without a photo. Every other
+ * story needs one. The website shows a story without a photo as text.
+ */
+export function needsPhoto(story: { label?: unknown; sources?: unknown }): boolean {
+  if (story.label !== 'press_release' || !Array.isArray(story.sources)) return true
+  return !story.sources.some(
+    (source: { url?: unknown } | null) =>
+      typeof source?.url === 'string' && /^https?:\/\/(www\.)?pib\.gov\.in\//i.test(source.url),
+  )
+}
+
 /** Why this person cannot take this step now, or null if they can. */
 export function actionProblem(
   action: Action,
