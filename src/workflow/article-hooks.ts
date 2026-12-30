@@ -26,7 +26,15 @@ import { refreshSite, storyChange } from '../site/refresh'
 import { updateSearch } from '../site/search-index'
 import { lastChange, liveUpdates } from '../site/story'
 import { fingerprint } from './fingerprint'
-import { actionProblem, canEditStory, isSensitive, needsPhoto, stageOf, type Action } from './rules'
+import {
+  actionProblem,
+  canEditStory,
+  isSensitive,
+  needsPhoto,
+  stageOf,
+  TEXT_MISSING,
+  type Action,
+} from './rules'
 
 /** Set only by our own server code. Nothing in a web request can fill this in. */
 export type ArticleContext = {
@@ -37,7 +45,7 @@ export type ArticleContext = {
   articleScheduler?: 'publish' | 'failed'
   /** An old story from WordPress keeps its date, and may lack things we ask for today. */
   articleImport?: { firstPublishedAt: string }
-  /** Old PIB drafts that nobody used. There are many, so the activity list leaves them out. */
+  /** Old drafts from PIB or UN News that nobody used. There are many, so the activity list leaves them out. */
   articleTidy?: boolean
   isDraftSave?: boolean
   isRestoringVersion?: boolean
@@ -131,6 +139,11 @@ export async function publishProblems(
   }
   need(story.headline?.trim(), 'headline', 'हेडलाइन लिखें।')
   need(story.summary?.trim(), 'summary', 'सारांश लिखें।')
+  need(
+    !JSON.stringify(story.body ?? '').includes(TEXT_MISSING),
+    'body',
+    'पूरी खबर अभी नहीं आई है। खबर लिखें और [TEXT MISSING] वाली लाइन हटाएँ।',
+  )
   need(story.label, 'label', 'खबर का प्रकार चुनें।')
   need(idsOf(story.authors).length, 'authors', 'कम से कम एक लेखक चुनें।')
   need(idOf(story.section), 'section', 'सेक्शन चुनें।')

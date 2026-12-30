@@ -547,7 +547,7 @@ const GUIDES: Guide[] = [
         ],
       },
       {
-        show: '.it-pib button',
+        show: '.it-bring button',
         title: ['अभी लाएँ', 'Get them now'],
         text: [
           'इंतज़ार न करना हो तो यह बटन दबाएँ। जो विज्ञप्ति पहले आ चुकी है, वह दोबारा नहीं आती।',
@@ -581,6 +581,71 @@ const GUIDES: Guide[] = [
         text: [
           'सिर्फ़ पढ़ी हुई विज्ञप्तियों पर निशान लगाएँ, फिर "छापें" और "पक्का करें" दबाएँ। कोई न छपे तो संदेश में उसकी हेडलाइन और कारण लिखा होगा।',
           'Tick only the releases you have read, then press "Publish" and "Confirm". If one is refused, the message gives its headline and the reason.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'un-news',
+    icon: 'documents',
+    from: 'sub_editor',
+    title: ['UN News की खबरें', 'Stories from UN News'],
+    about: [
+      'संयुक्त राष्ट्र की खबरें जाँचना और छापना।',
+      'Check stories of the United Nations and publish them.',
+    ],
+    steps: [
+      {
+        place: storyList('un_news') as Place,
+        show: '.it-tabs nav a[aria-current]',
+        title: ['UN News से आई खबरें', 'What came from UN News'],
+        text: [
+          'संयुक्त राष्ट्र की खबरें यहाँ ड्राफ़्ट बनकर आती हैं, एक दिन में ज़्यादा से ज़्यादा 20। पाठक इन्हें नहीं देख सकते।',
+          'Stories of the United Nations come here as drafts, at most 20 a day. Readers cannot see them.',
+        ],
+      },
+      {
+        show: '.it-bring button',
+        title: ['अभी लाएँ', 'Bring them now'],
+        text: [
+          'इंतज़ार न करना हो तो यह बटन दबाएँ। कुछ न आए तो इसके पास कारण लिखा होगा।',
+          'Press this if you do not want to wait. If nothing comes, the reason is written beside it.',
+        ],
+      },
+      {
+        show: '.it-story-cell',
+        sometimes: true,
+        title: ['खबर जाँचें', 'Check the text'],
+        text: [
+          'हेडलाइन दबाकर खबर खोलें और पूरी पढ़ें। [TEXT MISSING] लिखा हो तो पूरी खबर नहीं आई है: लिंक से खबर लाएँ और वह लाइन हटाएँ।',
+          'Press the headline to open the story, and read all of it. If it says [TEXT MISSING], the text did not come: bring it from the link and delete that line.',
+        ],
+      },
+      {
+        show: '.it-story-cell',
+        sometimes: true,
+        title: ['अपनी फ़ोटो लगाएँ, क्रेडिट रहने दें', 'Add your own photo, keep the credit'],
+        text: [
+          'UN News की फ़ोटो न लगाएँ, उनके अधिकार अलग हैं। अपनी फ़ोटो लगाएँ, उसके बिना खबर नहीं छपेगी। "UN News" का नाम, स्रोत और आख़िरी लाइन न हटाएँ।',
+          'Do not use photos of UN News, they have separate rights. Add one of ours: without it the story cannot be published. Keep the name "UN News", the source and the last line.',
+        ],
+      },
+      {
+        show: '.it-tabs',
+        upTo: 'sub_editor',
+        title: ['समीक्षा के लिए भेजें', 'Send it for review'],
+        text: [
+          'तैयार खबर को खोलकर समीक्षा के लिए भेजें। छापने का काम संपादक करते हैं।',
+          'Open a story that is ready and send it for review. Editors do the publishing.',
+        ],
+      },
+      {
+        show: '.it-tabs',
+        from: 'editor',
+        title: ['फिर छापें', 'Then publish'],
+        text: [
+          'खबर के पेज पर ऊपर "छापें" दबाएँ। अपने आप कुछ नहीं छपता।',
+          'Press "Publish" at the top of the page of the story. Nothing is published by itself.',
         ],
       },
     ],

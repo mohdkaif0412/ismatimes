@@ -1745,6 +1745,10 @@ export interface SiteSetting {
    * Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
    */
   pibDrafts?: boolean | null;
+  /**
+   * Stories of the United Nations arrive as drafts every 30 minutes, at most 20 a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.
+   */
+  unNewsDrafts?: boolean | null;
   showAds?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1869,6 +1873,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   allowGemini?: T;
   loadTagManager?: T;
   pibDrafts?: T;
+  unNewsDrafts?: T;
   showAds?: T;
   updatedAt?: T;
   createdAt?: T;
