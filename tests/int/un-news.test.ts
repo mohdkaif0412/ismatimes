@@ -2,21 +2,26 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { readStoryList, storyList } from '@/admin/links'
 import { bodyText } from '@/import/convert'
+import { forgetUntouched } from '@/incoming/bring'
+import { writerOf, type Item } from '@/incoming/feed'
+import { bringSource, readSource, watchSource, type Tools } from '@/incoming/source'
+import type { Language } from '@/incoming/text'
+import { mayRead, ownAddress, readPage } from '@/incoming/web'
 import { idsOf } from '@/lib/relation'
 import { bringPib, watchPib } from '@/pib/bring'
 import { storyData } from '@/site/seo'
-import { bringUnNews, forgetUntouchedUnNews, watchUnNews } from '@/un-news/bring'
-import { unNewsEndpoint } from '@/un-news/endpoint'
-import {
-  mayRead,
-  ownAddress,
-  parseFeed,
-  parseStory,
-  readFeed,
-  readStory,
-  writerOf,
-} from '@/un-news/read'
+import { bringSourceEndpoint } from '@/sources/endpoint'
+import { unNews } from '@/sources/un-news'
 import { openNewsroom, type Newsroom } from './newsroom'
+
+const parseFeed = unNews.list
+const parseStory = unNews.story
+const readFeed = readSource(unNews)
+const readStory = (item: Item) => readPage(item.url, unNews.host, item.language)
+const bringUnNews = (payload: Newsroom['payload'], tools: Tools, now?: Date) =>
+  bringSource(payload, unNews, tools, now)
+const watchUnNews = (payload: Newsroom['payload'], now: Date, tools: Tools & { isOn: boolean }) =>
+  watchSource(payload, unNews, 'unNewsDrafts', now, tools)
 
 /**
  * Written by hand in the shape of UN News: on 30 December 2026 the website answered every address
@@ -75,8 +80,8 @@ describe('reading UN News', () => {
     const lines = wrong.map((link) => line(2, { link }))
     expect(parseFeed(list(...lines, line(3)), 'en').map(({ id }) => id)).toEqual(['en-3'])
     expect(() => parseFeed(list(...lines), 'en')).toThrow('No story')
-    expect(() => ownAddress('//example.com/x')).toThrow('not on')
-    expect(ownAddress('/en/x').href).toBe('https://news.un.org/en/x')
+    expect(() => ownAddress('//example.com/x', unNews.host)).toThrow('not on')
+    expect(ownAddress('/en/x', unNews.host).href).toBe('https://news.un.org/en/x')
   })
 
   it('keeps paragraphs, headings, lists, quotes and links, and nothing else', () => {
@@ -177,7 +182,7 @@ describe('reading UN News', () => {
 describe('UN News drafts in the newsroom', () => {
   let room: Newsroom
   const tools = (...ids: number[]) => ({
-    feed: async (language: string) => (language === 'en' ? items(...ids) : []),
+    feed: async (language: Language) => (language === 'en' ? items(...ids) : []),
     page: async () => page(full),
   })
   const drafts = async () =>
@@ -202,6 +207,9 @@ describe('UN News drafts in the newsroom', () => {
       collection: 'sections',
       data: { name: 'दुनिया', nameEnglish: 'World', slug: 'world' },
     })
+    const settings = await room.payload.findGlobal({ slug: 'site-settings' })
+    expect(settings).toMatchObject({ unNewsDrafts: false, pibDrafts: true })
+    await room.payload.updateGlobal({ slug: 'site-settings', data: { unNewsDrafts: true } })
   })
 
   it('the first time only the newest 10 come, as drafts with a clear credit', async () => {
@@ -272,36 +280,54 @@ describe('UN News drafts in the newsroom', () => {
   })
 
   it('stand in their own list, apart from PIB', async () => {
-    for (const filter of ['pib', 'un_news', 'draft', 'mine', 'all'] as const) {
+    for (const filter of ['pib', 'free', 'draft', 'mine', 'all'] as const) {
       const query = new URLSearchParams(storyList(filter, { user: 1 }).split('?')[1])
       expect(readStoryList(query).filter).toBe(filter)
     }
-    const total = async (who: 'sub_editor' | 'reporter', filter: 'pib' | 'un_news') =>
+    // A bookmark of the old tab.
+    const old = new URLSearchParams({
+      'where[and][0][workflow][equals]': 'draft',
+      'where[and][1][sources.url][contains]': 'news.un.org/',
+    })
+    expect(readStoryList(old)).toEqual({ filter: 'free', section: '', source: 'un-news' })
+    const one = new URLSearchParams(storyList('free', { source: 'rbi' }).split('?')[1])
+    expect(readStoryList(one)).toEqual({ filter: 'free', section: '', source: 'rbi' })
+    const total = async (who: 'sub_editor' | 'reporter', filter: 'pib' | 'free') =>
       (await room.api(who, 'GET', `/articles?draft=true&${storyList(filter).split('?')[1]}`)).json
         .totalDocs
-    expect(await total('sub_editor', 'un_news')).toBe(25)
+    expect(await total('sub_editor', 'free')).toBe(25)
     expect(await total('sub_editor', 'pib')).toBe(0)
-    expect(await total('reporter', 'un_news')).toBe(0)
+    expect(await total('reporter', 'free')).toBe(0)
   })
 
   it('the button is closed for reporters and visitors, and says why it failed', async () => {
-    expect((await room.api('reporter', 'POST', '/articles/un-news')).status).toBe(403)
-    expect((await room.api(null, 'POST', '/articles/un-news')).status).toBe(403)
+    expect((await room.api('reporter', 'POST', '/articles/bring/un-news')).status).toBe(403)
+    expect((await room.api(null, 'POST', '/articles/bring/un-news')).status).toBe(403)
     const press = (status: number) => {
       vi.stubGlobal('fetch', async () => new Response('', { status }))
-      const req = { user: room.people.sub_editor.user, payload: room.payload }
-      return unNewsEndpoint.handler(req as never)
+      const req = {
+        user: room.people.sub_editor.user,
+        payload: room.payload,
+        routeParams: { source: 'un-news' },
+      }
+      return bringSourceEndpoint.handler(req as never)
     }
     await expect(press(503)).rejects.toThrow('जवाब नहीं मिला')
     await expect(press(404)).rejects.toThrow('मना कर दिया')
     await expect(press(200)).rejects.toThrow('पहले जैसी नहीं')
+    // Switched off, it does not even ask their website.
+    const set = (unNewsDrafts: boolean) =>
+      room.payload.updateGlobal({ slug: 'site-settings', data: { unNewsDrafts } })
+    await set(false)
+    await expect(press(404)).rejects.toThrow('स्रोत बंद है')
+    await set(true)
     vi.unstubAllGlobals()
   })
 
   it('leave after a week when nobody touched them', async () => {
-    expect(await forgetUntouchedUnNews(room.payload)).toBe(0)
+    expect(await forgetUntouched(room.payload, unNews.agency)).toBe(0)
     const later = new Date(Date.now() + 8 * 86_400_000)
-    expect(await forgetUntouchedUnNews(room.payload, later)).toBe(25)
+    expect(await forgetUntouched(room.payload, unNews.agency, later)).toBe(25)
     expect(await find(28)).toBeTruthy()
     expect((await bringUnNews(room.payload, tools(27), later)).added).toBe(0)
   })
@@ -346,7 +372,19 @@ describe('UN News drafts in the newsroom', () => {
         } as never,
         null,
       ).author[0]['@type']
-    expect(['un-news', 'pib', 'asha-devi'].map(kindOf)).toEqual([
+    expect(
+      [
+        'un-news',
+        'global-voices',
+        'mongabay-hindi',
+        'reserve-bank-of-india',
+        'pib',
+        'asha-devi',
+      ].map(kindOf),
+    ).toEqual([
+      'Organization',
+      'Organization',
+      'Organization',
       'Organization',
       'Organization',
       'Person',

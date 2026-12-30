@@ -7,7 +7,9 @@ import { log } from '../lib/server/log'
 import { watchSpeed } from '../lib/server/speed'
 import { forgetUnconfirmed } from '../lib/server/subscribers'
 import { watchPib } from '../pib/bring'
-import { watchUnNews } from '../un-news/bring'
+import { ORIGIN_IDS, ORIGINS } from '../incoming/origins'
+import { watchSource } from '../incoming/source'
+import { SOURCES } from '../sources'
 import type { ArticleContext } from './article-hooks'
 import { sendNewsletters } from './send-newsletters'
 
@@ -116,9 +118,13 @@ export const publishScheduledTask: TaskConfig = {
     void watchPib(req.payload).catch((error: unknown) =>
       log('warn', 'PIB', 'The releases were not brought', { error }),
     )
-    void watchUnNews(req.payload).catch((error: unknown) =>
-      log('warn', 'UN News', 'The stories were not brought', { error }),
-    )
+    // Each on its own, so that one that fails never stops another.
+    for (const id of ORIGIN_IDS) {
+      const { name, setting } = ORIGINS[id]
+      void watchSource(req.payload, SOURCES[id], setting).catch((error: unknown) =>
+        log('warn', name, 'The stories were not brought', { error }),
+      )
+    }
     return { output: {} }
   },
 }

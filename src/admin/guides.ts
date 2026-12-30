@@ -586,48 +586,57 @@ const GUIDES: Guide[] = [
     ],
   },
   {
-    id: 'un-news',
+    id: 'free-news',
     icon: 'documents',
     from: 'sub_editor',
-    title: ['UN News की खबरें', 'Stories from UN News'],
+    title: ['मुफ़्त स्रोतों की खबरें', 'Free news'],
     about: [
-      'संयुक्त राष्ट्र की खबरें जाँचना और छापना।',
-      'Check stories of the United Nations and publish them.',
+      'Global Voices, Mongabay और दूसरे स्रोतों की खबरें।',
+      'Stories from Global Voices, Mongabay and others.',
     ],
     steps: [
       {
-        place: storyList('un_news') as Place,
+        place: storyList('free') as Place,
         show: '.it-tabs nav a[aria-current]',
-        title: ['UN News से आई खबरें', 'What came from UN News'],
+        title: ['मुफ़्त स्रोतों से आई खबरें', 'What came from free sources'],
         text: [
-          'संयुक्त राष्ट्र की खबरें यहाँ ड्राफ़्ट बनकर आती हैं, एक दिन में ज़्यादा से ज़्यादा 20। पाठक इन्हें नहीं देख सकते।',
-          'Stories of the United Nations come here as drafts, at most 20 a day. Readers cannot see them.',
+          'दूसरों की वे खबरें यहाँ ड्राफ़्ट बनकर आती हैं जिन्हें हम छाप सकते हैं। पाठक इन्हें नहीं देख सकते।',
+          'Stories of others that we may publish come here as drafts. Readers cannot see them.',
+        ],
+      },
+      {
+        show: '.it-tabs__source',
+        title: ['स्रोत चुनें', 'Choose a source'],
+        text: [
+          'यहाँ एक स्रोत चुन सकते हैं। हर स्रोत के नियम अलग हैं।',
+          'Here you can choose one source. Every source has its own rules.',
         ],
       },
       {
         show: '.it-bring button',
+        sometimes: true,
         title: ['अभी लाएँ', 'Bring them now'],
         text: [
-          'इंतज़ार न करना हो तो यह बटन दबाएँ। कुछ न आए तो इसके पास कारण लिखा होगा।',
-          'Press this if you do not want to wait. If nothing comes, the reason is written beside it.',
+          'इंतज़ार न करना हो तो यह बटन दबाएँ। हर स्रोत की एक लाइन बताएगी कि कितनी खबरें आईं, या क्यों नहीं आईं।',
+          'Press this if you do not want to wait. One line for each source says how many came, or why none came.',
         ],
       },
       {
         show: '.it-story-cell',
         sometimes: true,
-        title: ['खबर जाँचें', 'Check the text'],
+        title: ['पहले नियम पढ़ें', 'Read the rules first'],
         text: [
-          'हेडलाइन दबाकर खबर खोलें और पूरी पढ़ें। [TEXT MISSING] लिखा हो तो पूरी खबर नहीं आई है: लिंक से खबर लाएँ और वह लाइन हटाएँ।',
-          'Press the headline to open the story, and read all of it. If it says [TEXT MISSING], the text did not come: bring it from the link and delete that line.',
+          'हेडलाइन दबाकर खबर खोलें। पूरी खबर के ऊपर लिखा है कि इस स्रोत की खबर में क्या बदल सकते हैं और क्या नहीं।',
+          'Press the headline to open the story. Above the text it says what you may change for this source, and what not.',
         ],
       },
       {
         show: '.it-story-cell',
         sometimes: true,
-        title: ['अपनी फ़ोटो लगाएँ, क्रेडिट रहने दें', 'Add your own photo, keep the credit'],
+        title: ['फ़ोटो और क्रेडिट', 'Photo and credit'],
         text: [
-          'UN News की फ़ोटो न लगाएँ, उनके अधिकार अलग हैं। अपनी फ़ोटो लगाएँ, उसके बिना खबर नहीं छपेगी। "UN News" का नाम, स्रोत और आख़िरी लाइन न हटाएँ।',
-          'Do not use photos of UN News, they have separate rights. Add one of ours: without it the story cannot be published. Keep the name "UN News", the source and the last line.',
+          'अपनी फ़ोटो लगाएँ, उसके बिना खबर नहीं छपेगी। लेखक और स्रोत का नाम न हटाएँ। [TEXT MISSING] लिखा हो तो मूल खबर से पूरी खबर लाएँ।',
+          'Add a photo of ours: without it the story cannot be published. Keep the names of the writer and the source. If it says [TEXT MISSING], bring the text from the original story.',
         ],
       },
       {
@@ -644,8 +653,8 @@ const GUIDES: Guide[] = [
         from: 'editor',
         title: ['फिर छापें', 'Then publish'],
         text: [
-          'खबर के पेज पर ऊपर "छापें" दबाएँ। अपने आप कुछ नहीं छपता।',
-          'Press "Publish" at the top of the page of the story. Nothing is published by itself.',
+          'खबर के पेज पर ऊपर "छापें" दबाएँ। कोई नियम टूटे तो संदेश बताएगा कि क्या ठीक करना है।',
+          'Press "Publish" at the top of the page of the story. If a rule is broken, the message says what to repair.',
         ],
       },
     ],

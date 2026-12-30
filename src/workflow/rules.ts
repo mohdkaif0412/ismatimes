@@ -1,4 +1,5 @@
 import { atLeast, type Role } from '../access/roles'
+import { isOrigin } from '../incoming/origins'
 import { idOf } from '../lib/relation'
 
 /**
@@ -92,26 +93,15 @@ export function isPibRelease(story: { label?: unknown; sources?: unknown } | und
   )
 }
 
-/** Stands in a draft of UN News whose page could not be read. Nothing with it can be published. */
+/** Stands in a draft whose text could not be read. Nothing with it can be published. */
 export const TEXT_MISSING = '[TEXT MISSING]'
 
-/** A story that UN News wrote. */
-const isUnNews = (story: { label?: unknown; sources?: unknown } | undefined) =>
-  story?.label === 'news' &&
-  Array.isArray(story.sources) &&
-  story.sources.some(
-    (source: { name?: unknown; url?: unknown } | null) =>
-      typeof source?.name === 'string' &&
-      /^UN News(,|$)/.test(source.name) &&
-      typeof source.url === 'string' &&
-      source.url.startsWith('https://news.un.org/'),
-  )
-
 /** The words of others stay as they are, so nobody has to add a title to a table in them. */
-export const isFromAgency = (story: { label?: unknown; sources?: unknown } | undefined) =>
-  isPibRelease(story) || isUnNews(story)
+export const isFromAgency = (
+  story: { label?: unknown; sources?: unknown; origin?: unknown } | undefined,
+) => isPibRelease(story) || isOrigin(story?.origin)
 
-/** The website shows a story without a photo as text. Only PIB may, never UN News. */
+/** The website shows a story without a photo as text. Only PIB may, never a free source. */
 export const needsPhoto = (story: { label?: unknown; sources?: unknown }) => !isPibRelease(story)
 
 /** Why this person cannot take this step now, or null if they can. */

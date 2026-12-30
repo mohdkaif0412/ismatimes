@@ -16,6 +16,7 @@ import * as migration_20261228_045609_second_steps from './20261228_045609_secon
 import * as migration_20261228_054422_english_pages from './20261228_054422_english_pages';
 import * as migration_20261229_180854_pib_drafts from './20261229_180854_pib_drafts';
 import * as migration_20261230_093627_un_news_drafts from './20261230_093627_un_news_drafts';
+import * as migration_20261230_142200_free_sources from './20261230_142200_free_sources';
 
 export const migrations = [
   {
@@ -106,6 +107,11 @@ export const migrations = [
   {
     up: migration_20261230_093627_un_news_drafts.up,
     down: migration_20261230_093627_un_news_drafts.down,
-    name: '20261230_093627_un_news_drafts'
+    name: '20261230_093627_un_news_drafts',
+  },
+  {
+    up: migration_20261230_142200_free_sources.up,
+    down: migration_20261230_142200_free_sources.down,
+    name: '20261230_142200_free_sources'
   },
 ];

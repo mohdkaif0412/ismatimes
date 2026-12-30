@@ -20,10 +20,10 @@ describe('onboarding guides', () => {
       'returned',
       'review',
       'pib',
-      'un-news',
+      'free-news',
     ])
     expect(names('editor')).toEqual([
-      'tour', 'write', 'photo', 'review', 'publish', 'pib', 'un-news', 'homepage', 'breaking', 'readers',
+      'tour', 'write', 'photo', 'review', 'publish', 'pib', 'free-news', 'homepage', 'breaking', 'readers',
     ]) // prettier-ignore
     expect(names('admin')).toEqual([...names('editor'), 'team', 'ads'])
     expect(guidesFor(null)).toEqual([])

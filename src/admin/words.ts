@@ -24,24 +24,63 @@ const ENGLISH: Record<string, string> = {
   'सरकार की हिन्दी और अंग्रेज़ी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
     'Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
 
-  // Stories from UN News
-  'UN News से आई': 'From UN News',
-  'UN News की नई खबरें अभी लाएँ': 'Bring new UN News stories now',
-  'UN News से ला रहे हैं… एक मिनट तक लग सकता है': 'Bringing them from UN News… this can take a minute',
-  'कोई नई खबर नहीं है, या आज की 20 खबरें आ चुकी हैं।':
-    'There are no new stories, or the 20 stories of today are already here.',
-  'UN News की वेबसाइट से जवाब नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।':
-    'The UN News website did not answer. Please try again in a little while.',
-  'UN News की वेबसाइट ने अपनी खबरों की सूची देने से मना कर दिया। बाद में फिर कोशिश करें।':
-    'The UN News website refused to give us its list of stories. Please try again later.',
-  'UN News की सूची पहले जैसी नहीं दिखती, इसलिए पढ़ी नहीं जा सकी। डेवलपर को बताएँ।':
-    'The list of UN News looks different than before, so it could not be read. Tell the developer.',
+  // Stories from free sources
+  'मुफ़्त स्रोतों से आई': 'Free news',
+  'सभी स्रोत': 'All sources',
+  'नई खबरें अभी लाएँ': 'Bring new stories now',
+  'ला रहे हैं… दो मिनट तक लग सकते हैं': 'Bringing them… this can take two minutes',
+  'कोई नई खबर नहीं है, या आज की सारी खबरें आ चुकी हैं।':
+    'There are no new stories, or all stories for today are already here.',
+  'यह स्रोत बंद है। एडमिन इसे साइट सेटिंग में चालू कर सकते हैं।':
+    'This source is switched off. An admin can turn it on in the site settings.',
+  'इसकी वेबसाइट से जवाब नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।':
+    'Its website did not answer. Please try again in a little while.',
+  'इसकी वेबसाइट ने अपनी सूची देने से मना कर दिया। बाद में फिर कोशिश करें।':
+    'Its website refused to give us its list. Please try again later.',
+  'इसकी सूची पहले जैसी नहीं दिखती, इसलिए पढ़ी नहीं जा सकी। डेवलपर को बताएँ।':
+    'Its list looks different than before, so it could not be read. Tell the developer.',
+  'यह स्रोत नहीं मिला।': 'This source was not found.',
   'खबरें नहीं लाई जा सकीं। डेवलपर को बताएँ।': 'The stories could not be brought. Tell the developer.',
   'पूरी खबर अभी नहीं आई है। खबर लिखें और [TEXT MISSING] वाली लाइन हटाएँ।':
     'The full text is still missing. Add the text and delete the line with [TEXT MISSING].',
   'UN News की नई खबरें अपने आप ड्राफ़्ट में लाएँ': 'Bring UN News as drafts',
-  'संयुक्त राष्ट्र की खबरें हर 30 मिनट में ड्राफ़्ट बनकर आती हैं, एक दिन में ज़्यादा से ज़्यादा 20। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
-    'Stories of the United Nations arrive as drafts every 30 minutes, at most 20 a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
+  'अभी बंद है: UN News की वेबसाइट हमें अपनी सूची नहीं देती। उनकी अनुमति मिलने पर ही चालू करें। हर 30 मिनट में देखा जाता है, एक दिन में ज़्यादा से ज़्यादा 20।':
+    'Off for now: the UN News website does not give us its list. Turn it on only when they allow it. It is checked every 30 minutes, at most 20 stories a day.',
+  'Global Voices की नई खबरें अपने आप ड्राफ़्ट में लाएँ': 'Bring Global Voices as drafts',
+  'Mongabay India की नई खबरें अपने आप ड्राफ़्ट में लाएँ': 'Bring Mongabay India as drafts',
+  'Mongabay Hindi की नई खबरें अपने आप ड्राफ़्ट में लाएँ': 'Bring Mongabay Hindi as drafts',
+  'रिज़र्व बैंक (RBI) की विज्ञप्तियाँ अपने आप ड्राफ़्ट में लाएँ':
+    'Bring releases of the Reserve Bank (RBI) as drafts',
+  'हर घंटे देखा जाता है, एक दिन में ज़्यादा से ज़्यादा 10। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
+    'It is checked every hour, at most 10 stories a day. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
+  'इस स्रोत के नियम': 'The rules of this source',
+  'Global Voices: आप इसे छोटा कर सकते हैं, बदल सकते हैं और अनुवाद कर सकते हैं। पहली लाइन और उसके दोनों लिंक रहने दें। छोटा करें या अनुवाद करें तो पहली लाइन में लिखें। उनकी फ़ोटो न लें, अपनी लगाएँ।':
+    'Global Voices: you may shorten, edit and translate it. Keep the first line and both of its links. If you shorten or translate it, say so in the first line. Do not use their photos, add one of ours.',
+  'Mongabay India: नई हेडलाइन लिखें, पर खबर न बदलें और अनुवाद न करें। सिर्फ़ वर्तनी या तारीख ठीक कर सकते हैं। पहली लाइन और सारे लिंक रहने दें। उनकी फ़ोटो न लें, अपनी लगाएँ।':
+    'Mongabay India: write a new headline, but do not change or translate the text. You may only correct spelling or a date. Keep the first line and all links. Do not use their photos, add one of ours.',
+  'Mongabay Hindi: नई हेडलाइन लिखें, पर खबर न बदलें और अनुवाद न करें। सिर्फ़ वर्तनी या तारीख ठीक कर सकते हैं। पहली लाइन और सारे लिंक रहने दें। उनकी फ़ोटो न लें, अपनी लगाएँ।':
+    'Mongabay Hindi: write a new headline, but do not change or translate the text. You may only correct spelling or a date. Keep the first line and all links. Do not use their photos, add one of ours.',
+  'UN News: खबर पूरी पढ़ें। "UN News" का नाम, स्रोत और आख़िरी लाइन रहने दें। उनकी फ़ोटो न लें, अपनी लगाएँ।':
+    'UN News: read all of it. Keep the name "UN News", the source and the last line. Do not use their photos, add one of ours.',
+  'रिज़र्व बैंक: एक शब्द भी न बदलें। RBI की वेबसाइट का लिंक न लगाएँ। मूल पता "स्रोत और जाँच" में है और सिर्फ़ न्यूज़रूम को दिखता है। अपनी फ़ोटो लगाएँ।':
+    'Reserve Bank: do not change a single word. Do not link to the RBI website. The original address is under "Sources and checks" and only the newsroom sees it. Add a photo of ours.',
+  'Mongabay की लिखित अनुमति': 'Written permission from Mongabay',
+  'सिर्फ़ एडमिन भर सकते हैं, और सिर्फ़ इसी खबर के लिए। नाम और तारीख दोनों भरने पर खबर बदली या अनुवाद की जा सकती है।':
+    'Only an admin can fill this in, and only for this story. With both the name and the date, the story may be changed or translated.',
+  'अनुमति किसने दी (नाम)': 'Who gave the permission (name)',
+  'अनुमति की तारीख': 'Date of the permission',
+  'Mongabay चाहता है कि आप नई हेडलाइन लिखें। अभी वही पुरानी हेडलाइन है।':
+    'Mongabay asks you to write a new headline. This is still the original one.',
+  'अनुवाद के लिए Mongabay की अनुमति चाहिए (rights@mongabay.com)। Mongabay Hindi की खबर लें, या अपनी खबर लिखें।':
+    'Translation needs permission from Mongabay (rights@mongabay.com). Use the story from Mongabay Hindi, or write your own.',
+  'रिज़र्व बैंक अपनी वेबसाइट का लिंक लगाने से पहले पूछने को कहता है। खबर से वह लिंक हटाएँ।':
+    'The Reserve Bank asks to be asked before anybody links to its website. Remove that link from the text.',
+  'पहली लाइन में लेखक का नाम, "Global Voices", मूल खबर का लिंक और लाइसेंस का लिंक रहना चाहिए।':
+    'The first line must keep the name of the writer, "Global Voices", the link to the original story and the link to the licence.',
+  'खबर का अनुवाद हुआ है। पहली लाइन के अंत में लिखें: "अनुवाद: ISMA TIMES"।':
+    'The story was translated. Add at the end of the first line: "अनुवाद: ISMA TIMES".',
+  'खबर छोटी की गई है। पहली लाइन के अंत में लिखें: "Shortened by ISMA TIMES."':
+    'The story was shortened. Add at the end of the first line: "Shortened by ISMA TIMES."',
 
   // The onboarding guide. The texts of its steps are in guides.ts.
   'ऑनबोर्डिंग गाइड': 'Onboarding guide',
@@ -750,6 +789,20 @@ const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
   [
     /^यह पेज अभी नहीं छप सकता। पहले यह जानकारी भरें: ([^]+)$/,
     (missing) => `This page cannot be published yet. First fill in: ${missing}`,
+  ],
+  [
+    /^Mongabay की खबर बदली नहीं जा सकती, सिर्फ़ वर्तनी या तारीख ठीक हो सकती है। यह बदला गया है: ([^]+)$/,
+    (changes) =>
+      `A Mongabay story may not be changed, only spelling or a date may be corrected. This was changed: ${changes}`,
+  ],
+  [
+    /^Mongabay की खबर के सारे लिंक रहने चाहिए। यह लिंक हट गया है: ([^]+)$/,
+    (url) => `All links of a Mongabay story must stay. This link is gone: ${url}`,
+  ],
+  [
+    /^रिज़र्व बैंक की विज्ञप्ति का एक शब्द भी नहीं बदला जा सकता। यह बदला गया है: ([^]+)$/,
+    (changes) =>
+      `Not a single word of a Reserve Bank release may be changed. This was changed: ${changes}`,
   ],
   [
     /^(.+), (\d+ × \d+)(?:, फ़ोन पर (\d+ × \d+))?$/,

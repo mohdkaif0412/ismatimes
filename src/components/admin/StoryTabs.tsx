@@ -2,6 +2,7 @@ import type { Payload, TypedUser } from 'payload'
 
 import { atLeast } from '../../access/roles'
 import { adminLanguage, say } from '../../admin/words'
+import { ORIGIN_IDS, ORIGINS } from '../../incoming/origins'
 import { StoryTabsBar } from './StoryTabsBar'
 
 type Props = { payload: Payload; user?: TypedUser | null; i18n: { language: string } }
@@ -12,17 +13,20 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
   const language = adminLanguage(i18n.language)
   const t = (text: string) => say(text, language)
   const isDesk = atLeast(user, 'sub_editor')
-  const { docs } = await payload.find({
-    collection: 'sections',
-    sort: 'order',
-    pagination: false,
-    depth: 0,
-  })
+  const [{ docs }, settings] = await Promise.all([
+    payload.find({ collection: 'sections', sort: 'order', pagination: false, depth: 0 }),
+    payload.findGlobal({ slug: 'site-settings', depth: 0 }),
+  ])
   const words = {
     added: t('नए ड्राफ़्ट'),
     some: t('नहीं आ सकीं, अगली बार फिर कोशिश होगी'),
     failed: t('सर्वर से जवाब नहीं आया। फिर कोशिश करें।'),
   }
+  // A source that is switched off is not offered.
+  const sources = ORIGIN_IDS.filter((id) => settings[ORIGINS[id].setting]).map((id) => ({
+    id,
+    name: ORIGINS[id].name,
+  }))
   return (
     <StoryTabsBar
       user={user.id}
@@ -35,7 +39,7 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
         ...(isDesk
           ? [
               { filter: 'pib' as const, label: t('PIB से आई') },
-              { filter: 'un_news' as const, label: t('UN News से आई') },
+              { filter: 'free' as const, label: t('मुफ़्त स्रोतों से आई') },
             ]
           : []),
         { filter: 'in_review', label: t('समीक्षा') },
@@ -46,7 +50,7 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
         isDesk
           ? {
               pib: {
-                path: 'pib',
+                sources: [{ path: 'pib' }],
                 words: {
                   ...words,
                   button: t('PIB की नई विज्ञप्तियाँ अभी लाएँ'),
@@ -54,18 +58,21 @@ export async function StoryTabs({ payload, user, i18n }: Props) {
                   none: t('कोई नई विज्ञप्ति नहीं है।'),
                 },
               },
-              un_news: {
-                path: 'un-news',
+              free: {
+                sources: sources.map(({ id, name }) => ({ path: `bring/${id}`, name })),
                 words: {
                   ...words,
-                  button: t('UN News की नई खबरें अभी लाएँ'),
-                  busy: t('UN News से ला रहे हैं… एक मिनट तक लग सकता है'),
-                  none: t('कोई नई खबर नहीं है, या आज की 20 खबरें आ चुकी हैं।'),
+                  button: t('नई खबरें अभी लाएँ'),
+                  busy: t('ला रहे हैं… दो मिनट तक लग सकते हैं'),
+                  none: t('कोई नई खबर नहीं है, या आज की सारी खबरें आ चुकी हैं।'),
                 },
               },
             }
           : undefined
       }
+      sources={sources}
+      sourceLabel={t('स्रोत')}
+      allSources={t('सभी स्रोत')}
       sectionLabel={say('सेक्शन', language)}
       allSections={t('सभी सेक्शन')}
       sections={docs.map(({ id, name, nameEnglish }) => ({
