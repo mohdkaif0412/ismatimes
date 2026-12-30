@@ -61,6 +61,13 @@ async function fitsWindow(page: Page) {
   await page.setViewportSize(before)
 }
 
+/** The way to the login page ends only when the logout is done. Before that, login sends us back. */
+async function logOut(page: Page) {
+  await page.goto('/admin/logout')
+  await expect(page).toHaveURL(/\/admin\/login/)
+  await expect(page.locator('#field-email')).toBeVisible()
+}
+
 test('first admin: create the account, log out, log in, open and save a page', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/admin')
@@ -80,10 +87,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   const cookie = (await page.context().cookies()).find((item) => item.name === 'payload-token')
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
 
-  await page.goto('/admin/logout')
-  await expect(page).toHaveURL(/\/admin\/(logout|login)/)
-  // The way to the login page ends only when the logout is done.
-  await expect(page).toHaveURL(/\/admin\/login/)
+  await logOut(page)
   await page.goto('/admin/forgot')
   await expect(page.locator('#field-email')).toBeVisible()
   await fitsWindow(page)
@@ -140,7 +144,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
 
   // Next time: the password, then a code. A backup code works too, but only once.
   for (const works of [true, false]) {
-    await page.goto('/admin/logout')
+    await logOut(page)
     await page.goto('/admin/login')
     await page.locator('#field-email').fill(email)
     await page.locator('#field-password').fill(password)
@@ -152,7 +156,7 @@ test('first admin: create the account, log out, log in, open and save a page', a
   }
 
   // A new password by email: the link opens our own page, and the code is asked there too.
-  await page.goto('/admin/logout')
+  await logOut(page)
   await page.request.post('/api/users/forgot-password', {
     headers: { Origin: 'http://localhost:3401' },
     data: { email },
