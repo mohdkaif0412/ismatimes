@@ -9,6 +9,7 @@ import {
   nameRefused,
   protectPublished,
   rememberSaveType,
+  stillWriting,
 } from '../workflow/article-hooks'
 import type { Article } from '../payload-types'
 import { pibEndpoint } from '../pib/endpoint'
@@ -122,7 +123,7 @@ export const Articles: CollectionConfig = {
     beforeOperation: [rememberSaveType],
     beforeChange: [guardArticle],
     afterChange: [afterArticleChange],
-    afterOperation: [nameRefused],
+    afterOperation: [nameRefused, stillWriting],
     beforeDelete: [protectPublished],
   },
   fields: [

@@ -1,6 +1,6 @@
 import type { Block, CollectionConfig, Config, Field, GlobalConfig, Tab } from 'payload'
 
-import { adminLanguage, isHindi, say, sayOne } from './words'
+import { adminLanguage, isHindi, say, sayRefusal, sayOne } from './words'
 
 /* The settings of collections and fields have dozens of shapes, so this file works on plain data. */
 type Data = Record<string, unknown>
@@ -90,10 +90,10 @@ export const translateErrors: AfterError = ({ req, result }) => {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        key === 'message' && typeof item === 'string' ? say(item, language) : change(item),
+        key === 'message' && typeof item === 'string' ? sayRefusal(item, language) : change(item),
       ]),
     )
   }
-  if (language === 'hi' || !result) return
+  if (!result) return
   return { response: change(result) as typeof result }
 }
