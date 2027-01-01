@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import type { Media } from '@/payload-types'
 import { chooseAds } from '@/site/ads'
 import { breakBefore, findRedirect, readMore, readStory, tableRows, toStory } from '@/site/story'
 import { chooseSupport } from '@/site/support'
@@ -80,6 +81,16 @@ describe('a story page', () => {
     expect(await read()).toBeNull()
     await room.publish('editor', id, { summary: 'नई जानकारी जुड़ी।', majorUpdate: true })
     expect(await read()).not.toBeNull()
+  })
+
+  it('a main photo without a description at least says which story it belongs to', async () => {
+    const live = (await readStory(room.payload, 'hi', 'small-fix'))!
+    const withAlt = (alt: string | null, language: 'hi' | 'en' = 'hi') =>
+      toStory({ ...live, language, leadImage: { ...(live.leadImage as Media), alt } } as never).lead
+        ?.picture.alt
+    expect(withAlt('लाल पट्टी')).toBe('लाल पट्टी')
+    expect(withAlt(null)).toBe(`इस खबर की फ़ोटो: ${live.headline}`)
+    expect(withAlt(' ', 'en')).toBe(`Photo for the story: ${live.headline}`)
   })
 
   it('never tells visitors who wrote or approved a story inside the newsroom', async () => {
