@@ -1,10 +1,11 @@
 'use client'
 
-import { useField, useFormFields, useTranslation } from '@payloadcms/ui'
+import { useDocumentInfo, useField, useFormFields, useTranslation } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
 
 import { adminLanguage, say, sayOne } from '../../admin/words'
 import { hintsFor } from '../../admin/hints'
+import { isMongabay, isSameHeadline } from '../../incoming/origins'
 import { idOf, idsOf } from '../../lib/relation'
 import { isSensitive, needsPhoto } from '../../workflow/rules'
 
@@ -87,11 +88,21 @@ export function Checklist() {
       })),
     }
   })
+  // Mongabay asks for a new headline, so its own one does not count as ready.
+  const { savedDocumentData } = useDocumentInfo()
+  const isTheirHeadline =
+    isMongabay(savedDocumentData?.origin) &&
+    isSameHeadline(story.headline as string, savedDocumentData?.original?.headline)
   const photoId = idOf(story.leadImage)
   const photo = useLeadPhoto(photoId)
   const has = (value: unknown) => typeof value === 'string' && value.trim() !== ''
   const items: { label: string; ok: boolean; field: string; tab: number | null }[] = [
-    { label: 'हेडलाइन', ok: has(story.headline), field: 'headline', tab: 0 },
+    {
+      label: isTheirHeadline ? 'नई हेडलाइन' : 'हेडलाइन',
+      ok: has(story.headline) && !isTheirHeadline,
+      field: 'headline',
+      tab: 0,
+    },
     { label: 'सारांश', ok: has(story.summary), field: 'summary', tab: 0 },
     { label: 'पूरी खबर', ok: hasWords(story.body), field: 'body', tab: 0 },
     ...(photoId || needsPhoto({ label: story.label, sources: story.links })

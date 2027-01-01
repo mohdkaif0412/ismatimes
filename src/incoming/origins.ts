@@ -16,6 +16,18 @@ export const ORIGIN_IDS = Object.keys(ORIGINS) as Origin[]
 export const isOrigin = (value: unknown): value is Origin =>
   typeof value === 'string' && Object.hasOwn(ORIGINS, value)
 
+const simple = (text: string | null | undefined) =>
+  (text ?? '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim()
+/** Other capitals or commas do not make a new headline. */
+export const isSameHeadline = (one?: string | null, other?: string | null) =>
+  simple(one) === simple(other)
+export const isMongabay = (origin: unknown) =>
+  origin === 'mongabay-india' || origin === 'mongabay-hindi'
+
 /** Above the text of a draft: what an editor may do with it. The English is in words.ts. */
 export const ORIGIN_NOTES: Record<Origin, string> = {
   'global-voices':

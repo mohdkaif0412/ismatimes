@@ -1,6 +1,6 @@
 import { bodyText } from '../import/convert'
 import type { Article } from '../payload-types'
-import { isOrigin, type Origin } from './origins'
+import { isMongabay, isOrigin, isSameHeadline } from './origins'
 
 /** What a source sent us, kept with the draft. Nobody can change it. */
 export type Original = { headline: string; url: string; body: Article['body'] }
@@ -169,19 +169,12 @@ export const RIGHTS = 'rights@mongabay.com'
 export const TRANSLATION =
   'अनुवाद के लिए Mongabay की अनुमति चाहिए (rights@mongabay.com)। Mongabay Hindi की खबर लें, या अपनी खबर लिखें।'
 
-const simple = (text: string | null | undefined) =>
-  (text ?? '')
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
-    .trim()
 const isMostlyHindi = (words: string[]) =>
   words.filter((word) => /[\u0900-\u097F]/.test(word)).length > words.length / 2
 
 type Story = Partial<Article>
 export const isPermitted = ({ permission }: Story) =>
   Boolean(permission?.by?.trim() && permission.date)
-const isMongabay = (origin: Origin) => origin === 'mongabay-india' || origin === 'mongabay-hindi'
 
 /** What still stands between a story of others and our readers. */
 export function originProblems(story: Story): Problem[] {
@@ -196,7 +189,7 @@ export function originProblems(story: Story): Problem[] {
 
   if (isMongabay(origin)) {
     need(
-      simple(story.headline) !== simple(original.headline),
+      !isSameHeadline(story.headline, original.headline),
       'headline',
       'Mongabay चाहता है कि आप नई हेडलाइन लिखें। अभी वही पुरानी हेडलाइन है।',
     )
