@@ -1,20 +1,60 @@
-import type { DefaultServerCellComponentProps } from 'payload'
+import type { DefaultServerCellComponentProps, PayloadRequest } from 'payload'
 
 import { STORIES } from '../../admin/links'
 import { adminLanguage, say } from '../../admin/words'
 import { articlePath } from '../../lib/paths'
 import { idOf } from '../../lib/relation'
+import type { Article } from '../../payload-types'
+import { publishProblems } from '../../workflow/article-hooks'
 import { STAGE_LABELS, stageOf } from '../../workflow/rules'
 
 type Cell = DefaultServerCellComponentProps
+type ListCell = Cell & { req?: PayloadRequest }
+
+const PARTS: Record<string, string> = {
+  headline: 'हेडलाइन',
+  summary: 'सारांश',
+  body: 'पूरी खबर',
+  label: 'लेबल',
+  authors: 'रिपोर्टर',
+  section: 'सेक्शन',
+  leadImage: 'मुख्य फ़ोटो',
+  district: 'ज़िला',
+  language: 'भाषा',
+  translation: 'अनुवाद',
+}
+
+/** What stops this story from being published, by the same rules that the server uses. */
+async function missingIn(id: number, payload: Cell['payload'], req?: PayloadRequest) {
+  const story = await payload.findByID({
+    collection: 'articles',
+    id,
+    draft: true,
+    depth: 0,
+    disableErrors: true,
+    req,
+  })
+  if (!story) return []
+  const problems = await publishProblems(story as Article, payload, req as PayloadRequest)
+  const names = problems.map(({ path }) =>
+    path === 'headline' && story.headline?.trim()
+      ? 'नई हेडलाइन'
+      : (PARTS[path] ?? 'संवेदनशील जाँच सूची'),
+  )
+  return [...new Set(names)]
+}
 
 /** A small photo, the headline, and what people do most: edit, preview, view on the site. */
-export async function HeadlineCell({ rowData, payload, i18n }: Cell) {
+export async function HeadlineCell({ rowData, payload, i18n, req }: ListCell) {
   const t = (text: string) => say(text, adminLanguage(i18n.language))
   const { id, headline, slug, language, leadImage } = rowData as Record<string, never>
   const stage = stageOf(rowData)
   const isLive = stage === 'published' || stage === 'corrected'
-  const photo = await readThumb(payload, idOf(leadImage))
+  const isWaiting = stage === 'draft' || stage === 'in_review' || stage === 'scheduled'
+  const [photo, missing] = await Promise.all([
+    readThumb(payload, idOf(leadImage)),
+    isWaiting ? missingIn(id, payload, req) : null,
+  ])
   return (
     <div className="it-story-cell">
       <Thumb src={photo} />
@@ -33,6 +73,13 @@ export async function HeadlineCell({ rowData, payload, i18n }: Cell) {
             </a>
           )}
         </p>
+        {missing && (
+          <small className={missing.length ? 'it-story-cell__todo' : 'it-story-cell__ready'}>
+            {missing.length
+              ? `${t('अभी बाकी है')}: ${missing.map(t).join(', ')}`
+              : t('छपने के लिए तैयार')}
+          </small>
+        )}
       </div>
     </div>
   )

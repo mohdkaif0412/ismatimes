@@ -24,6 +24,12 @@ const ENGLISH: Record<string, string> = {
   'सरकार की हिन्दी और अंग्रेज़ी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
     'Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
 
+  // What a draft in the list still needs
+  'अभी बाकी है': 'Still missing',
+  'छपने के लिए तैयार': 'Ready to publish',
+  'नई हेडलाइन': 'New headline',
+  अनुवाद: 'Translation',
+
   // Stories from free sources
   'मुफ़्त स्रोतों से आई': 'Free news',
   'सभी स्रोत': 'All sources',

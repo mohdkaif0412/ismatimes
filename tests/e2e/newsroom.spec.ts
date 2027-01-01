@@ -169,6 +169,9 @@ test('ticked PIB releases are published together, and a story without a photo sa
   const page = await editor.newPage()
   await page.goto(`/admin/collections/articles?search=${encodeURIComponent('साथ छपी')}`)
   await expect(page.locator('.table tbody tr')).toHaveCount(3)
+  // The list says what is missing before anybody presses "Publish".
+  await expect(page.locator('.it-story-cell__todo')).toHaveText(['Still missing: Main photo'])
+  await expect(page.locator('.it-story-cell__ready')).toHaveCount(2)
   await page.locator('.table thead input[type="checkbox"]').click()
   const buttons = page.locator('.list-selection__button')
   for (const box of await buttons.evaluateAll((all) => all.map((el) => el.clientHeight))) {

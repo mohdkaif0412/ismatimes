@@ -1361,9 +1361,6 @@ a.it-tile:hover {
 .it-bring p + p {
   margin-top: 4px;
 }
-.it-tabs .it-tabs__source {
-  margin-bottom: 12px;
-}
 .it-tabs__source + .it-bring {
   flex: 1;
 }
@@ -1398,6 +1395,18 @@ a.it-tile:hover {
   text-decoration: none;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+.it-story-cell__todo,
+.it-story-cell__ready {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.it-story-cell__todo {
+  color: var(--bad);
+}
+.it-story-cell__ready {
+  color: var(--good);
 }
 .it-story-cell__title:hover {
   color: var(--accent);

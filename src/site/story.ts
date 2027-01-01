@@ -56,6 +56,19 @@ export function toShot(
   return { picture, caption: caption || media.caption || '', credit: media.credit ?? '' }
 }
 
+/**
+ * Most photos of the old website have no description. Then a screen reader and Google at least
+ * hear which story the photo belongs to. Nothing is said about what it shows, because nobody knows.
+ */
+function withName(
+  shot: Shot | null,
+  { headline, language }: Pick<Article, 'headline' | 'language'>,
+) {
+  if (!shot || shot.picture.alt.trim() || !headline) return shot
+  const alt = `${language === 'en' ? 'Photo for the story' : 'इस खबर की फ़ोटो'}: ${headline}`
+  return { ...shot, picture: { ...shot.picture, alt } }
+}
+
 /** Where something may stand between the parts of a text: never between a heading and its words. */
 export function breakBefore(body: BodyNode[], count: number): number {
   let place = Math.min(count, body.length)
@@ -156,7 +169,7 @@ export function toStory(
     headline: article.headline ?? '',
     seoTitle: article.seoTitle || article.headline || '',
     description: article.seoDescription || article.summary || '',
-    lead: toShot(article.leadImage),
+    lead: withName(toShot(article.leadImage), article),
     body: nodes.filter((node) => !liveFields(node)),
     updates,
     updatedAt: lastChange(article, updates, now),
