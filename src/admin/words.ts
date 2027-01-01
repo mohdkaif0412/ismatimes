@@ -24,6 +24,9 @@ const ENGLISH: Record<string, string> = {
   'सरकार की हिन्दी और अंग्रेज़ी विज्ञप्तियाँ हर 15 मिनट में ड्राफ़्ट बनकर आती हैं। अपने आप कुछ नहीं छपता। जिस ड्राफ़्ट को 7 दिन तक कोई नहीं बदलता, वह हट जाता है।':
     'Government releases in Hindi and English arrive as drafts every 15 minutes. Nothing is published by itself. A draft that nobody changes for 7 days is deleted.',
 
+  'कोई और अभी इसमें लिख रहा है। उनका काम पूरा होने पर फिर कोशिश करें, या इसे खोलकर "काम लें" दबाएँ।':
+    'Somebody else is writing here right now. Try again when they have finished, or open it and press "Take over".',
+
   // What a draft in the list still needs
   'अभी बाकी है': 'Still missing',
   'छपने के लिए तैयार': 'Ready to publish',
@@ -842,5 +845,13 @@ export function say(text: string, language: AdminLanguage): string {
   }
   return text
 }
+
+/** Payload says this in English only, with the number of the story instead of its headline. */
+const LOCKED =
+  /(Document with ID|Global with slug) \S+ is currently locked( by another user)? and cannot be \w+\./
+const SOMEBODY_WRITES =
+  'कोई और अभी इसमें लिख रहा है। उनका काम पूरा होने पर फिर कोशिश करें, या इसे खोलकर "काम लें" दबाएँ।'
+export const sayRefusal = (text: string, language: AdminLanguage) =>
+  LOCKED.test(text) ? text.replace(LOCKED, say(SOMEBODY_WRITES, language)) : say(text, language)
 
 export const isHindi = (text: string) => /[\u0900-\u097F]/.test(text)

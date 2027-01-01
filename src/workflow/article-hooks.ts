@@ -13,7 +13,7 @@ import {
 } from 'payload'
 
 import { atLeast } from '../access/roles'
-import { adminLanguage, say } from '../admin/words'
+import { adminLanguage, say, sayRefusal } from '../admin/words'
 import { audit } from '../lib/audit'
 import { articlePath } from '../lib/paths'
 import { firstVideo } from '../lib/embeds'
@@ -111,6 +111,31 @@ export const rememberSaveType: CollectionBeforeOperationHook = ({ args, operatio
   }
 }
 
+/**
+ * Payload marks a story while somebody writes in it, warns everybody else who opens it, and refuses
+ * their saves. But each save takes the mark away, also the automatic one every two seconds, so the
+ * warning almost never came. After an automatic save the same person is still writing.
+ */
+export const stillWriting: CollectionAfterOperationHook<'articles'> = async ({
+  args,
+  operation,
+  req,
+  result,
+}) => {
+  const { autosave, id } = args as { autosave?: boolean; id?: number }
+  if (operation !== 'updateByID' || !autosave || !id || !req.user) return result
+  await req.payload.create({
+    collection: 'payload-locked-documents',
+    data: {
+      document: { relationTo: 'articles', value: Number(id) },
+      user: { relationTo: 'users', value: req.user.id },
+    },
+    depth: 0,
+    req,
+  })
+  return result
+}
+
 /** After saving many at once, every refusal starts with the headline of its story. */
 export const nameRefused: CollectionAfterOperationHook<'articles'> = async ({
   operation,
@@ -130,8 +155,9 @@ export const nameRefused: CollectionAfterOperationHook<'articles'> = async ({
   })
   const errors = result.errors.map((error) => {
     const headline = docs.find(({ id }) => id === error.id)?.headline?.trim()
-    const isNamed = !headline || error.message.startsWith(`${headline}: `)
-    return isNamed ? error : { ...error, message: `${headline}: ${error.message}` }
+    const message = sayRefusal(error.message, adminLanguage(req.i18n?.language))
+    const isNamed = !headline || message.startsWith(`${headline}: `)
+    return { ...error, message: isNamed ? message : `${headline}: ${message}` }
   })
   return { ...result, errors }
 }

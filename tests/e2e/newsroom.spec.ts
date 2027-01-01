@@ -225,6 +225,47 @@ test('ticked PIB releases are published together, and a story without a photo sa
   expect((await request.delete(`/api/articles/${news}`, { headers })).status()).toBe(200)
 })
 
+test('the second person in a story is warned, and can take over', async ({ browser }) => {
+  const first = await logIn(browser, 'editor@example.com')
+  const second = await logIn(browser, 'first-admin@example.com')
+  const created = await first.request.post('/api/articles?draft=true&depth=0', {
+    headers,
+    data: { headline: 'दो लोग', language: 'hi' },
+  })
+  const { id } = (await created.json()).doc
+  const address = `/admin/collections/articles/${id}`
+  const writer = await first.newPage()
+  await writer.goto(address)
+  const saved = writer.waitForResponse((answer) => answer.url().includes('autosave=true'))
+  await writer.locator('#field-headline').fill('पहले व्यक्ति की हेडलाइन')
+  expect((await saved).status()).toBe(200)
+
+  const other = await second.newPage()
+  await other.goto(address)
+  await expect(other.getByText('currently editing')).toBeVisible()
+  await other.getByRole('button', { name: 'Take over' }).click()
+  await expect(other.getByText('currently editing')).toBeHidden()
+  await expect(other.locator('#field-headline')).toHaveValue('पहले व्यक्ति की हेडलाइन')
+  const headline = async () =>
+    (await (await second.request.get(`/api/articles/${id}?draft=true&depth=0`, { headers })).json())
+      .headline
+  // The page loads the newest text once more after that button.
+  await expect(async () => {
+    await other.locator('#field-headline').fill('दूसरे व्यक्ति की हेडलाइन')
+    await expect.poll(headline, { timeout: 5000 }).toBe('दूसरे व्यक्ति की हेडलाइन')
+  }).toPass({ timeout: 20_000 })
+
+  // The first person is told, and cannot overwrite it.
+  await writer.locator('#field-headline').fill('फिर पहला')
+  await expect(writer.getByText('taken over').first()).toBeVisible()
+  expect(await headline()).toBe('दूसरे व्यक्ति की हेडलाइन')
+  await other.close()
+  await writer.close()
+  expect(
+    (await second.request.delete(`/api/articles/${id}?overrideLock=true`, { headers })).status(),
+  ).toBe(200)
+})
+
 test('a visitor cannot open a preview', async ({ page }) => {
   expect((await page.goto('/preview/1/'))?.status()).toBe(404)
 })

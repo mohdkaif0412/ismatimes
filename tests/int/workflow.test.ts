@@ -1,3 +1,4 @@
+import { translateErrors } from '@/admin/bilingual'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { NEWSROOM_QUEUE, publishDueStories } from '@/workflow/publish-scheduled'
@@ -205,6 +206,45 @@ describe('publishing', () => {
       'createdBy', 'lastEditedBy', 'approvedBy', 'approvedFingerprint', 'workflow',
       'workflowNote', 'sensitiveKinds', 'sensitiveChecklist', 'scheduledBy',
     ]) expect(json, field).not.toHaveProperty(field) // prettier-ignore
+  })
+
+  it('two people cannot overwrite each other while one of them is writing', async () => {
+    const { id } = await room.draft('editor')
+    const write = (who: 'editor' | 'sub_editor', headline: string) =>
+      room.api(who, 'PATCH', `/articles/${id}?draft=true&autosave=true&depth=0`, { headline })
+    expect((await write('editor', 'पहला')).status).toBe(200)
+    expect((await write('editor', 'दूसरा')).status).toBe(200)
+
+    const refused = await write('sub_editor', 'किसी और का')
+    expect(refused.status).toBe(423)
+    expect(refused.json.errors[0].message).toMatch(/^Somebody else is writing here right now/)
+    const inHindi = (await translateErrors({
+      req: { i18n: { language: 'hi' } },
+      result: {
+        errors: [
+          {
+            message:
+              'दूसरा: Document with ID 7 is currently locked by another user and cannot be updated.',
+          },
+        ],
+      },
+    } as never)) as { response: unknown }
+    expect(JSON.stringify(inHindi.response)).toContain('"दूसरा: कोई और अभी इसमें लिख रहा है।')
+    expect((await room.latest(id)).headline).toBe('दूसरा')
+    // Also not by publishing from the list, and then the message names the story.
+    const many = await room.api('admin', 'PATCH', `/articles?where[id][in][0]=${id}&depth=0`, {
+      _status: 'published',
+    })
+    expect(many.json.errors[0].message).toMatch(/^दूसरा: Somebody else is writing here/)
+
+    // Somebody who forgot to close the page holds nobody up for longer than five minutes.
+    await room.payload.db.pool.query(
+      `update payload_locked_documents set updated_at = now() - interval '6 minutes'`,
+    )
+    expect((await write('sub_editor', 'अब मेरी बारी')).status).toBe(200)
+    // Saving with the button ends the work on it.
+    expect((await room.save('sub_editor', id, { headline: 'पूरा' })).status).toBe(200)
+    expect((await write('editor', 'फिर से')).status).toBe(200)
   })
 
   it('keeps later edits hidden from visitors until they are published', async () => {
