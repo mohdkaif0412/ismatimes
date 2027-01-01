@@ -576,3 +576,21 @@ test('the logo stands in a circle in the header, the footer and the newsroom', a
   await page.goto('/admin/login')
   await isCircle('.it-login')
 })
+
+test('a link checker may ask whether a photo exists without downloading it', async ({
+  request,
+}) => {
+  const html = await (await request.get('/')).text()
+  const photo = html.match(/\/api\/media\/file\/[^" ]+\.webp/)?.[0]
+  expect(photo).toBeTruthy()
+  const asked = await request.head(photo!)
+  expect(asked.status()).toBe(200)
+  expect(asked.headers()['content-type']).toBe('image/webp')
+  expect((await asked.body()).length).toBe(0)
+  // Nobody learns more this way than by asking normally.
+  for (const closed of ['/api/media/file/not-there.webp', '/api/users']) {
+    const status = (await request.get(closed)).status()
+    expect(status).toBeGreaterThanOrEqual(400)
+    expect((await request.head(closed)).status()).toBe(status)
+  }
+})

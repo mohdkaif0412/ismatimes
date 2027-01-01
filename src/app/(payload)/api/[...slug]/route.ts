@@ -17,3 +17,16 @@ export const DELETE = REST_DELETE(config)
 export const PATCH = REST_PATCH(config)
 export const PUT = REST_PUT(config)
 export const OPTIONS = REST_OPTIONS(config)
+
+/**
+ * Link previews and link checkers first ask whether a photo exists, without downloading it.
+ * Payload has no answer for that and says 404, so the answer of GET is used, without its content.
+ */
+export const HEAD: typeof GET = async (request, context) => {
+  const { body, status, headers } = await GET(
+    new Request(request.url, { headers: request.headers, signal: request.signal }),
+    context,
+  )
+  await body?.cancel()
+  return new Response(null, { status, headers })
+}
